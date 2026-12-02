@@ -1,0 +1,353 @@
+:root {
+  --felt-dark: #0f2a1f;
+  --cream: #f4ead2;
+  --brass: #d9a441;
+  --chips: #3f8f9a;
+  --mult: #c2452f;
+  --ink: #1d1d1f;
+  --panel: rgba(10, 24, 18, 0.78);
+  --panel-edge: rgba(217, 164, 65, 0.35);
+  --font: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--felt-dark);
+  color: var(--cream);
+  font-family: var(--font);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* HUD column: centred, phone-width, lets taps through to the canvas except on controls */
+#hud {
+  position: fixed;
+  inset: 0;
+  margin: 0 auto;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(6px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+#hud button {
+  pointer-events: auto;
+}
+
+.top {
+  display: flex;
+  gap: 8px;
+}
+
+.blind,
+.koz,
+.scorebox,
+.counters {
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
+}
+
+.blind {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 12px;
+}
+
+.blind-name {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--brass);
+}
+
+.target {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.target b {
+  font-size: 18px;
+}
+
+.koz {
+  width: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+  pointer-events: auto;
+}
+
+.koz-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: var(--brass);
+}
+
+.koz-suit {
+  font-size: 34px;
+  line-height: 1;
+  font-family: Georgia, serif;
+  color: var(--cream);
+}
+
+.koz.red .koz-suit {
+  color: #ff7a63;
+}
+
+.scorebox {
+  padding: 8px 12px 10px;
+  text-align: center;
+}
+
+.round-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  opacity: 0.95;
+}
+
+.round-score b {
+  font-size: 22px;
+  display: inline-block;
+}
+
+.hand-name {
+  font-weight: 800;
+  font-size: 18px;
+  margin: 4px 0 6px;
+  min-height: 1.2em;
+  display: inline-block;
+}
+
+.cm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chips,
+.mult {
+  min-width: 96px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  display: inline-block;
+}
+
+.chips {
+  background: var(--chips);
+  text-align: right;
+}
+
+.mult {
+  background: var(--mult);
+  text-align: left;
+}
+
+.x {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--brass);
+}
+
+.counters {
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.counters b {
+  font-size: 16px;
+  margin-left: 4px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 800;
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 12px;
+  color: #fff;
+  background: #444;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.06s, filter 0.15s;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+button:disabled {
+  filter: grayscale(0.8) brightness(0.6);
+  cursor: default;
+}
+
+button.play {
+  flex: 2;
+  background: var(--chips);
+}
+
+button.discard {
+  flex: 1.4;
+  background: var(--mult);
+}
+
+button.ghost {
+  flex: 1;
+  font-size: 14px;
+  background: rgba(244, 234, 210, 0.14);
+  border: 1px solid var(--panel-edge);
+}
+
+.seed-line {
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.45;
+  letter-spacing: 0.08em;
+}
+
+/* Floating numbers above cards */
+#floaters {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.floater {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 17px;
+  white-space: nowrap;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.floater.chips {
+  background: var(--chips);
+}
+.floater.mult {
+  background: var(--mult);
+}
+.floater.koz {
+  background: var(--brass);
+  color: var(--ink);
+}
+.floater.retrigger {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 140px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.75);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 12, 9, 0.6);
+  padding: 16px;
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay-card {
+  width: min(360px, 100%);
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid var(--brass);
+  border-radius: 18px;
+  padding: 22px 18px 18px;
+}
+
+.overlay-card h2 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.overlay.won h2 {
+  color: var(--brass);
+}
+
+.overlay.lost h2 {
+  color: #ff7a63;
+}
+
+.overlay-card p {
+  margin: 0 0 16px;
+  opacity: 0.9;
+  line-height: 1.4;
+}
+
+.overlay-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.overlay-actions button {
+  flex: 1;
+  background: rgba(244, 234, 210, 0.14);
+}
+
+.overlay-actions button.play {
+  background: var(--chips);
+}

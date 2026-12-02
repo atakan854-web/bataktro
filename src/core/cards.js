@@ -1,0 +1,98 @@
+// @ts-check
+/**
+ * Cards, suits, ranks, enhancements. Pure data — no DOM, no Three.js.
+ */
+
+/** @typedef {'S' | 'H' | 'D' | 'C'} Suit */
+/** @typedef {2|3|4|5|6|7|8|9|10|11|12|13|14} Rank  11=J 12=Q 13=K 14=A */
+/** @typedef {null | 'cilali' | 'kizil' | 'cifte' | 'wild'} Enhancement */
+
+/**
+ * @typedef {Object} Card
+ * @property {string} id            unique inside a deck, e.g. "H14" (copies get "#2")
+ * @property {Rank} rank
+ * @property {Suit} suit
+ * @property {Enhancement} enhancement
+ */
+
+/** @type {readonly Suit[]} */
+export const SUITS = ['S', 'H', 'D', 'C'];
+
+/** @type {readonly Rank[]} */
+export const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+
+/** @type {Record<Suit, string>} */
+export const SUIT_SYMBOL = { S: '♠', H: '♥', D: '♦', C: '♣' };
+
+/** @type {Record<Suit, string>} */
+export const SUIT_NAME = { S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' };
+
+/** @param {Suit} suit */
+export const isRedSuit = (suit) => suit === 'H' || suit === 'D';
+
+/** @param {Rank} rank */
+export function rankLabel(rank) {
+  return { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[rank] ?? String(rank);
+}
+
+/**
+ * Chips a card adds when it scores: 2–10 face value, J/Q/K 10, A 11.
+ * @param {Rank} rank
+ */
+export function chipValue(rank) {
+  if (rank === 14) return 11;
+  if (rank >= 11) return 10;
+  return rank;
+}
+
+/**
+ * Enhancements are what make a Destem unique (see docs/02-game-design.md).
+ * @type {Record<Exclude<Enhancement, null>, { name: string, desc: string }>}
+ */
+export const ENHANCEMENTS = {
+  cilali: { name: 'Cilalı', desc: '+30 Chips when scored' },
+  kizil: { name: 'Kızıl', desc: '+4 Mult when scored' },
+  cifte: { name: 'Çifte', desc: 'Retriggers once' },
+  wild: { name: 'Joker Yüzü', desc: 'Counts as every suit' },
+};
+
+/**
+ * @param {Rank} rank
+ * @param {Suit} suit
+ * @param {Enhancement} [enhancement]
+ * @returns {Card}
+ */
+export function makeCard(rank, suit, enhancement = null) {
+  return { id: `${suit}${rank}`, rank, suit, enhancement };
+}
+
+/** The standard 52-card deck every new player starts with. */
+export function createStandardDeck() {
+  /** @type {Card[]} */
+  const deck = [];
+  for (const suit of SUITS) for (const rank of RANKS) deck.push(makeCard(rank, suit));
+  return deck;
+}
+
+/**
+ * Does this card count as the given suit? (Joker Yüzü counts as every suit.)
+ * @param {Card} card
+ * @param {Suit} suit
+ */
+export function hasSuit(card, suit) {
+  return card.enhancement === 'wild' || card.suit === suit;
+}
+
+/**
+ * Display order for a hand. Returns a NEW array.
+ * @param {readonly Card[]} cards
+ * @param {'rank' | 'suit'} mode
+ */
+export function sortCards(cards, mode = 'rank') {
+  const suitOrder = (/** @type {Suit} */ s) => SUITS.indexOf(s);
+  return cards.slice().sort((a, b) =>
+    mode === 'rank'
+      ? b.rank - a.rank || suitOrder(a.suit) - suitOrder(b.suit)
+      : suitOrder(a.suit) - suitOrder(b.suit) || b.rank - a.rank,
+  );
+}
