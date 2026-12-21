@@ -34,14 +34,23 @@ try {
     await p.waitForSelector('nav');
     await shot('menu');
     await p.keyboard.press('ArrowDown');
-    assert.equal(await p.locator('nav .lit').getAttribute('data-go'), 'masa');
+    assert.equal(await p.locator('nav .lit').getAttribute('data-go'), 'solo');
     if ([1366, 390, 320, 820, 640, 1024].includes(w)) {
+      await click('batak');
+      await shot('batak');
+      await click('bid:12');
+      await shot('bury');
+      await click('pause');
+      await click('home');
       await click('deck');
       await shot('deck');
       await click('home');
       await click('solo');
       await shot('bid');
-      await click('bid:3');
+      await click('bid:5');
+      for (let i = 0; i < 4; i++) await p.locator('.cache-pool.fresh .bury-card').nth(i).click();
+      await click('trump:H');
+      await click('bury');
       await p.keyboard.press('1');
       await p.keyboard.press('7');
       await p.keyboard.press('8');

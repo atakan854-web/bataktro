@@ -32,6 +32,7 @@ let m,
   pending = false;
 let advance = false,
   timer;
+const buried = new Set();
 let inviteOrigin = location.origin;
 const link = () => inviteOrigin + location.pathname + '?masa=' + code;
 const ranking = () => [...m.players].sort((a, b) => b.points - a.points);
@@ -46,6 +47,7 @@ export function closeRoom() {
   advance = false;
   connection?.stop();
   m = null;
+  buried.clear();
   connection = null;
   pending = false;
   code = error = '';
@@ -67,7 +69,8 @@ export async function lobby(p, invite = '') {
   $('room').addEventListener('input', (e) => {
     const field = /** @type {HTMLInputElement} */ (e.target);
     field.value = field.value.toUpperCase().replaceAll('İ', 'I');
-    app.querySelector('button[data-go="join"]').textContent = field.value === last ? 'Rejoin game' : 'Join game';
+    app.querySelector('button[data-go="join"]').textContent =
+      field.value === last ? 'Rejoin game' : 'Join game';
   });
   const local = await lanAvailable();
   lan = !!local;
@@ -92,7 +95,8 @@ function roster() {
         status = (i === 0 ? 'Host · ' : '') + p.used + ' / ' + craftLimit + ' upgrade points';
       if (m.phase === 'bid') status = (p.ready ? 'Locked in' : 'Bidding…') + ' · ' + p.points + ' pts';
       if (p.offline) status = i === 0 ? 'Host disconnected' : 'Disconnected';
-      if (m.phase === 'lobby' && p.held.length) status += ' · ' + p.held.map((id) => jokers[id][0]).join(', ');
+      if (m.phase === 'lobby' && p.held.length)
+        status += ' · ' + p.held.map((id) => jokers[id][0]).join(', ');
       if (m.phase !== 'lobby' && p.edge)
         status += p.delta < 0 ? ' · Missed bid, no bonus' : ' · Deck bonus +' + p.edge + '/4';
       const ready = p.ready && m.phase === 'bid';
@@ -106,7 +110,24 @@ function roster() {
 const signed = (n) => (n > 0 ? '+' + n : String(n));
 const roundInfo = () => `<small class="round-info">Round ${m.deal}/3 · Trick ${m.trick}/5</small>`;
 const nameOf = (i) => (m.seat === i ? 'You' : esc(m.players[i].name));
-const displayCard = (c) => card({ ...c, suit: suitOf(c, m.koz) });
+const displayCard = (c) => (c.mirror ? card(c) : card({ ...c, suit: suitOf(c, m.koz) }));
+const mirrorNote = (cards) =>
+  cards.some((c) => c.mirror)
+    ? '<small class="mirror-note">Mirror Joker copies the top card. Lead with it for the ace of trump.</small>'
+    : '';
+function turnOrder(first) {
+  const count = m.players.length;
+  const next = m.table.length + 1 < count ? (m.turn + 1) % count : -1;
+  const lead = nameOf(first) + (m.table.length ? ' opened' : first === m.seat ? ' open' : ' opens');
+  const mirror = m.table.find(({ card }) => card.copied)?.card;
+  const line = [lead];
+  if (m.phase === 'play') {
+    const last = m.turn === m.seat ? 'You play last' : nameOf(m.turn) + ' plays last';
+    line.push(next >= 0 ? nameOf(next) + ' next' : last);
+  }
+  if (mirror) line.push('Mirror → ' + rankLabel(mirror.rank) + ' of ' + suitNames[mirror.suit].toLowerCase());
+  return line.join(' · ');
+}
 function spread() {
   const first = m.table[0]?.seat ?? m.turn;
   const best = leader(m.table, m.koz);
@@ -116,14 +137,25 @@ function spread() {
     const played = m.table[offset];
     const active = i === m.turn;
     const lit = best?.seat === i;
-    const info = player.offline ? 'Offline' : active ? 'Turn' : lit ? (m.winner === i ? 'Won' : 'Ahead') : '';
+    const info = player.offline
+      ? 'Offline'
+      : active
+        ? 'Now'
+        : lit
+          ? m.winner === i
+            ? 'Won'
+            : 'Ahead'
+          : offset === m.table.length + 1
+            ? 'Next'
+            : '';
     return `<li class="${active ? 'current' : lit ? 'leading' : ''}">
-      <b title="${esc(player.name)}">${nameOf(i)}</b>
+      <b title="${esc(player.name)}"><span class="seat-number">${offset + 1}</span> ${nameOf(i)}</b>
       <small>${i === m.contract ? player.taken + '/' + player.bid + ' ×2' : 'Won ' + player.taken}</small>
       ${played ? displayCard(played.card) : `<span class="empty-card">${offset + 1}</span>`}
       <small>${info}</small></li>`;
   });
-  return `<ol class="trick-order peek" aria-label="Turn order">${seats.join('')}</ol>`;
+  return `<small class="trick-label">${objective()}<span class="turn-order">${turnOrder(first)}</span></small>
+    <ol class="trick-order peek" aria-label="Turn order">${seats.join('')}</ol>`;
 }
 const trickCount = (n) => n + (n === 1 ? ' trick' : ' tricks');
 function objective() {
@@ -146,17 +178,31 @@ function playArea(me) {
   const labelRank = (n) => rankLabel(/** @type {import('../core/cards.js').Rank} */ (n));
   const hints = {
     lead: 'Play any card to start the trick',
+    mirror: 'Play your Mirror Joker',
     follow: 'Play ' + suitName,
     cut: 'Play a trump card',
     raise: 'Play a ' + suitName?.slice(0, -1) + ' higher than ' + labelRank(rank),
     free: 'Play any card',
     match: 'Match the ' + labelRank(match || rank),
   };
-  const instruction = hints[rule] + (match && rule !== 'match' ? ' or match the ' + labelRank(match) : '') + '.';
+  const instruction =
+    hints[rule] + (match && rule !== 'match' ? ' or match the ' + labelRank(match) : '') + '.';
+  const mirror = cards.find((c) => c.mirror);
+  const copy = leader(m.table, m.koz)?.card;
+  const mirrorHelp =
+    mirror &&
+    (copy
+      ? 'Mirror Joker copies the ' +
+        rankLabel(copy.rank) +
+        ' of ' +
+        suitNames[suitOf(copy, m.koz)].toLowerCase() +
+        '.'
+      : 'Mirror Joker leads as the ace of trump.');
   const buttons = sortCards(m.hand, 'suit').map((c) => {
-    const trump = suitOf(c, m.koz) === m.koz;
-    const label =
-      rankLabel(c.rank) + ' of ' + suitNames[suitOf(c, m.koz)].toLowerCase() + (trump ? ' · Trump' : '');
+    const trump = !c.mirror && suitOf(c, m.koz) === m.koz;
+    const label = c.mirror
+      ? 'Mirror Joker'
+      : rankLabel(c.rank) + ' of ' + suitNames[suitOf(c, m.koz)].toLowerCase() + (trump ? ' · Trump' : '');
     return btn(
       'move:play:' + c.id,
       displayCard(c),
@@ -173,7 +219,8 @@ function playArea(me) {
       ? 'Waiting for ' + nameOf(m.turn)
       : nameOf(m.turn) + ' is choosing a card';
   return `<div role="status"><h2 class="${mine ? 'gold' : ''}">${headline}</h2>
-    <small>${mine ? instruction : 'You won ' + trickCount(me.taken) + ' this round.'}</small></div>
+    <small>${mine ? instruction : 'You won ' + trickCount(me.taken) + ' this round.'}</small>
+    ${mine && mirrorHelp ? '<small class="mirror-note">' + mirrorHelp + '</small>' : ''}</div>
     <div class="peek table-hand ${mine ? 'my-turn' : ''}">${buttons.join('')}</div>`;
 }
 function reveal() {
@@ -213,10 +260,42 @@ function table(me) {
     <div><small>Trump</small><strong>${suitNames[m.koz]}</strong></div></div>
     <div class="table-contract">${m.contract < 0 ? '<small>No bid</small><b>+10 per trick</b>' : '<small>Lead bidder · Bid ' + m.players[m.contract].bid + '</small><b>' + nameOf(m.contract) + ' ×2</b>'}</div></div>
     ${me.held.length || me.edge ? `<div class="row wrap pvp-row">${jokerList(me.held)}<small>${me.delta < 0 ? 'Missed bid · No bonus' : 'Deck bonus +' + me.edge + '/4' + (me.edge === 4 ? ' · Max' : '')}</small></div>` : ''}
-    <small class="trick-label">${objective()}</small>${spread()}
+    ${spread()}
     ${m.phase === 'play' ? playArea(me) : reveal()}`;
 }
+
+function hiddenCards() {
+  return `<div class="hidden-cards row">
+    <span class="hidden-stack">${'<span class="cache-back" aria-hidden="true"></span>'.repeat(4)}</span>
+    <span><b>4 hidden cards</b><small>Only the winner sees them.</small></span>
+  </div>`;
+}
+function cachePrompt(me) {
+  const row = (cards) =>
+    sortCards(cards, 'suit')
+      .map((c) => {
+        const label = c.mirror
+          ? 'Mirror Joker'
+          : rankLabel(c.rank) + ' of ' + suitNames[c.suit].toLowerCase();
+        const selected = buried.has(c.id);
+        return `<button class="bare bury-card${selected ? ' cut' : ''}" data-go="buryCard:${esc(c.id)}" aria-label="Bury ${label}" aria-pressed="${selected}" ${!selected && buried.size === 4 ? 'disabled' : ''}>${card(c)}</button>`;
+      })
+      .join('');
+  return `<div class="private-hand">
+    <small class="gold">You won the bid · ${trickCount(me.bid)}</small>
+    <h2>Choose 4 cards to bury</h2>
+    <p>Keep the other 5, then choose trump. Only you can see these cards.</p>
+    <small class="gold">4 new cards</small>
+    <div class="peek cache-pool">${row(m.cache)}</div>
+    <small>Your original hand</small>
+    <div class="peek cache-pool">${row(m.hand)}</div>
+    ${mirrorNote([...m.cache, ...m.hand])}
+    <small role="status">${buried.size}/4 selected · Tap again to undo</small>
+    ${btn('bury', 'Bury 4', 'wide goldbtn', buried.size !== 4)}
+  </div>`;
+}
 function promptFor(me) {
+  if (m.phase === 'cache' && m.contract === m.seat) return cachePrompt(me);
   const countCards = (s) => {
     const n = m.hand.filter((c) => hasSuit(c, s)).length;
     return n === 1 ? '1 card' : n + ' cards';
@@ -225,22 +304,28 @@ function promptFor(me) {
     choosing = m.phase === 'koz' && m.seat === m.turn;
   const title = bidding
     ? 'How many tricks can you win?'
-    : choosing
-      ? 'Choose the trump suit'
-      : m.phase === 'koz'
-        ? nameOf(m.turn) + ' is choosing the trump suit'
-        : me.bid
-          ? 'Your secret bid · ' + me.bid
-          : 'You passed · Waiting for bids';
+    : m.phase === 'cache'
+      ? nameOf(m.turn) + ' is burying 4 cards'
+      : choosing
+        ? 'Choose the trump suit'
+        : m.phase === 'koz'
+          ? nameOf(m.turn) + ' is choosing the trump suit'
+          : me.bid
+            ? 'Your secret bid · ' + me.bid
+            : 'You passed · Waiting for bids';
   return `<h2>${title}</h2>${roundInfo()}
     <div class="peek bid-cards">${sortCards(m.hand, 'suit').map(card).join('')}</div>
+    ${mirrorNote(m.hand)}
     <div class="row wrap">${jokerList(me.held)}</div>
+    ${['bid', 'cache'].includes(m.phase) ? hiddenCards() : ''}
+    ${m.phase === 'cache' ? '<p class="gold bid-help">' + objective() + '</p>' : ''}
     ${
       bidding
         ? `<div class="row bids">${[1, 2, 3, 4, 5].map((n) => btn('move:bid:' + n, n + `<small>+${20 * n} / −${20 * n}</small>`, 'goldbtn bid-value', false, 'Bid ' + n + ' · Win ' + 20 * n + ' or lose ' + 20 * n)).join('')}</div>
       ${btn('move:bid:0', 'Pass · +10 per trick · No penalty', 'wide pass')}
-      <p class="bid-help">Bids stay hidden until everyone chooses. The highest bidder picks trump and plays first. Tied bids go to the earlier seat. Meet the winning bid for the points shown, plus 2 per extra trick. Miss it and lose the amount shown.</p>
-      <p class="bid-help">Everyone else defends for 10 points per trick. If all pass, the first turn rotates and nobody risks a penalty.</p>`
+      <p class="bid-help">Win the secret bid to see all 9 cards. Bury 4, pick trump and lead. Tied bids go to the earlier seat.</p>
+      <p class="bid-help">Meet the winning bid for the points shown, plus 2 per extra trick. Miss it and lose the amount shown.</p>
+      <p class="bid-help">Defenders earn 10 per trick. If all pass, skip the draw and rotate who plays first.</p>`
         : ''
     }
     ${
@@ -293,11 +378,11 @@ function draw() {
   } else {
     content = onFelt ? table(me) : promptFor(me);
   }
-  if (!host && m.players[0].offline && ['bid', 'koz', 'play'].includes(phase))
+  if (!host && m.players[0].offline && ['bid', 'cache', 'koz', 'play'].includes(phase))
     content += '<p class="gold">The host disconnected. Waiting for them to rejoin.</p>';
-  if (host && ['play', 'bid', 'koz'].includes(phase))
+  if (host && ['play', 'bid', 'cache', 'koz'].includes(phase))
     m.players.forEach((p, i) => {
-      if (p.offline && (phase === 'play' || (phase === 'koz' ? m.turn === i : !p.ready)))
+      if (p.offline && (phase === 'play' || (phase === 'bid' ? !p.ready : m.turn === i)))
         content += btn('auto:' + i, 'Let a bot play until ' + esc(p.name) + ' returns', 'wide');
     });
   app.innerHTML = start + content + '</section>';
@@ -338,6 +423,7 @@ export function masaAction(a, n, k, p, save, home) {
           sessionStorage.removeItem('bataktro.lastRoom');
         else if (/^[A-Z]{4}$/.test(code)) sessionStorage.setItem('bataktro.lastRoom', code);
         m = { ...msg.state, code };
+        if (m.phase !== 'cache') buried.clear();
         if (m.phase === 'end' && old?.phase !== 'end') {
           const key = 'bataktro.result.' + code;
           if (
@@ -349,13 +435,16 @@ export function masaAction(a, n, k, p, save, home) {
             save();
           }
           sessionStorage.setItem(key, '1');
-        } else if (m.phase === 'lobby' || m.phase === 'bid') sessionStorage.removeItem('bataktro.result.' + code);
+        } else if (m.phase === 'lobby' || m.phase === 'bid')
+          sessionStorage.removeItem('bataktro.result.' + code);
         if (m.phase === 'reveal' && old?.phase !== 'reveal') tone(m.winner === m.seat ? 880 : 440, 0.35);
         else if (m.phase === 'play' && m.table.length && m.table.length > (old?.table.length || 0))
           tone(340 + m.table.length * 75);
         draw();
         if (m.table.length && m.table.length > (old?.table.length || 0))
-          app.querySelector('.trick-order li:nth-child(' + m.table.length + ') .paper')?.classList.add('landed');
+          app
+            .querySelector('.trick-order li:nth-child(' + m.table.length + ') .paper')
+            ?.classList.add('landed');
       }
     });
     return;
@@ -380,6 +469,15 @@ export function masaAction(a, n, k, p, save, home) {
   if (a === 'seats') return dialog('Scores', roster());
   if (!connection || pending) return;
   let msg;
+  if (a === 'buryCard' && m?.cache) {
+    if (buried.has(n)) buried.delete(n);
+    else if (buried.size < 4) buried.add(n);
+    draw();
+    const selected = app.querySelector('[data-go="buryCard:' + n + '"]');
+    if (selected instanceof HTMLButtonElement) selected.focus({ preventScroll: true });
+    return;
+  }
+  if (a === 'bury' && m?.cache && buried.size === 4) msg = { type: 'bury', value: [...buried] };
   if (a === 'again') msg = { type: 'again' };
   if (a === 'move') msg = { type: n, value: n === 'bid' ? Number(k) : k };
   if (['bot', 'remove', 'auto'].includes(a)) msg = { type: a, value: Number(n) };

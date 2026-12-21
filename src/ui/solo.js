@@ -1,5 +1,6 @@
 // @ts-check
 import './ihale.css';
+import { sealed, mirrorRule } from './auction.js';
 import { face } from './players.js';
 import { styles } from '../core/career.js';
 import './shop.css';
@@ -63,7 +64,6 @@ export function bidding(r) {
   const rival = s.rival;
   const rivalName = names[rival.seat];
   const opening = r.step === 0;
-  const trumps = s.hand.filter((c) => hasSuit(c, s.koz)).length;
   const path = Array.from(
     { length: 6 },
     (_, b) =>
@@ -73,7 +73,7 @@ export function bidding(r) {
     .map(([id, n]) => btn('hands', HANDS[id].name + ' · Lv. ' + n, 'tag fal'))
     .join('');
   const first = sortCards(s.hand, 'suit')
-    .map((c, i) => `<span class="${hasSuit(c, s.koz) ? 'trump' : ''}" style="--i:${i}">${card(c)}</span>`)
+    .map((c, i) => `<span style="--i:${i}">${card(c)}</span>`)
     .join('');
   const choices = Array.from({ length: 8 - rival.bid }, (_, i) => {
     const n = rival.bid + i + 1;
@@ -101,22 +101,15 @@ export function bidding(r) {
             })
             .join('')}</div>`
     }
-    <div class="line deal-label"><span>Your trump if you bid · <b class="gold">${trumps} in hand</b></span><small>${swaps(s)}</small></div>
-    <div class="trump-choice">${SUITS.map((k) =>
-      btn(
-        'trump:' + k,
-        suit(k) + suitNames[k],
-        k === s.koz ? 'goldbtn' : '',
-        false,
-        suitNames[k] + (k === s.koz ? ' · Selected trump' : ''),
-      ),
-    ).join('')}</div>
+    ${sealed('Win the bid to see these four. Bury any four and choose trump.')}
+    <div class="line deal-label"><span>Your hand · 8 tricks</span><small>${swaps(s)}</small></div>
+    ${mirrorRule(s.hand)}
     <div class="first-hand">${first}</div>
     <div class="perks">${jokerList(held)}${upgrades}</div>
     <div class="side-intro">${btn('sideInfo', card(s.side), 'bare', false, 'How does the Sidecard work?')}<span>Win a trick to combine its four cards with this <b class="gold">Sidecard</b>. Match its ${rankLabel(s.side.rank)} for a Pair.</span></div>
     ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + scanCost(r) + ' ¤', 'text gold', r.money < scanCost(r)) : ''}
     <div class="bidder">${face(rival.seat)}<h2>${rivalName} bids ${rival.bid}</h2><small>${opening ? '' : 'Target ' + fmt(s.target) + ' · '}8 tricks</small></div>
-    <p class="raise-copy">Bid higher to lead. Win at least that many tricks.</p>
+    <p class="raise-copy">Raise to lead. Win at least as many tricks as you bid.</p>
     <div class="offer-row"><div><strong>Bid</strong><small>Win ¤</small><small>Miss ¤</small></div>${choices}</div>
     ${btn('bid:0', `<strong>Pass</strong><span>${rivalName} picks trump and leads.<br>+1 ¤ per win · +${stopBonus} ¤ if ${rivalName} falls short</span>`, 'pass-bid wide')}
     ${btn('hands', 'How scoring works', 'text gold')}

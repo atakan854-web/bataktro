@@ -1,9 +1,9 @@
 // @ts-check
 import { bonuses, cap, loadout } from './pvp.js';
 import { check, colors } from './destem.js';
-import { SUITS, hasSuit } from './cards.js';
+import { SUITS, hasSuit, mirrorCard } from './cards.js';
 import { createRng } from './rng.js';
-import { chooseBot, leader, legalCards } from './trick.js';
+import { chooseBot, leader, legalCards, resolveCard } from './trick.js';
 
 export function createMatch(seed) {
   return {
@@ -41,6 +41,7 @@ export function join(m, { name, color, changes }) {
     taken: 0,
     bid: null,
     hand: [],
+    cache: [],
     delta: 0,
     edge: 0,
     edgeHistory: [],
@@ -57,10 +58,15 @@ function deal(m) {
   m.koz = null;
   m.table = [];
   m.turn = m.winner = -1;
+  // One shared slot, independent of deck upgrades. The cache has no owner yet.
+  const dealt = m.players.length * 5;
+  const slot = createRng(m.seed + ':mirror:' + m.deal).int(dealt + 4);
+  m.cacheMirror = slot - dealt;
   m.players.forEach((p, i) => {
-    p.hand = createRng(m.seed + '-' + m.deal + '-' + i)
-      .shuffle(p.cards)
-      .slice(0, 5);
+    const deck = createRng(m.seed + '-' + m.deal + '-' + i).shuffle(p.cards);
+    p.hand = deck.slice(0, 5);
+    p.cache = deck.slice(5, 9);
+    if (i === Math.floor(slot / 5)) p.hand[slot % 5] = mirrorCard();
     p.edge = 0;
     p.previous = -1;
     p.fired = [];
@@ -132,8 +138,27 @@ export function action(m, seat, { type, value = null }) {
       m.contract = highest ? all.findIndex((x) => x.bid === highest) : -1;
       // An all-pass opener picks trump and leads without taking on a bid.
       m.turn = m.contract < 0 ? (m.deal - 1) % all.length : m.contract;
-      m.phase = 'koz';
+      m.phase = m.contract < 0 ? 'koz' : 'cache';
+      all.forEach((player, i) => {
+        if (i !== m.contract) player.cache = [];
+        else if (m.cacheMirror >= 0) player.cache[m.cacheMirror] = mirrorCard();
+      });
     }
+    return;
+  }
+  if (type === 'bury') {
+    check(m.phase === 'cache' && seat === m.contract, 'Only the lead bidder can bury cards.');
+    const pool = [...p.hand, ...p.cache];
+    check(
+      Array.isArray(value) &&
+        value.length === 4 &&
+        new Set(value).size === 4 &&
+        value.every((id) => pool.some((c) => c.id === id)),
+      'Choose four different cards to bury.',
+    );
+    p.hand = pool.filter((c) => !value.includes(c.id));
+    p.cache = [];
+    m.phase = 'koz';
     return;
   }
   if (type === 'koz') {
@@ -146,7 +171,7 @@ export function action(m, seat, { type, value = null }) {
   const card = legalCards(p.hand, m.table, m.koz).find((c) => c.id === value);
   check(card, 'You can’t play that card. Choose a highlighted card.');
   p.hand = p.hand.filter((c) => c !== card);
-  m.table.push({ seat, card });
+  m.table.push({ seat, card: resolveCard(card, m.table, m.koz) });
   if (m.table.length === all.length) resolve(m);
   else m.turn = (seat + 1) % all.length;
 }
@@ -181,25 +206,37 @@ export function viewFor(m, seat) {
       ready: p.bid !== null,
     })),
     hand: me.hand,
+    ...(phase === 'cache' && contract === seat ? { cache: me.cache } : {}),
   };
 }
 
 // A bot sees its own hand and the cards already played, never private bids or other hands.
-function suitStrength(hand, suit) {
-  return hand.filter((c) => hasSuit(c, suit)).reduce((sum, c) => sum + 1 + c.rank / 20, 0);
+function strongestFive(cards) {
+  // Compare a five-card hand for each possible trump suit. Aces outside
+  // trump are worth keeping over the lowest trumps.
+  return SUITS.map((suit) => {
+    const strength = (c) =>
+      c.mirror ? 30 : c.rank + (hasSuit(c, suit) ? 10 : c.rank === 14 ? 4 : 0) + (c.enhancement ? 0.5 : 0);
+    const kept = [...cards].sort((a, b) => strength(b) - strength(a)).slice(0, 5);
+    return { suit, kept, total: kept.reduce((n, c) => n + strength(c), 0) };
+  }).reduce((a, b) => (b.total > a.total ? b : a));
 }
 export function auto(m, i) {
   const p = m.players[i];
   if (m.phase === 'bid' && p.bid === null) {
-    const high = p.hand.filter((c) => c.rank >= 13).length;
+    const high = p.hand.filter((c) => c.mirror || c.rank >= 13).length;
     const long = SUITS.some((s) => p.hand.filter((c) => hasSuit(c, s)).length >= 3);
     const weak = !high && !long && !p.hand.some((c) => c.rank === 12);
     const value = weak
       ? 0
       : Math.min(4, (m.players.length <= 3 ? 2 : 1) + Math.floor(high / 2) + Number(long));
     action(m, i, { type: 'bid', value });
+  } else if (m.phase === 'cache' && m.turn === i) {
+    const pool = [...p.hand, ...p.cache];
+    const { kept } = strongestFive(pool);
+    action(m, i, { type: 'bury', value: pool.filter((c) => !kept.includes(c)).map((c) => c.id) });
   } else if (m.phase === 'koz' && m.turn === i) {
-    const best = [...SUITS].sort((a, b) => suitStrength(p.hand, b) - suitStrength(p.hand, a))[0];
+    const { suit: best } = strongestFive(p.hand);
     action(m, i, { type: 'koz', value: best });
   } else if (m.phase === 'play' && m.turn === i) {
     const lastSeat = m.table.length === m.players.length - 1;

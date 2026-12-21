@@ -44,7 +44,9 @@ export const enh = {
   wild: 'Trump in play, any suit when scoring',
 };
 export const card = (c) =>
-  `<span class="paper ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
+  c.mirror
+    ? `<span class="paper mirror" aria-label="Mirror Joker">${faceArt(c)}</span>`
+    : `<span class="paper ${c.copied ? 'echoed' : ''} ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
 export const jokerList = (ids) => ids.map((id) => btn('joker:' + id, token(id) + jokers[id][0], 'tag')).join('');
 export const avatar = (p) =>
   `<span class="avatar" style="background:${p.color}">${esc([...p.name][0].toLocaleUpperCase('en'))}</span>`;
@@ -121,12 +123,12 @@ export function help(levels = {}, section = 'solo', records = {}) {
     })
     .join('');
   const trickRules = `<p>With 5♥ leading, play any 5 to steal the lead or a higher Heart to raise. The last matching rank wins a tie. After 5♣ steals it, 6♥ still beats it. Match the current leader, not a lower card.</p>
-  <p>Trump beats every other suit. Only another trump can beat it or tie it. If you can’t match or raise, follow the first suit. Out of that suit? Play trump and beat any trump you can. Out of both? Play anything. The winner starts the next trick. Wild cards play as trump.</p>`;
+  <p>Trump beats every other suit. Only another trump can beat it or tie it. If you can’t match or raise, follow the first suit. Out of that suit? Play trump and beat any trump you can. Out of both? Play anything. The winner starts the next trick. Wild cards play as trump.</p><p>One playable Mirror Joker replaces a random card in a hand or the hidden four. It copies the current winner, including trump. Lead it as the trump Ace. This is separate from your permanent Jokers.</p>`;
   const guide = {
     solo: `${btn('lesson:0', 'Learn in 3 moves', 'goldbtn wide')}
     <h3>Win a trick</h3><p>You and three rivals each play one card. Those four cards are a trick. The bidder leads. Tap a bright card twice or pick it and press Play.</p>
     ${trickRules}
-    <h3>Raise or defend</h3><p>Bid higher than the rival to choose trump and lead. Win at least your bid for the green reward. Fall short and pay the red amount. Pass to let the rival choose trump and lead. You earn 1 ¤ per trick and 3 ¤ extra if the bidder falls short. You have no bid to miss. Bid and defense payments carry over to a retry, even if your balance goes below zero.</p>
+    <h3>Raise or defend</h3><p>The highest bidder sees the four hidden cards. Bury any four from the twelve, choose trump and lead. Win at least your bid for the green reward. Fall short and pay the red amount. Pass to let the rival choose trump and lead. You earn 1 ¤ per trick and 3 ¤ extra if the bidder falls short. You have no bid to miss. Bid and defense payments carry over to a retry, even if your balance goes below zero.</p>
     <h3>Turn wins into points</h3><p>Win and the four cards join the Sidecard. Your best combo scores automatically, plus 20 chips per win. After each loss you gain 1 Grit. Each Grit adds 1 to your next winning multiplier, then resets.</p>
     <p>When leading, swap a card from your hand with the Sidecard. When following, swap the Sidecard for the next card shown instead. On defense, if the Sidecard can legally take the lead, select a playable card and tap Swap in to trade it for the Sidecard. This costs one swap. Undo refunds it until you play or redraw.</p>
     <h3>Beat the blind</h3><p>Each stage is a blind. Reach the target within eight tricks. Your bid is how many you promise to win. Meet both goals to finish early. Defenders play all eight tricks. Every boss needs two wins. The Pact requires you to make your own bid or stop the rival.</p>
@@ -135,7 +137,7 @@ export function help(levels = {}, section = 'solo', records = {}) {
     <p>Even after a loss, save a change in the Vault. Earn extra picks every two sectors, up to five on victory. Collect 14 jokers and equip three. Your permanent deck has a 30-point budget.</p>
     <h3>Keep exploring</h3><p>Clear 18 blinds to win and unlock Endless for that run. Try six styles with eight tiers each. Daily Deal follows your device clock. Solo works offline.</p>`,
     table: `<h3>Play with friends or bots</h3><p>Host a room and share the invite or add bots. Bring your own deck. Each match lasts three rounds of five tricks.</p>
-    <h3>Bid in secret</h3><p>Bid or pass. Only the highest bidder has a contract. They choose trump and play first. Equal bids go to the earlier seat. If everyone passes, the lead rotates and everyone scores as a defender.</p>
+    <h3>Bid in secret</h3><p>Bid or pass. Only the highest bidder sees the four hidden cards. They bury any four from the nine, choose trump and play first. Equal bids go to the earlier seat. If everyone passes, the lead rotates and everyone scores as a defender.</p>
     <h3>Play one card each</h3>${trickRules}
     <h3>Make the bid or stop it</h3><p>The bidder earns 20 per promised win and 2 per extra trick, or loses 20 per promised win if they fall short. Bid two and take three for 42 points. Each defender earns 10 per trick, even if their own lower bid was higher than their wins. Highest total wins.</p>
     <h3>Deck bonus</h3><p>Prioritize four points of Solo changes in My deck and bring your active jokers. Tap a joker for its once-per-round effect. Win with an enhanced card for +1. Wild counts as trump instead. The bonus is capped at 4 per round. Only a bidder who misses loses their bonus.</p>`,

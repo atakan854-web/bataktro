@@ -3,6 +3,9 @@ import '@fontsource/jersey-10/400.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import './style.css';
+import './ui/cache.css';
+import { newTable, tableDeal, bury, toggleBury } from './core/auction.js';
+import { classicBid, classicResult, classicGuide, classicHistory, buryScreen, showScores } from './ui/auction.js';
 import { lesson } from './ui/lesson.js';
 import { entrance } from './ui/home.js';
 import { ENHANCEMENTS } from './core/cards.js';
@@ -79,6 +82,14 @@ import { active, blocked, openDefense, board, clearBoard, handAction, ordered, a
 import { lobby, masaAction } from './ui/masa.js';
 
 const storage = 'bataktro.v1';
+const tableKey = 'bataktro.table.v1';
+let tableGame = null,
+  savedRun = null;
+try {
+  tableGame = JSON.parse(localStorage.getItem(tableKey));
+} catch {
+  toast('Unable to load Batak table.');
+}
 const params = new URLSearchParams(location.search);
 let style = 'classic',
   tier = 1;
@@ -112,6 +123,11 @@ try {
 function save() {
   if (readError) return toast('Save unavailable. Restore a profile before playing.');
   try {
+    if (r?.classicTable) {
+      tableGame = r;
+      localStorage.setItem(tableKey, JSON.stringify(r));
+      return;
+    }
     localStorage.setItem(storage, JSON.stringify({ profile: p, run: r }));
   } catch {
     toast('Could not save on this device. Back up your profile.');
@@ -119,12 +135,16 @@ function save() {
 }
 const field = (id) => /** @type {HTMLInputElement} */ ($(id))?.value;
 function home() {
+  if (r?.classicTable) {
+    r = savedRun;
+    savedRun = null;
+  }
   page = 'home';
   modal.close();
   clearBoard();
   app.className = 'home';
   window.scrollTo(0, 0);
-  entrance(p, r);
+  entrance(p, r, tableGame);
 }
 let lastScreen = '';
 function show(next = page) {
@@ -145,7 +165,15 @@ function show(next = page) {
     swatches();
   }
   if (page === 'solo')
-    app.innerHTML = { claim: claimPage, trait: rewards, bid: bidding, shop, bank: banking }[r.phase](r, p);
+    app.innerHTML = {
+      result: classicResult,
+      cache: buryScreen,
+      claim: claimPage,
+      trait: rewards,
+      bid: r.classicTable ? classicBid : bidding,
+      shop,
+      bank: banking,
+    }[r.phase](r, p);
 }
 function swatches() {
   $('colors').innerHTML = colors
@@ -202,8 +230,35 @@ async function route(cmd) {
     b.setAttribute('title', b.getAttribute('aria-label'));
     return;
   }
-  if (a === 'lesson' || (a === 'help' && page === 'home'))
-    return lesson(i || 0, k, page === 'home' ? (r ? 'Continue run' : 'Start Solo') : '');
+  if (a === 'batak' && page === 'home') {
+    savedRun = r;
+    r = tableGame ?? newTable((params.get('seed') || randomSeed()).toUpperCase().slice(0, 30));
+    save();
+    return show('solo');
+  }
+  if (a === 'batakHelp') return classicGuide();
+  if (r?.classicTable) {
+    if (a === 'help') return classicGuide();
+    if (a === 'history') return classicHistory(r);
+    if (a === 'tableScores') return showScores(r);
+    if (a === 'pause')
+      return dialog(
+        'Batak · Deal ' + (r.step + 1) + '/4',
+        btn('close', 'Resume', 'goldbtn wide') +
+          btn('tableScores', 'Scores', 'wide') +
+          btn('home', 'Save and exit', 'wide'),
+      );
+    if (a === 'deal' && r.phase === 'result') {
+      tableDeal(r);
+      return commit();
+    }
+    if (a === 'newTable' && r.phase === 'result' && r.results.length === 4) {
+      r = newTable(randomSeed());
+      return commit();
+    }
+  }
+  if (a === 'help' && page === 'home') return classicGuide(true);
+  if (a === 'lesson') return lesson(i || 0, k, page === 'home' ? (r ? 'Continue run' : 'Start Solo') : '');
   if (a === 'lessonStart' && page === 'home') {
     modal.close();
     return route('solo');
@@ -332,7 +387,7 @@ async function route(cmd) {
   }
   if (a === 'bid') {
     bid(r, i);
-    if (!i) {
+    if (r.phase === 'play' && r.round.contract > 0) {
       save();
       window.scrollTo(0, 0);
       lastScreen = 'play';
@@ -355,6 +410,16 @@ async function route(cmd) {
     save();
     return handAction('renew', 0);
   }
+  if (a === 'buryCard') {
+    toggleBury(r, n);
+    save();
+    show();
+    /** @type {HTMLElement} */ (app.querySelector('[data-go="buryCard:' + n + '"]'))?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  if (a === 'bury') bury(r, r.round.buryIds, r.round.koz);
   if (a === 'trump') trump(r, n);
   if (a === 'claim' || a === 'press') claim(r, a === 'press');
   if (a === 'retry') retry(r);
@@ -374,7 +439,7 @@ async function route(cmd) {
     const ids = ordered();
     if (!ids.length || r.phase !== 'play' || (a === 'discard' && !r.round.discardsLeft)) return;
     const result = play(r, ids, a === 'discard');
-    collectCombo(p, r, result);
+    if (!r.classicTable) collectCombo(p, r, result);
     if (result?.record) {
       const best = p.combos[result.result.handType];
       best.chipLine = chipLine(result);
@@ -466,7 +531,7 @@ document.addEventListener('keydown', (e) => {
   if (!active() || modal.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const cmd =
     { enter: 'play', d: 'discard', s: 'sort' }[e.key.toLowerCase()] ||
-    (/^[1-8]$/.test(e.key) ? 'card:' + (Number(e.key) - 1) : null);
+    ('1234567890-='.includes(e.key) && e.key.length === 1 ? 'card:' + '1234567890-='.indexOf(e.key) : null);
   if (cmd) {
     e.preventDefault();
     dispatch(cmd);

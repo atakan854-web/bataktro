@@ -8,6 +8,19 @@ import { check } from './destem.js';
 /** @param {Card} c @param {Suit} koz */
 export const suitOf = (c, koz) => (c.enhancement === 'wild' ? koz : c.suit);
 
+/** @param {Card} card @param {Throw[]} table @param {Suit} koz @returns {Card} */
+export function resolveCard(card, table, koz) {
+  if (!card.mirror) return card;
+  const top = leader(table, koz)?.card;
+  return {
+    id: card.id,
+    rank: top?.rank ?? 14,
+    suit: top ? suitOf(top, koz) : koz,
+    enhancement: null,
+    copied: true,
+  };
+}
+
 /** @param {Throw[]} table @param {Suit} koz @returns {Throw|null} */
 export function leader(table, koz) {
   if (!table.length) return null;
@@ -24,8 +37,26 @@ export function leader(table, koz) {
 }
 
 /** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz */
-export function obligation(hand, table, koz) {
-  if (!table.length) return { cards: hand, rule: 'lead', suit: null, rank: 0, match: 0 };
+export function obligation(hand, table, koz, locked = false) {
+  const plain = hand.filter((c) => !c.mirror);
+  if (!table.length) {
+    const side = locked ? plain.filter((c) => suitOf(c, koz) !== koz) : [];
+    return {
+      cards: side.length ? side : hand,
+      rule: side.length ? 'locked' : 'lead',
+      suit: null,
+      rank: 0,
+      match: 0,
+    };
+  }
+  if (plain.length !== hand.length) {
+    const normal = obligation(plain, table, koz, locked);
+    return {
+      ...normal,
+      rule: plain.length ? normal.rule : 'mirror',
+      cards: hand.filter((c) => c.mirror || normal.cards.includes(c)),
+    };
+  }
   const led = suitOf(table[0].card, koz);
   const top = leader(table, koz).card;
   const trumped = suitOf(top, koz) === koz;
@@ -56,14 +87,17 @@ export function obligation(hand, table, koz) {
   return { cards, rule, suit: must, rank: top.rank, match: same.length ? top.rank : 0 };
 }
 /** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz */
-export const legalCards = (hand, table, koz) => obligation(hand, table, koz).cards;
+export const legalCards = (hand, table, koz, locked = false) => obligation(hand, table, koz, locked).cards;
 
 /** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz @param {number} seat @param {number} [contract] @param {boolean} [lastSeat] */
-export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = table.length === 3) {
-  const choices = legalCards(hand, table, koz);
+export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = table.length === 3, locked = false) {
+  const choices = legalCards(hand, table, koz, locked);
   check(choices.length, 'Your opponent has no cards left.');
+  // Hold the Joker for a late overtake rather than spending it on a cheaper win.
+  const joker = choices.find((c) => c.mirror);
+  if (joker && choices.length === 1) return joker;
   const cost = (c) => c.rank + (suitOf(c, koz) === koz ? 16 : 0);
-  const sorted = [...choices].sort((a, b) => cost(a) - cost(b));
+  const sorted = choices.filter((c) => !c.mirror).sort((a, b) => cost(a) - cost(b));
   if (!table.length) {
     // A bidder with a strong trump lead can draw opposing trumps.
     const top = sorted.at(-1);
@@ -83,6 +117,8 @@ export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = tabl
     return short ?? (seat % 3 === 2 ? side[0] : high);
   }
   const winners = sorted.filter((card) => leader([...table, { seat, card }], koz).seat === seat);
+  if (!winners.length && joker && (lastSeat || leader(table, koz).seat === contract || hand.length <= 2))
+    return joker;
   if (!winners.length) return sorted[0];
   if (lastSeat) return winners[0];
   // Deny the bidder a cheap win. Preserve a trump if a rank match already wins.

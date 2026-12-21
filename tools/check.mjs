@@ -33,6 +33,12 @@ async function snap(p, id) {
     await p.evaluate(() => [innerWidth, innerHeight, document.body.scrollWidth, document.body.scrollHeight]),
   );
 }
+async function buryCache(p, koz) {
+  const pool = p.locator('.cache-pool.fresh .bury-card');
+  for (let i = 0; i < 4; i++) await pool.nth(i).click();
+  await click(p, 'trump:' + koz);
+  await click(p, 'bury');
+}
 try {
   for (const [seed, cards, reason, file] of [
     ['KOZ2554', ['H5', 'H4', 'D5', 'C5'], /Last 5 wins the tie/, 'last-five'],
@@ -40,8 +46,8 @@ try {
   ]) {
     const p = await open(390, 844, seed);
     await click(p, 'solo');
-    await click(p, 'trump:S');
-    await click(p, 'bid:5');
+    await click(p, 'bid:6');
+    await buryCache(p, 'S');
     const five = await p.locator('#keys [aria-label="5 Hearts"]').getAttribute('data-go');
     await p.keyboard.press(String(Number(five.split(':')[1]) + 1));
     await click(p, 'play');
@@ -57,7 +63,7 @@ try {
     await snap(p, file);
     await p.close();
   }
-  const d = await open(390, 844, 'KOZ110');
+  const d = await open(390, 844, 'KOZ786');
   const read = () => d.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')).run);
   const ready = () => d.waitForFunction(() => !document.querySelector('.playing:not([data-ready])'));
   await click(d, 'solo');
@@ -68,22 +74,22 @@ try {
   await ready();
   const first = (await read()).round;
   assert.equal(first.table[0].seat, first.contract);
-  assert.equal(first.koz, first.rival.koz);
+  assert.equal(first.koz, 'S');
   await d.emulateMedia({ reducedMotion: 'reduce' });
   const pickCard = async (locator) =>
     d.keyboard.press(String(1 + Number((await locator.getAttribute('data-go')).split(':')[1])));
-  await pickCard(d.locator('#keys [aria-label="3 Hearts"]'));
-  assert.match(await d.locator('#hint').innerText(), /Play \+0 · Swap \+100/);
+  await pickCard(d.locator('#keys [aria-label="7 Hearts"]'));
+  assert.match(await d.locator('#hint').innerText(), /Play \+0 · Swap \+104/);
   await snap(d, 'counter');
   await click(d, 'counter');
-  assert.match(await el(d, 'play').textContent(), /A♥/);
+  assert.match(await el(d, 'play').textContent(), /A♦/);
   await click(d, 'undoCounter');
   assert.equal((await read()).round.discardsLeft, first.discardsLeft);
-  assert.match(await el(d, 'play').textContent(), /3♥/);
+  assert.match(await el(d, 'play').textContent(), /7♥/);
   await click(d, 'counter');
   await d.reload();
   await click(d, 'solo');
-  assert.match(await el(d, 'play').textContent(), /A♥/);
+  assert.match(await el(d, 'play').textContent(), /A♦/);
   await click(d, 'play');
   await ready();
   assert.equal((await read()).round.taken[0], 1);
@@ -114,11 +120,12 @@ try {
   await b.emulateMedia({ reducedMotion: 'no-preference' });
   await click(b, 'solo');
   await snap(b, 'bid');
-  assert.equal(await b.locator('.first-hand .trump').count(), 3);
+  assert.equal(await b.locator('.cache-back').count(), 4);
   await click(b, 'hands');
   assert.equal(await b.locator('dialog .sample').count(), 9);
   await click(b, 'close');
-  await click(b, 'bid:3');
+  await click(b, 'bid:5');
+  await buryCache(b, 'H');
   await b.waitForTimeout(750);
   await snap(b, 'play');
   const space = await b.locator('#space').boundingBox();
@@ -168,6 +175,7 @@ try {
   for (let deal = 1; deal <= 3; deal++) {
     await el(b, 'move:bid:0').waitFor();
     assert.match(await el(b, 'move:bid:5').textContent(), /[+]100 \/ −100/);
+    assert.equal(await b.locator('.hidden-stack .cache-back').count(), 4);
     await click(a, 'move:bid:5');
     if (deal === 1) {
       await snap(b, 'secret');
@@ -181,6 +189,21 @@ try {
     }
     await click(b, deal === 1 ? 'move:bid:0' : 'move:bid:1');
     await b.getByText(/Stop Ata from winning 5 tricks/).waitFor();
+    await el(a, 'bury').waitFor();
+    const choices = a.locator('.bury-card');
+    assert.equal(await choices.count(), 9);
+    assert.equal(await a.locator('.bury-card[aria-pressed=true]').count(), 0);
+    assert.equal(await el(a, 'bury').isDisabled(), true);
+    assert.equal(await b.locator('.bury-card').count(), 0);
+    for (const i of [1, 3, 5, 7]) await choices.nth(i).click();
+    assert.equal(await a.locator('.bury-card[aria-pressed=true]').count(), 4);
+    if (deal === 1) {
+      await snap(a, 'bury-private');
+      await snap(b, 'bury-wait');
+    }
+    await click(a, 'bury');
+    await el(a, 'move:koz:H').waitFor();
+    assert.equal(await a.locator('.bid-cards .paper').count(), 5);
     await click(a, 'move:koz:H');
     await a.getByText('Win 5 tricks to meet your bid').waitFor();
     for (let t = 1; t <= 5; t++) {
@@ -201,6 +224,7 @@ try {
       await el(a, 'move:next').waitFor();
       await b.locator('.trick-order .paper').nth(2).waitFor();
       assert.equal(await a.locator('.trick-order .paper').count(), 3);
+      assert.deepEqual(await a.locator('.seat-number').allTextContents(), ['1', '2', '3']);
       if (t === 5) {
         await snap(b, 'result' + deal);
         assert.doesNotMatch(await b.locator('.rule').nth(1).innerText(), /Missed bid|−\d+|-[1-9]/);

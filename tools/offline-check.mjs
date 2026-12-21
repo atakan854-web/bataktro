@@ -54,6 +54,8 @@ try {
     const snap = (name) => page.screenshot({ path: 'renders/review/offline-' + name + '.png', fullPage: true });
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')));
     await go('help');
+    assert.match(await page.locator('dialog').innerText(), /highest bidder sees/);
+    await go('lesson:0');
     const lesson = page.locator('dialog .lesson');
     const pick = (name) => lesson.getByRole('button', { name, exact: true }).click();
     const winner = lesson.locator('.demo-card.best small');
@@ -97,6 +99,9 @@ try {
     await snap('setup');
     await go('daily');
     await page.locator('.offer-row button').first().click();
+    for (let i = 0; i < 4; i++) await page.locator('.cache-pool.fresh .bury-card').nth(i).click();
+    await go('trump:H');
+    await go('bury');
     await page.keyboard.press('1');
     await go('play');
     await page.waitForSelector('[data-ready]');

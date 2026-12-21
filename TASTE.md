@@ -8,6 +8,8 @@
 
 ## Sevdikleri (tekrar yap)
 
+- 2026-12-21 · “batağı baz al önce” ve “Oyuncuların kart atma sırası önemli”. Ortadaki 4 kapalı kartı ihaleyi alan görür. Kullanıcının netleştirmesi “bid verdikten sonra görür”. “joker ortadan da gelebilir ele de dağılabilir.”
+
 - 2026-12-21 · 5♥ üzerine başka türden 5 de atılabilir. ~~İlk 5 kazanır.~~ Son düzeltme “son atılan ... beş” kazanır. Koz her zaman üstün. İhaleyi alan sözünü tutamazsa ceza, diğer oyuncular için aldıkları her el kâr. Kullanıcı “karşıdakini batırmaya oynar” dedi.
 
 - 2026-12-21 · “universal hissiyatlı olsun, ingilizceye geçelim”. Oyunu öğrenmek için poker veya Batak bilgisi gerekmemeli.

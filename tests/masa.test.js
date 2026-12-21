@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { fresh } from '../src/core/destem.js';
-import { makeCard } from '../src/core/cards.js';
+import { makeCard, mirrorCard } from '../src/core/cards.js';
+import { createRng } from '../src/core/rng.js';
 import { Room } from '../src/net/room.js';
 import { action, auto, createMatch, join, viewFor } from '../src/core/match.js';
 
@@ -13,6 +14,7 @@ function prepare() {
   action(m, 0, { type: 'bid', value: 3 });
   expect(viewFor(m, 1).players[0].bid).toBeNull();
   action(m, 1, { type: 'bid', value: 1 });
+  auto(m, m.turn);
   action(m, 0, { type: 'koz', value: 'C' });
   return m;
 }
@@ -57,6 +59,7 @@ it('publishes each bot card separately and cancels a substitute when the guest r
   room.detach(g);
   room.handle(h, { type: 'auto', value: 2 });
   room.handle(h, { type: 'bid', value: 5 });
+  room.handle(h, { type: 'bury', value: room.match.players[0].cache.map((c) => c.id) });
   room.handle(h, { type: 'koz', value: 'D' });
   room.handle(h, { type: 'play', value: room.match.players[0].hand[0].id });
   expect(room.match.turn).toBe(1);
@@ -79,6 +82,7 @@ it('keeps the three hand deltas consistent with every final total', () => {
     if (deal) {
       auto(m, 0);
       auto(m, 1);
+      if (m.phase === 'cache') auto(m, m.turn);
       auto(m, m.turn);
     }
     for (let i = 0; i < 5; i++) {
@@ -109,6 +113,8 @@ it('treats a pass as a private, final decision and rotates the all-pass opener w
     expect(() => action(m, 0, { type: 'bid', value: 1 })).toThrow();
     for (const i of [2, 1]) action(m, i, { type: 'bid', value: 0 });
     expect(m).toMatchObject({ phase: 'koz', turn: first, contract: -1 });
+    expect(viewFor(m, first)).not.toHaveProperty('cache');
+    expect(() => action(m, first, { type: 'bury', value: [] })).toThrow();
     expect(() => action(m, (first + 1) % 3, { type: 'koz', value: 'D' })).toThrow();
     auto(m, first);
     expect(m.turn).toBe(first);
@@ -129,6 +135,7 @@ it('chooses the first tied seat, then pays defenders for tricks even below their
   action(m, 0, { type: 'start' });
   for (const i of [2, 1, 0]) action(m, i, { type: 'bid', value: i ? 4 : 0 });
   expect(m.contract).toBe(1);
+  auto(m, m.turn);
   action(m, 1, { type: 'koz', value: 'H' });
   m.trick = 5;
   m.players[0].taken = 1;
@@ -187,14 +194,151 @@ it('awards Broker only to the winner of the bidding', () => {
   for (let i = 0; i < 2; i++) join(m, { ...fresh(), changes: [{ kind: 'joker', id: 'ihale' }] });
   action(m, 0, { type: 'start' });
   for (let i = 0; i < 2; i++) action(m, i, { type: 'bid', value: 2 });
+  auto(m, m.turn);
   action(m, 0, { type: 'koz', value: 'S' });
   m.players[0].hand = [makeCard(4, 'S'), makeCard(5, 'S'), makeCard(6, 'S'), makeCard(7, 'S')];
   m.players[1].hand = [makeCard(9, 'S'), makeCard(10, 'S'), makeCard(2, 'S'), makeCard(3, 'S')];
-  for (const [a, b] of [['S4', 'S9'], ['S10', 'S5'], ['S2', 'S6'], ['S7', 'S3']]) {
+  for (const [a, b] of [
+    ['S4', 'S9'],
+    ['S10', 'S5'],
+    ['S2', 'S6'],
+    ['S7', 'S3'],
+  ]) {
     action(m, m.turn, { type: 'play', value: a });
     action(m, m.turn, { type: 'play', value: b });
     action(m, 0, { type: 'next' });
   }
   expect(m.players.map((p) => p.taken)).toEqual([2, 2]);
   expect(m.players.map((p) => p.edge)).toEqual([2, 0]);
+});
+
+function withCache(seed, changes = []) {
+  const m = createMatch(seed);
+  join(m, fresh());
+  join(m, { ...fresh(), changes });
+  action(m, 0, { type: 'start' });
+  for (const seat of [0, 1]) expect(viewFor(m, seat)).not.toHaveProperty('cache');
+  action(m, 1, { type: 'bid', value: 3 });
+  action(m, 0, { type: 'bid', value: 1 });
+  return m;
+}
+it('offers exactly four undealt cards to one bidder and commits any four of the nine together', () => {
+  const m = withCache('private', [
+    { kind: 'copy', id: 'S14#1' },
+    { kind: 'boost', id: 'D5', value: 'wild' },
+  ]);
+  const winner = viewFor(m, 1);
+  const other = viewFor(m, 0);
+  expect(winner.phase).toBe('cache');
+  expect(other).not.toHaveProperty('cache');
+  expect(other).not.toHaveProperty('cacheMirror');
+  for (const p of other.players) {
+    expect(p).not.toHaveProperty('hand');
+    expect(p).not.toHaveProperty('cache');
+    expect(p).not.toHaveProperty('cards');
+  }
+  const pool = [...winner.hand, ...winner.cache];
+  expect(winner.hand).toHaveLength(5);
+  expect(winner.cache).toHaveLength(4);
+  expect(new Set(pool.map((c) => c.id)).size).toBe(9);
+  const shuffled = createRng('private-1-1').shuffle(m.players[1].cards);
+  pool.forEach((c, i) => {
+    if (!c.mirror) expect(c).toEqual(shuffled[i]);
+  });
+  const four = [0, 2, 6, 8].map((i) => pool[i].id);
+  const original = structuredClone(m);
+  for (const value of [
+    four.slice(1),
+    [...four, pool[1].id],
+    [...four.slice(1), four[1]],
+    ['fake', ...four.slice(1)],
+    'H2',
+  ]) {
+    expect(() => action(m, 1, { type: 'bury', value })).toThrow();
+  }
+  expect(() => action(m, 1, { type: 'koz', value: 'D' })).toThrow();
+  expect(() => action(m, 0, { type: 'bury', value: four })).toThrow();
+  expect(m).toEqual(original);
+  action(m, 1, { type: 'bury', value: four });
+  expect(m.phase).toBe('koz');
+  expect(viewFor(m, 1).hand).toEqual(pool.filter((c) => !four.includes(c.id)));
+  expect(viewFor(m, 1)).not.toHaveProperty('cache');
+  expect(viewFor(m, 0).hand).toEqual(other.hand);
+  expect(() => action(m, 1, { type: 'bury', value: four })).toThrow();
+  action(m, 1, { type: 'koz', value: 'S' });
+  expect(m.turn).toBe(1);
+});
+
+it('keeps the bidder’s four cards private on reconnect and lets a substitute finish the exchange', () => {
+  vi.useFakeTimers();
+  const room = new Room('rejoin-cache');
+  const received = [];
+  const bidder = () => received.at(-1);
+  const delivered = [];
+  const host = room.attach('a'.repeat(32), fresh(), ({ state }) => delivered.push(state));
+  const reconnect = () => room.attach('b'.repeat(32), fresh(), ({ state }) => received.push(state));
+  const guest = reconnect();
+  room.handle(host, { type: 'start' });
+  room.handle(host, { type: 'bid', value: 0 });
+  room.handle(guest, { type: 'bid', value: 4 });
+  expect(bidder().cache).toHaveLength(4);
+  const original = structuredClone(bidder());
+  room.detach(guest);
+  reconnect();
+  expect(bidder()).toEqual(original);
+  room.detach(guest);
+  room.handle(host, { type: 'auto', value: 1 });
+  expect(room.match.phase).toBe('play');
+  reconnect();
+  vi.runAllTimers();
+  expect(bidder().hand).toHaveLength(5);
+  expect(bidder()).not.toHaveProperty('cache');
+  expect(room.match.turn).toBe(1);
+  for (const state of delivered) expect(state).not.toHaveProperty('cache');
+});
+
+it('deals one Mirror across ten hand slots and four private slots, independent of deck edits', () => {
+  const slots = new Set();
+  for (let i = 0; i < 100; i++) {
+    const locate = (m) => {
+      const cards = [...m.players[0].hand, ...m.players[1].hand, ...m.players[1].cache];
+      expect(cards.filter((c) => c.mirror)).toEqual([mirrorCard()]);
+      return cards.findIndex((c) => c.mirror);
+    };
+    const seed = 'mirror-position' + i;
+    const slot = locate(withCache(seed));
+    slots.add(slot);
+    expect(locate(withCache(seed, [{ kind: 'remove', id: 'D4' }]))).toBe(slot);
+  }
+  expect(slots.size).toBe(14);
+});
+it('plays the Mirror as a trump ace on lead and as the last matching reply to a trump', () => {
+  const m = prepare();
+  m.players[0].hand = [mirrorCard()];
+  m.players[1].hand = [makeCard(2, 'C')];
+  action(m, 0, { type: 'play', value: 'MIRROR' });
+  expect(m.table[0].card).toMatchObject({ id: 'MIRROR', rank: 14, suit: 'C', copied: true });
+  const n = prepare();
+  n.players[0].hand = [makeCard(10, 'C')];
+  n.players[1].hand = [mirrorCard(), makeCard(14, 'C')];
+  action(n, 0, { type: 'play', value: 'C10' });
+  action(n, 1, { type: 'play', value: 'MIRROR' });
+  expect(n.table[1].card).toMatchObject({ id: 'MIRROR', rank: 10, suit: 'C', copied: true });
+  expect(n.winner).toBe(1);
+});
+
+it('lets the bot keep a Mirror, three strong trumps and an ace from the whole pool', () => {
+  const m = withCache('bot-cards');
+  m.players[1].hand = [
+    makeCard(3, 'D'),
+    makeCard(14, 'H'),
+    makeCard(10, 'C'),
+    makeCard(2, 'S'),
+    makeCard(11, 'S'),
+  ];
+  m.players[1].cache = [mirrorCard(), makeCard(13, 'S'), makeCard(14, 'S'), makeCard(3, 'H')];
+  auto(m, 1);
+  expect(m.players[1].hand.map((c) => c.id).sort()).toEqual(['H14', 'MIRROR', 'S11', 'S13', 'S14']);
+  auto(m, 1);
+  expect(m.koz).toBe('S');
 });

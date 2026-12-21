@@ -76,7 +76,7 @@ export class TableView {
   /** Layout numbers in CSS px. */
   metrics() {
     const a = this.getAnchors();
-    const cardPx = Math.max(46,Math.min(128,(a.colWidth - 24) / 4.4, (a.bottom-a.top-38)/1.84));
+    const cardPx = Math.max(46,Math.min(128,(a.colWidth - 24) / Math.max(4.4,this.handIds.length*.51), (a.bottom-a.top-38)/1.84));
     const cardH = cardPx * CARD_ASPECT;
     const lift = cardPx * 0.3;
     // Leave room for the fan's arc (outer cards sit lower) and their rotation.

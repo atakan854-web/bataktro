@@ -13,6 +13,8 @@
  * @property {Rank} rank
  * @property {Suit} suit
  * @property {Enhancement} enhancement
+ * @property {boolean} [mirror]
+ * @property {boolean} [copied]
  */
 
 /** @type {readonly Suit[]} */
@@ -66,6 +68,11 @@ export function makeCard(rank, suit, enhancement = null) {
   return { id: `${suit}${rank}`, rank, suit, enhancement };
 }
 
+// Temporary deal card. Rank and suit are placeholders until resolveCard is called.
+export function mirrorCard() {
+  return { ...makeCard(14, 'S'), id: 'MIRROR', mirror: true };
+}
+
 /** The standard 52-card deck every new player starts with. */
 export function createStandardDeck() {
   /** @type {Card[]} */
@@ -80,7 +87,7 @@ export function createStandardDeck() {
  * @param {Suit} suit
  */
 export function hasSuit(card, suit) {
-  return card.enhancement === 'wild' || card.suit === suit;
+  return !card.mirror && (card.enhancement === 'wild' || card.suit === suit);
 }
 
 /**
@@ -90,9 +97,13 @@ export function hasSuit(card, suit) {
  */
 export function sortCards(cards, mode = 'rank') {
   const suitOrder = (/** @type {Suit} */ s) => SUITS.indexOf(s);
-  return cards.slice().sort((a, b) =>
-    mode === 'rank'
-      ? b.rank - a.rank || suitOrder(a.suit) - suitOrder(b.suit)
-      : suitOrder(a.suit) - suitOrder(b.suit) || b.rank - a.rank,
-  );
+  return cards
+    .slice()
+    .sort((a, b) =>
+      a.mirror || b.mirror
+        ? Number(!!b.mirror) - Number(!!a.mirror)
+        : mode === 'rank'
+          ? b.rank - a.rank || suitOrder(a.suit) - suitOrder(b.suit)
+          : suitOrder(a.suit) - suitOrder(b.suit) || b.rank - a.rank,
+    );
 }

@@ -68,7 +68,7 @@ export class Room {
           this.seats[msg.value] &&
           !this.seats[msg.value].send,
       );
-      check(['bid', 'koz', 'play'].includes(this.match.phase) && !this.seats[msg.value].bot);
+      check(['bid', 'cache', 'koz', 'play'].includes(this.match.phase) && !this.seats[msg.value].bot);
       this.seats[msg.value].substitute = true;
     } else {
       if (msg.type === 'start') check(this.seats.every((s) => s.send || s.bot));
@@ -86,6 +86,7 @@ export class Room {
         if (m.phase === 'bid' && automated(i)) auto(m, i);
       });
     }
+    if (m.phase === 'cache' && automated(m.turn)) auto(m, m.turn);
     if (m.phase === 'koz' && automated(m.turn)) auto(m, m.turn);
     if (m.phase === 'play' && automated(m.turn)) {
       this.timer = setTimeout(() => {

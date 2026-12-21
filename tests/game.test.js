@@ -1,3 +1,4 @@
+import { bury } from '../src/core/auction.js';
 import { legalCards } from '../src/core/trick.js';
 import { it, expect } from 'vitest';
 import { build, apply, backup, restore, fresh, undo } from '../src/core/destem.js';
@@ -42,12 +43,17 @@ it('round-trips a Turkish profile and rejects corruption', async () => {
   await expect(restore(code.replace('BTK1-', 'BTK1-0'))).rejects.toThrow();
 });
 it('replays the same deal after saving and pays interest, bid and hands', () => {
-  const r = newRun('KOZ13', []);
+  const r = newRun('KOZ129', []);
   r.round.target = 1;
   r.money = 10;
   bid(r, 4);
+  bury(
+    r,
+    r.round.cache.map((c) => c.id),
+    'D',
+  );
   const clone = JSON.parse(JSON.stringify(r));
-  for (const id of ['S14', 'S12', 'S9', 'S2']) expect(play(r, [id])).toEqual(play(clone, [id]));
+  for (const id of ['D14', 'D13', 'D11', 'D10']) expect(play(r, [id])).toEqual(play(clone, [id]));
   claim(r);
   expect(r.reward).toMatchObject({ wager: 9, interest: 2, spare: 2 });
   expect(r.money).toBe(26);
@@ -95,6 +101,8 @@ it.each([2, 3, 4, 5, 6])('plays to completion and hides bids and cards for %i se
     expect(() => action(m, 0, { type: 'bid', value: 3 })).toThrow();
     for (let i = 1; i < n; i++) action(m, i, { type: 'bid', value: 2 });
     expect(m.contract).toBe(0);
+    expect(m.phase).toBe('cache');
+    auto(m, 0);
     expect(() => action(m, 1, { type: 'koz', value: 'S' })).toThrow();
     action(m, 0, { type: 'koz', value: 'S' });
     for (let t = 1; t <= 5; t++) {
@@ -140,8 +148,9 @@ it('shows a throw immediately but never exposes the remaining hand', () => {
   action(m, 0, { type: 'start' });
   action(m, 1, { type: 'bid', value: 2 });
   action(m, 0, { type: 'bid', value: 1 });
+  auto(m, 1);
   action(m, 1, { type: 'koz', value: 'D' });
-  const card = m.players[1].hand[0];
+  const card = m.players[1].hand.find((c) => !c.mirror);
   const play = { type: 'play', value: card.id };
   expect(() => action(m, 0, play)).toThrow();
   action(m, 1, play);
@@ -168,6 +177,8 @@ it('allows a human and five bots to play all 15 tricks and settle', async () => 
     room.handle(h, { type: 'start' });
     for (let d = 0; d < 3; d++) {
       room.handle(h, { type: 'bid', value: 1 });
+      if (room.match.phase === 'cache')
+        room.handle(h, { type: 'bury', value: room.match.players[0].cache.map((c) => c.id) });
       if (room.match.phase === 'koz') room.handle(h, { type: 'koz', value: 'S' });
       for (let t = 0; t < 5; t++) {
         vi.runAllTimers();
@@ -188,6 +199,11 @@ it('allows a human and five bots to play all 15 tricks and settle', async () => 
 it('can lose on the opening table and still reach Kasa', () => {
   const r = newRun('ILK', []);
   bid(r, r.round.rival.bid + 1);
+  bury(
+    r,
+    r.round.cache.map((c) => c.id),
+    'H',
+  );
   const s = r.round;
   s.target = 1e6;
   while (r.phase === 'play') play(r, [legalCards(s.hand, s.table, s.koz)[0].id]);

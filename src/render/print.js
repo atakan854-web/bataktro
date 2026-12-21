@@ -89,7 +89,7 @@ const pipPaths = Object.fromEntries(Object.entries(pips).map(([k, v]) => [k, mas
 const cache = new Map();
 export function print(card) {
   const n = card.rank,
-    key = card.suit + n;
+    key = card.mirror ? 'MIRROR' : card.suit + n;
   if (cache.has(key)) return cache.get(key);
   const red = isRedSuit(card.suit);
   const ink = red ? '#bd213c' : '#19152c';
@@ -98,6 +98,49 @@ export function print(card) {
   const stamps = [];
   function add(path, color, x, y, sx = 1, sy = sx) {
     stamps.push({ path, color, x, y, sx, sy });
+  }
+  if (card.mirror) {
+    const art = [
+      '.......yy.......',
+      '..yy..ywwy..yy..',
+      '..yy.rkrpkk.yy..',
+      '...rkkrrppkkp...',
+      '..rrkkrrppkkpp..',
+      '..rkkkkkkkkkkp..',
+      '...kyyyyyyyyk...',
+      '...kwwwwwwwwk...',
+      '..kwkkkwwkkkwk..',
+      '..kwkakwwkakwk..',
+      '...kwwrrrrwwk...',
+      '...kkwwkkwwkk...',
+      '..yrpkkkkkkrpy..',
+      '.yyyrrryypppyyy.',
+      '..y..rywwyp..y..',
+      '......yyyy......',
+    ];
+    for (const [key, color] of Object.entries({
+      k: '#271641',
+      r: '#f34265',
+      p: '#7841d9',
+      w: '#fff5e4',
+      y: '#f99a24',
+      a: '#74ffee',
+    })) {
+      add(mask(art.map((row) => [...row].map((c) => (c === key ? '1' : '0')).join(''))), color, 4, 15, 3);
+    }
+    const star = mask(['00100', '01110', '11111', '01110', '00100']);
+    add(star, '#7841d9', 3, 3, 2.3);
+    add(star, '#7841d9', 42, 64, 2.3);
+    const word = mask([
+      '10001011111011111011111011111011111',
+      '11011000100010001010001010001010001',
+      '10101000100011111011111010001011111',
+      '10001000100010100010100010001010100',
+      '10001011111010011010011011111010011',
+    ]);
+    add(word, '#46218b', 5, 66, 1, 1.4);
+    cache.set(key, stamps);
+    return stamps;
   }
   const scale = n === 10 ? 1.5 : 2;
   add(glyph, ink, 4, 4, scale, 2);

@@ -5,7 +5,8 @@ import { jokers, price, effects } from './jokers.js';
 import { canEquip, apply, build, check } from './destem.js';
 import { createRound } from './round.js';
 import { scoreHand } from './scoring.js';
-import { leader, chooseBot, legalCards, suitOf } from './trick.js';
+import { layCache, takeBid, tableOffer, finishTableDeal } from './auction.js';
+import { leader, chooseBot, legalCards, suitOf, resolveCard } from './trick.js';
 
 export const traits = {
   tray: ['Moon Dust', 'Get 20 extra chips for each trick you win.'],
@@ -33,10 +34,15 @@ export const stopBonus = 3;
 // Luna rounds down. Max and Kai risk rounding up on a strong hand.
 function offer(hand, seat) {
   const choices = SUITS.map((koz) => {
-    const trumps = hand.filter((c) => suitOf(c, koz) === koz);
-    const aces = hand.filter((c) => c.rank === 14 && suitOf(c, koz) !== koz).length;
-    const strength = trumps.length * 0.52 + trumps.filter((c) => c.rank >= 12).length * 0.48 + aces * 0.6;
-    return { seat, koz, strength, bid: Math.max(1, Math.min(4, Math.floor(strength + (seat === 2 ? 0 : 0.5)))) };
+    const trumps = hand.filter((c) => !c.mirror && suitOf(c, koz) === koz);
+    const aces = hand.filter((c) => !c.mirror && c.rank === 14 && suitOf(c, koz) !== koz).length;
+    const strength =
+      trumps.length * 0.52 +
+      trumps.filter((c) => c.rank >= 12).length * 0.48 +
+      aces * 0.6 +
+      0.65 +
+      Number(hand.some((c) => c.mirror)) * 0.8;
+    return { seat, koz, strength, bid: Math.max(1, Math.min(5, Math.floor(strength + (seat === 2 ? 0 : 0.5)))) };
   });
   return choices.sort((a, b) => b.strength - a.strength)[0];
 }
@@ -126,6 +132,7 @@ export function prepare(r, second = false) {
   const others = [1, 2, 3].map(() => round.drawPile.splice(0, 8));
   const side = round.drawPile.shift();
   r.round = { ...round, others, side, table: [], taken: [0, 0, 0, 0], misses: 0, history: [] };
+  layCache(r.round, r.seed + ':' + r.step + (second ? ':again' : ''));
   r.round.rival = challenge(r.round);
   r.bid = 0;
   r.lastHand = null;
@@ -141,7 +148,17 @@ export function upgrade(r) {
   if (r.order?.length === 3) r.order.push('sabir', 'yanci', 'final');
   if (r.format === 2) {
     // Preserve existing plays and the old bidder when upgrading a live table.
-    if (r.phase === 'bid') r.round.rival ??= challenge(r.round);
+    if (r.phase === 'bid') {
+      if (!r.round.cache) {
+        // A v1.6 player may have inspected this hand already. Leave the visible cards alone.
+        const original = r.round.hand;
+        r.round.hand = [...original];
+        layCache(r.round, r.seed + ':' + r.step);
+        if (r.round.hand.some((c) => c.mirror)) r.round.cache[0] = r.round.hand.find((c) => c.mirror);
+        r.round.hand = original;
+      }
+      r.round.rival ??= challenge(r.round);
+    }
     if (r.phase === 'play' || r.phase === 'claim') {
       r.round.contract ??= r.bid ? 0 : -1;
       r.round.promise ??= r.bid;
@@ -171,18 +188,15 @@ export function pickTrait(r, id) {
 }
 export function bid(r, n) {
   const s = r.round;
-  check(
-    r.phase === 'bid' && Number.isInteger(n) && (n === 0 || (n > s.rival.bid && n <= 8)),
-    'Raise the current bid or pass.',
-  );
-  r.bid = n;
-  s.contract = n ? 0 : s.rival.seat;
-  s.promise = n || s.rival.bid;
-  r.phase = 'play';
-  if (!n) {
-    s.koz = s.rival.koz;
-    for (let seat = s.contract; seat < 4; seat++) respond(s, seat);
+  if (r.classicTable) tableOffer(r, n);
+  else {
+    check(
+      r.phase === 'bid' && Number.isInteger(n) && (n === 0 || (n > s.rival.bid && n <= 8)),
+      'Raise the current bid or pass.',
+    );
+    takeBid(r, n ? 0 : s.rival.seat, n || s.rival.bid);
   }
+  if (r.phase === 'play' && s.contract > 0) for (let seat = s.contract; seat < 4; seat++) respond(s, seat);
 }
 // Spend surplus coins before bidding to plan a combo with the actual reserve.
 export const scanCost = (r) => 10 + 2 * Math.floor(r.step / 3);
@@ -202,7 +216,7 @@ export function chooseSide(r, index) {
   r.money -= scanCost(r);
 }
 export function trump(r, koz) {
-  check(r.phase === 'bid' && SUITS.includes(koz));
+  check(r.phase === 'cache' && SUITS.includes(koz));
   r.round.koz = koz;
 }
 
@@ -261,10 +275,15 @@ export function scoreTrick(r, table) {
     jokers: [base, ...effects(held, s), ...perks, style, extra],
   });
 }
+function throwToTable(s, seat, card) {
+  const played = resolveCard(card, s.table, s.koz);
+  if (s.trumpBroken === false && suitOf(played, s.koz) === s.koz) s.trumpBroken = true;
+  s.table.push({ seat, card: played });
+}
 function respond(s, seat) {
   const cards = s.others[seat - 1];
-  const card = chooseBot(cards, s.table, s.koz, seat, s.contract, s.table.length === 3);
-  s.table.push({ seat, card });
+  const card = chooseBot(cards, s.table, s.koz, seat, s.contract, s.table.length === 3, s.trumpBroken === false);
+  throwToTable(s, seat, card);
   cards.splice(cards.indexOf(card), 1);
 }
 // A defender can spend a swap to bring a winning reply into hand.
@@ -285,7 +304,7 @@ export function counter(r, id) {
   const s = r.round;
   check(canCounter(r), 'The Sidecard must be a legal winning reply.');
   const out = legalCards(s.hand, s.table, s.koz).find((c) => c.id === id);
-  check(out, 'Pick a playable card to swap.');
+  check(out && !out.mirror, 'Pick a playable card to swap.');
   s.trade = { incoming: s.side.id, outgoing: out.id };
   exchange(s, out);
 }
@@ -315,10 +334,11 @@ export function turnSide(r) {
 export function play(r, ids, swap = false) {
   check(r.phase === 'play' && ids.length === 1, 'Play one card on your turn.');
   const s = r.round;
-  const card = legalCards(s.hand, s.table, s.koz).find((c) => c.id === ids[0]);
+  const card = legalCards(s.hand, s.table, s.koz, s.trumpBroken === false).find((c) => c.id === ids[0]);
   check(card, 'Match the leading rank or raise in the first suit if you can.');
   const index = s.hand.indexOf(card);
   if (swap) {
+    check(!card.mirror, 'Play the Mirror Joker instead of trading it.');
     check(s.discardsLeft > 0 && !s.table.length, 'You can only swap a card from your hand when you play first.');
     exchange(s, card);
     return null;
@@ -326,12 +346,12 @@ export function play(r, ids, swap = false) {
   delete s.trade;
   const before = s.table.length;
   s.hand.splice(index, 1);
-  s.table.push({ seat: 0, card });
+  throwToTable(s, 0, card);
   for (let seat = 1; s.table.length < 4; seat++) respond(s, seat);
   const winner = leader(s.table, s.koz).seat;
-  const result = winner === 0 ? scoreTrick(r, s.table) : null;
+  const result = winner === 0 && !r.classicTable ? scoreTrick(r, s.table) : null;
   const wasStopped = stopped(s);
-  const points = result?.score ?? 0;
+  const points = r.classicTable && !winner ? 10 : (result?.score ?? 0);
   s.taken[winner]++;
   s.score += points;
   s.misses = winner
@@ -349,12 +369,17 @@ export function play(r, ids, swap = false) {
     name: result?.handName ?? '',
     result,
     before,
-    hirs: winner ? 0 : result.events.find((e) => e.jokerId === 'pot')?.addMult || 0,
+    hirs: !result ? 0 : result.events.find((e) => e.jokerId === 'pot')?.addMult || 0,
   };
   s.history.push(detail);
   r.lastHand = detail;
   s.usedPile.push(...s.table.map((t) => t.card));
   s.table = [];
+  if (r.classicTable) {
+    if (!s.handsLeft) finishTableDeal(r);
+    else if (winner) for (let seat = winner; seat < 4; seat++) respond(s, seat);
+    return detail;
+  }
   const hit = defend(s) ? stopped(s) : s.taken[0] >= r.bid;
   const reached = s.score >= s.target;
   if (r.press) {
@@ -362,6 +387,16 @@ export function play(r, ids, swap = false) {
     if (!winner) r.levels[r.press.id] = (r.levels[r.press.id] ?? 1) + 1;
     s.status = 'won';
     settle(r, true);
+  } else if (
+    !defend(s) &&
+    reached &&
+    s.taken[0] + s.handsLeft < r.bid &&
+    r.boss !== 'zor' &&
+    (!r.boss || s.taken[0] >= 2)
+  ) {
+    // No outstanding score or contract decision. Unplayed tricks cannot earn a bonus.
+    s.status = 'won';
+    settle(r, false);
   } else if (
     reached &&
     (!r.boss || s.taken[0] >= 2) &&
@@ -403,7 +438,7 @@ export function payout(r, hit = true) {
       ? bonus[r.bid] * (deckOf(r).held.includes('ihale') ? 2 : 1)
       : -penalty[r.bid];
   const interest = Math.min(r.tier >= 5 ? 2 : 5, Math.max(0, Math.floor(r.money / 5)));
-  const spare = Math.floor((s.handsLeft + Number(!!r.press)) / 2);
+  const spare = !hit ? 0 : Math.floor((s.handsLeft + Number(!!r.press)) / 2);
   const stake = r.press?.won === false ? risk(r) : 0;
   const total = 3 + (r.step % 3) + spare + interest + wager - stake;
   return { wager, interest, spare, total, stake };

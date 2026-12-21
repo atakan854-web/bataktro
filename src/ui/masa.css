@@ -274,3 +274,74 @@
     font-size: 10px;
   }
 }
+
+.masa .turn-order {
+  display: block;
+  margin-top: 4px;
+  color: var(--ivory);
+  font-weight: 400;
+}
+.masa .seat-number {
+  color: #8cf1db;
+  font-variant-numeric: tabular-nums;
+}
+.masa .hidden-cards {
+  margin: 10px auto 14px;
+  text-align: left;
+  font-size: 14px;
+}
+.masa .hidden-cards small {
+  font-size: 12px;
+}
+.masa .hidden-stack {
+  display: grid;
+  flex: none;
+  width: clamp(86px, 29vw, 124px);
+  gap: 3px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.masa .mirror-note {
+  margin-block: 6px;
+  color: #8cf1db;
+  text-wrap: balance;
+}
+.masa .private-hand p {
+  margin: 8px auto 15px;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.masa .private-hand .peek {
+  margin-block: 11px 19px;
+}
+.masa .bury-card {
+  position: relative;
+  padding: 0;
+  flex: 0 1 min(18%, 14dvh, 103px);
+  min-width: 0;
+}
+.masa .bury-card:focus-visible {
+  outline-offset: 3px;
+}
+#app.masa .bury-card:disabled {
+  opacity: 1;
+}
+.masa [data-go='bury'] {
+  max-width: 380px;
+  margin-top: 10px;
+}
+
+.masa .hidden-cards + .bids {
+  margin-top: 6px;
+}
+.masa .center:has(.hidden-cards) .rule {
+  padding-block: 6px;
+}
+@media (max-width: 440px) {
+  .masa .center:has(.hidden-cards) .bid-help {
+    margin-block: 6px;
+    font-size: 13px;
+  }
+  .masa .hidden-cards {
+    margin-block: 8px;
+  }
+}

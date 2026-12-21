@@ -4,11 +4,17 @@ import { app, btn, esc, ib, muted, tone } from './common.js';
 import { icon, menuArt, sign, pip } from './pixels.js';
 import { build } from '../core/destem.js';
 
-export function entrance(profile, run) {
+export function entrance(profile, run, table) {
   const room = sessionStorage.getItem('bataktro.lastRoom');
-  const stage = { claim: 'Bonus Trick', trait: 'Perk', bank: 'Vault', shop: 'Shop', play: 'Play', bid: 'Bid' }[
-    run?.phase
-  ];
+  const stage = {
+    cache: 'Bury',
+    claim: 'Bonus Trick',
+    trait: 'Perk',
+    bank: 'Vault',
+    shop: 'Shop',
+    play: 'Play',
+    bid: 'Bid',
+  }[run?.phase];
   const item = (go, label, hint) =>
     btn(go, `${menuArt(go)}<span>${label}</span><small>${hint}</small>${icon('arrow')}`, 'menu');
   const profileButton = btn(
@@ -22,7 +28,8 @@ export function entrance(profile, run) {
    <h1 aria-label="Bataktro">${sign}</h1>
    <div class="ornament" aria-hidden="true">${['S', 'H', 'C', 'D'].map(pip).join('')}</div>
    <nav aria-label="Main menu">
-     ${item('solo', run ? 'Continue' : 'Solo', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + 1) + '/18') : 'New run')}
+     ${item('batak', 'Batak', table ? 'Deal ' + (table.step + 1) + '/4' : '4 × 12')}
+     ${item('solo', run ? 'Continue' : 'Solo Run', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + 1) + '/18') : 'New run')}
      ${item('masa', 'Multiplayer', /^[A-Z]{4}$/.test(room || '') ? 'Rejoin · ' + room : '2–6<span class="players-word"> players</span>')}
      ${item('deck', 'My deck', build(profile.changes).cards.length + ' cards')}
    </nav>

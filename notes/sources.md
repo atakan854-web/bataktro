@@ -15,3 +15,7 @@ One transparent game menu emblem illustration. Wide landscape 3:2 tightly croppe
 - public/orbit.png başlık sahnesi ve public/flight.png oyun masası. Yerleşik OpenAI ImageGen ile özgün üretim. [İstemler](orbit-prompts.md).
 - Mobil arka plan public/port.svg, robot portreleri src/ui/players.js ve 16 simge src/ui/tokens.js içinde kodla çizildi. Başlık, kart desenleri ve Fontsource yazı tipleri korunuyor.
 - Etkileşim ve skor sesleri Web Audio ile cihazda üretiliyor. Harici ses veya görsel isteği yok.
+
+## Orbit · v1.7
+- 2026-12-21 tarihli kural taraması. [Boombala](https://boombala.net/rehber/batak-nasil-oynanir) dört kişiye 12 kart ve 4 kapalı kart dağıtımını, [Speys](https://cardgames.speys.app/gommeli-batak) ihaleyi alanın önce gömüyü görüp dört kartı geri kapattığı varyantı açıklıyor. [COM](https://com.com.tr/batak/kurallar) ve [JojuGames](https://www.jojugames.com/oyunlar/batak/) renk takibi, yükseltme ve koz açılışı için incelendi. Masalarda oyuncu sayısı ve koz seçimi sırası değişiyor. Bataktro'ya özgü kurallar README'de.
+- Mirror Joker piksel çizimi src/render/print.js, kart arkası src/ui/cache.css. Yeni dış görsel veya ses yok.

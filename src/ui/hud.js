@@ -19,7 +19,7 @@ import {
   stages,
   scoreTrick,
 } from '../core/run.js';
-import { leader, obligation, suitOf } from '../core/trick.js';
+import { leader, obligation, resolveCard, suitOf } from '../core/trick.js';
 import { createSceneContext } from '../render/scene.js';
 import { TableView } from '../render/table.js';
 import { app, $, fmt, card, btn, ib, suit, top, jokerList, toast, tone, flick, suitNames } from './common.js';
@@ -44,7 +44,7 @@ export function clearBoard() {
   hand = [];
   run = null;
   delete app.dataset.ready;
-  app.classList.remove('playing');
+  app.classList.remove('playing', 'classic-table');
 }
 function anchors() {
   const box = $('space')?.getBoundingClientRect();
@@ -62,20 +62,32 @@ function layout() {
       view = null;
     }
   }
-  canvas.hidden = !view || $('space').clientHeight < 139 || innerHeight < 570;
+  // Keep the same touch layout for the whole deal, even as the hand shrinks.
+  const compactHand = run.classicTable && $('space').clientWidth < 610;
+  canvas.hidden = !view || compactHand || $('space').clientHeight < 139 || innerHeight <= 570;
   $('keys').classList.toggle('assist', !canvas.hidden);
   if (!canvas.hidden) {
     view.selected = new Set(ordered());
     view.setHand(hand);
   }
 }
-const label = (c) => rankLabel(c.rank) + SUIT_SYMBOL[c.suit] + '︎';
+const label = (c) => (c.mirror ? 'Mirror Joker' : rankLabel(c.rank) + SUIT_SYMBOL[c.suit] + '︎');
+const legalMoves = (s) => obligation(hand, s.table, s.koz, run.classicTable && !s.trumpBroken);
+const trickCount = (s) => 'Trick ' + (s.handsPlayed + 1) + '/' + (s.handsPlayed + s.handsLeft);
+const ordinals = ['1st', '2nd', '3rd', '4th'];
+const turnOrder = (first) => names.map((_, i) => (first + i) % names.length);
 function prompt(o, s) {
   const name = suitNames[o.suit];
   if (o.rule === 'match') return 'Match the ' + rankLabel(o.rank) + ' to lead';
   if (o.match)
-    return 'Match ' + rankLabel(o.rank) + (o.rule === 'cut' ? ' or play trump' : ' or raise in ' + name);
+    return (
+      'Match ' +
+      rankLabel(o.rank) +
+      (o.rule === 'cut' ? ' or play trump' : ' or raise in ' + SUIT_SYMBOL[o.suit] + '︎')
+    );
   switch (o.rule) {
+    case 'locked':
+      return 'Lead with a non-trump';
     case 'raise':
       return 'Beat ' + rankLabel(o.rank) + ' in ' + name;
     case 'follow':
@@ -85,7 +97,7 @@ function prompt(o, s) {
     case 'free':
       return 'Play any card';
     default:
-      return s.handsPlayed ? 'Your trick · Lead again' : 'Lead with one card';
+      return s.handsPlayed ? 'You won · Lead again' : 'Lead with one card';
   }
 }
 function contractProgress(s) {
@@ -95,8 +107,29 @@ function contractProgress(s) {
     s.taken[seat] + (goal ? ' / ' + goal : '') + (goal && s.taken[seat] >= goal ? ' ✓' : stopped(s) ? ' ✕' : '')
   );
 }
+function runningPoints(s, i) {
+  const secured = s.taken[i] * 10;
+  if (i !== s.contract || s.taken[i] >= s.promise) return run.points[i] + secured;
+  return run.points[i] - (s.taken[i] + s.handsLeft < s.promise ? s.promise * 10 : 0);
+}
 function mission() {
   const s = run.round;
+  if (run.classicTable) {
+    const target = s.promise - s.taken[s.contract];
+    if (defend(s)) {
+      if (stopped(s)) return 'Bid broken · Each win earns 10 points';
+      if (target <= 0) return names[s.contract] + ' made the bid · +10 per win';
+      return names[s.contract] + ' needs ' + target + ' of ' + s.handsLeft + ' · +10 per win for you';
+    }
+    if (target <= 0) return 'Bid made · Each win earns 10 points';
+    if (target > s.handsLeft) {
+      const rival = [1, 2, 3].sort((a, b) => runningPoints(s, b) - runningPoints(s, a))[0];
+      return (
+        '−' + s.promise * 10 + ' locked · ' + (s.handsLeft ? 'Deny ' + names[rival] + ' another 10' : 'Deal over')
+      );
+    }
+    return 'Win ' + target + ' of ' + s.handsLeft + ' or lose ' + s.promise * 10 + ' points';
+  }
   if (run.press)
     return (
       'Bonus Trick · ' + HANDS[run.press.id].name + ' Lv. ' + (run.press.level + 1) + ' or −' + risk(run) + ' ¤'
@@ -134,7 +167,14 @@ function mission() {
           ' ¤';
   return [left || stake, extra].filter(Boolean).join(' · ');
 }
+function updateMission(s) {
+  const el = $('mission');
+  el.textContent = mission();
+  el.hidden = !el.textContent;
+  el.classList.toggle('missed', run.bid > s.taken[0] + s.handsLeft);
+}
 function updateCounters(live, s) {
+  if (run.classicTable) return;
   const spectrum = app.querySelector('[data-go="joker:gok"]');
   if (spectrum) spectrum.lastChild.textContent = 'Prism · ' + new Set(live.map((c) => c.suit)).size + '/4 → ×3';
   const nazar = app.querySelector('[data-go="joker:nazar"]');
@@ -144,16 +184,16 @@ function updateCounters(live, s) {
 }
 function refresh(opening = false) {
   const s = opening ? { ...run.round, table: [] } : run.round,
-    o = obligation(hand, s.table, s.koz);
-  const illegal = hand.filter((c) => !o.cards.includes(c)).map((c) => c.id);
+    o = legalMoves(s);
+  const illegal = hand.filter((c) => !opening && !o.cards.includes(c)).map((c) => c.id);
   view?.markUnused(illegal);
   const pick = hand.find((c) => c.id === selected);
-  const swap = s.discardsLeft && !s.table.length;
-  const turn = s.discardsLeft && s.table.length;
-  const live = [s.side, ...s.table.map((t) => t.card), ...(pick ? [pick] : [])];
+  const played = pick && resolveCard(pick, s.table, s.koz);
+  const swap = !run.classicTable && s.discardsLeft && !s.table.length;
+  const turn = !run.classicTable && s.discardsLeft && s.table.length;
+  const live = [s.side, ...s.table.map((t) => t.card), ...(played ? [played] : [])];
   updateCounters(live, s);
-  $('mission').textContent = mission();
-  $('mission').hidden = !$('mission').textContent;
+  updateMission(s);
   $('keys').innerHTML = hand
     .map((c, i) =>
       btn(
@@ -161,28 +201,34 @@ function refresh(opening = false) {
         card(c),
         c === pick ? 'chosen' : '',
         illegal.includes(c.id),
-        rankLabel(c.rank) + ' ' + suitNames[c.suit],
+        c.mirror ? 'Mirror Joker' : rankLabel(c.rank) + ' ' + suitNames[c.suit],
       ),
     )
     .join('');
   $('buttons').innerHTML =
     ib('sort', 'sort', bySuit ? 'Sort by rank' : 'Sort by suit') +
-    (turn
-      ? btn(
-          'turnSide',
-          'Redraw → ' + label(s.drawPile[0]),
-          'turn-side',
-          false,
-          'Replace Sidecard · ' + s.discardsLeft + (s.discardsLeft === 1 ? ' swap left' : ' swaps left'),
-        )
-      : btn(
-          'discard',
-          pick && swap ? 'Swap for ' + label(s.side) : 'Swap · ' + s.discardsLeft,
-          '',
-          !swap || !pick,
-          'Trade your card for the Sidecard',
-        )) +
-    btn('play', pick ? 'Play ' + label(pick) : 'Play', 'goldbtn', !pick);
+    (run.classicTable
+      ? ''
+      : turn
+        ? btn(
+            'turnSide',
+            'Redraw → ' + label(s.drawPile[0]),
+            'turn-side',
+            false,
+            'Replace Sidecard · ' + s.discardsLeft + (s.discardsLeft === 1 ? ' swap left' : ' swaps left'),
+          )
+        : btn(
+            'discard',
+            pick?.mirror && swap
+              ? 'No swap'
+              : pick && swap
+                ? 'Swap for ' + label(s.side)
+                : 'Swap · ' + s.discardsLeft,
+            '',
+            !swap || !pick || pick.mirror,
+            pick?.mirror ? 'Mirror must be played' : 'Trade your card for the Sidecard',
+          )) +
+    btn('play', played ? 'Play ' + label(played) : 'Play', 'goldbtn', !pick);
   const lead = leader(s.table, s.koz);
   let playScore = 0;
   let hint = lead
@@ -191,10 +237,13 @@ function refresh(opening = false) {
       ? 'Pick a card. Three rivals play next.'
       : 'Pick a card. Highest trump wins.';
   if (pick) {
-    const trial = [...s.table, { card: pick, seat: 0 }];
+    const trial = [...s.table, { card: played, seat: 0 }];
     const win = leader(trial, s.koz).seat === 0;
     if (!win) hint = names[lead.seat] + ' still leads with ' + label(lead.card);
-    else if (trial.length === 4) {
+    else if (trial.length === 4 && run.classicTable) {
+      hint = 'You win and open the next trick';
+      if (s.handsLeft === 1) hint = 'You win the final trick';
+    } else if (trial.length === 4) {
       const result = scoreTrick({ ...run, round: { ...s, hand: hand.filter((c) => c !== pick) } }, trial);
       playScore = result.score;
       hint = result.handName + ' · ' + fmt(result.chips) + ' × ' + fmt(result.mult) + ' → +' + fmt(result.score);
@@ -214,38 +263,56 @@ function refresh(opening = false) {
         );
         hint =
           result.score === alt.score
-            ? label(pick) + ' wins ' + fmt(result.score) + ' · Redraw adds 0'
+            ? label(played) + ' wins ' + fmt(result.score) + ' · Redraw adds 0'
             : 'Keep ' + fmt(result.score) + ' · Redraw ' + fmt(alt.score);
       }
     } else
       hint = (s.table.length ? 'You take the lead' : 'You lead') + ' · ' + (3 - s.table.length) + ' still to play';
   }
   if (
+    !run.classicTable &&
     pick &&
     s.table.length < 3 &&
-    (!s.table.length || leader([...s.table, { seat: 0, card: pick }], s.koz).seat === 0)
+    (!s.table.length || leader([...s.table, { seat: 0, card: played }], s.koz).seat === 0)
   ) {
-    if (pick.rank === s.side.rank) hint = 'Win for a Pair or better · Sidecard ' + label(s.side);
-    else if (!s.table.length && hand.some((c) => c !== pick && c.rank === pick.rank) && swap)
+    if (played.rank === s.side.rank) hint = 'Win for a Pair or better · Sidecard ' + label(s.side);
+    else if (
+      !s.table.length &&
+      !pick.mirror &&
+      hand.some((c) => c !== pick && !c.mirror && c.rank === pick.rank) &&
+      swap
+    )
       hint = 'Swap this onto the side to set up a Pair';
   }
   const side = /** @type {HTMLButtonElement} */ (app.querySelector('.side'));
-  const counter = !opening && canCounter(run);
-  side.classList.toggle('counter', counter);
-  side.querySelector('span').textContent = s.trade ? 'Undo' : counter ? 'Swap in' : 'Sidecard';
-  side.dataset.go = s.trade ? 'undoCounter' : counter ? 'counter' : 'sideInfo';
-  side.title = s.trade
-    ? 'Undo trade and refund one swap'
-    : counter
-      ? 'Swap in ' + label(s.side) + ' to take the lead'
-      : 'What is the Sidecard?';
-  side.setAttribute('aria-label', side.title);
+  const counter = !run.classicTable && !opening && !pick?.mirror && canCounter(run);
+  if (side) {
+    side.classList.toggle('counter', counter);
+    side.querySelector('span').textContent = s.trade ? 'Undo' : counter ? 'Swap in' : 'Sidecard';
+    side.dataset.go = s.trade ? 'undoCounter' : counter ? 'counter' : 'sideInfo';
+    side.title = s.trade
+      ? 'Undo trade and refund one swap'
+      : counter
+        ? 'Swap in ' + label(s.side) + ' to take the lead'
+        : 'What is the Sidecard?';
+    side.setAttribute('aria-label', side.title);
+  }
   const forced = o.cards.length === 1 && pick && !swap;
   $('cue').textContent = forced ? 'Only move · ' + label(pick) : prompt(o, s);
-  if (pick && o.match && pick.rank === o.match && s.table.length < 3 && !forced)
+  if (played && o.match && played.rank === o.match && s.table.length < 3 && !forced)
     hint = 'Latest match leads · ' + (3 - s.table.length) + ' still to play';
-  if (forced && s.table.length < 3)
-    hint = prompt(o, s) + ' · ' + (lead ? names[lead.seat] + ' leads' : 'You lead');
+  if (forced && s.table.length < 3) {
+    hint = !lead
+      ? 'You open · Three rivals play next'
+      : leader([...s.table, { seat: 0, card: played }], s.koz).seat === 0
+        ? 'You take the lead · ' + (3 - s.table.length) + ' still to play'
+        : o.rule === 'free'
+          ? names[lead.seat] + ' leads with ' + label(lead.card)
+          : prompt(o, s) + ' · ' + names[lead.seat] + ' leads';
+  }
+  if (o.rule === 'locked' && !pick) hint = 'Trump must be played on a trick first';
+  if (!pick && lead && o.cards.some((c) => c.mirror))
+    hint = 'Mirror Joker copies ' + label(lead.card) + ' to take the lead';
   if (turn && (!pick || s.table.length < 3))
     hint += ' · ' + s.discardsLeft + (s.discardsLeft === 1 ? ' swap' : ' swaps');
   if (run.press && !pick) hint = 'Win to level up ' + HANDS[run.press.id].name + ' · Lose −' + risk(run) + ' ¤';
@@ -255,7 +322,7 @@ function refresh(opening = false) {
       : 'Pick a card to play or swap';
     hint = pick ? 'Tap ' + label(s.side) + ' above · Costs 1 swap' : label(s.side) + ' can take the lead';
     if (pick && s.table.length === 3) {
-      const trial = [...s.table, { seat: 0, card: s.side }];
+      const trial = [...s.table, { seat: 0, card: resolveCard(s.side, s.table, s.koz) }];
       const reply = scoreTrick(
         {
           ...run,
@@ -279,12 +346,17 @@ function refresh(opening = false) {
   } else if (s.trade && pick?.id === s.trade.incoming) {
     $('cue').textContent = label(pick) + ' ready · Play or undo';
   }
+  if (pick?.mirror) {
+    $('cue').textContent = 'Mirror Joker → ' + label(played);
+    if (!s.table.length) hint = swap ? 'Trump ace · Mirror must be played' : 'Opens as the trump ace';
+    else if (s.table.length < 3) hint = 'You copy ' + names[lead.seat] + ' and take the lead';
+  }
   $('hint').textContent = hint;
 }
 function select(id) {
   if (!run || busy || !id) return;
   const s = run.round,
-    o = obligation(hand, s.table, s.koz);
+    o = legalMoves(s);
   if (!o.cards.some((c) => c.id === id)) return toast(prompt(o, s));
   if (selected === id)
     return document
@@ -299,9 +371,9 @@ export function handAction(a, n) {
   if (!run || busy) return;
   if (a === 'renew') {
     app.querySelector('.side>div').innerHTML = card(run.round.side);
-    app
-      .querySelector('.side .paper')
-      .animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: reduced.matches ? 0 : 230 });
+    app.querySelector('.side .paper').animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], {
+      duration: reduced.matches ? 0 : 230,
+    });
     tone(690);
     return refresh();
   }
@@ -323,39 +395,88 @@ export function handAction(a, n) {
   }
   refresh();
 }
+// A trick reads from left to right. Only its winner can move the starting seat.
+function seatRow(s) {
+  const first = s.table[0]?.seat ?? 0;
+  const seats = turnOrder(first)
+    .map(
+      (i, index) => `<div class="seat p${i}">
+    <small class="position">${ordinals[index]}</small>
+    <span>${names[i]} <b aria-label="${s.taken[i]} tricks won">${s.taken[i]}</b></span>
+    <div id="spot${i}" class="waiting">${face(i)}</div>
+    <small class="role"></small></div>`,
+    )
+    .join('');
+  return (
+    seats +
+    (run.classicTable
+      ? ''
+      : btn(
+          'sideInfo',
+          `<span>Sidecard</span><div>${card(s.side)}</div>`,
+          'bare seat side',
+          false,
+          'What is the Sidecard?',
+        ))
+  );
+}
+function markTurns(pile) {
+  const best = leader(pile, run.round.koz);
+  app.querySelectorAll('.baize .seat:not(.side)').forEach((seat, i) => {
+    const now = i === pile.length;
+    const next = i === pile.length + 1;
+    const high = best && pile[i] === best;
+    seat.classList.toggle('leading', !!high);
+    seat.classList.toggle('on-turn', now);
+    seat.classList.toggle('on-deck', next);
+    const role = seat.querySelector('.role');
+    if (now) role.textContent = seat.classList.contains('p0') ? 'Play' : i ? 'Now' : 'Opens';
+    else if (next) role.textContent = 'Next';
+    else if (high) role.textContent = pile.length === 4 ? 'Wins' : 'Leads';
+    else if (pile[i]?.card.copied) role.textContent = 'Mirror';
+    else if (pile[i] && suitOf(pile[i].card, run.round.koz) === run.round.koz) role.textContent = 'Trump';
+    else role.textContent = i ? '' : 'Opened';
+  });
+}
 function throwCard(t, pile, animate = true) {
   const el = $('spot' + t.seat);
   el.innerHTML = card(t.card);
   el.classList.remove('waiting');
   if (animate) el.classList.add('thrown');
-  const best = leader(pile, run.round.koz);
-  names.forEach((_, i) => $('spot' + i).parentElement.classList.toggle('leading', best.seat === i));
+  markTurns(pile);
+}
+function historyText(last, s) {
+  if (!last) return 'History';
+  if (run.classicTable) return names[last.winner] + ' won';
+  return last.winner
+    ? names[last.winner] + ' won · Grit +' + s.misses
+    : (last.record ? '★ ' : '') + last.name + ' +' + fmt(last.score);
 }
 export function board(r, opening = false, restoredPick = '') {
   run = r;
   selected = r.round.trade?.incoming ?? restoredPick;
   const s = r.round,
-    h = deckOf(r).held;
+    h = r.classicTable ? [] : deckOf(r).held;
   hand = sortCards(s.hand, bySuit ? 'suit' : 'rank');
   const last = s.history.at(-1);
-  const legal = opening ? hand : obligation(hand, s.table, s.koz).cards;
+  const legal = opening ? hand : legalMoves(s).cards;
   if (!opening && legal.length === 1 && (s.table.length || !s.discardsLeft)) selected = legal[0].id;
-  app.className = 'playing';
-  app.innerHTML = `${top((r.endless ? 'Endless ' + (r.step - 17) : 'Sector ' + (Math.floor(r.step / 3) + 1)) + ' · ' + (r.boss ? bosses[r.boss][0] : stages[r.step % 3]), 'pause')}
- <div class="tally"><div><small>${r.press ? 'BONUS TRICK' : 'SCORE TARGET'}</small><strong><span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}</strong></div>
+  app.className = r.classicTable ? 'playing classic-table' : 'playing';
+  app.innerHTML = `${top(r.classicTable ? 'Batak · Deal ' + (r.step + 1) + '/4' : (r.endless ? 'Endless ' + (r.step - 17) : 'Sector ' + (Math.floor(r.step / 3) + 1)) + ' · ' + (r.boss ? bosses[r.boss][0] : stages[r.step % 3]), 'pause')}
+ <div class="tally"><div>${r.classicTable ? `<small>POINTS BANKED</small><strong id="wins">${runningPoints(s, 0)}</strong>` : `<small>${r.press ? 'BONUS TRICK' : 'SCORE TARGET'}</small><strong><span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}</strong>`}</div>
  <div><small>${defend(s) ? names[s.contract].toUpperCase() + "'S BID" : r.bid ? 'YOUR BID' : 'WINS'}</small><strong id="contract">${contractProgress(s)}</strong></div>
- <div><small>TRUMP</small><strong>${suit(s.koz)} ${suitNames[s.koz]}</strong></div></div>
- <progress max="${s.target}" value="${s.score}"></progress>
- <div class="line flow"><span id="trick">Trick ${s.handsPlayed + 1}/8</span>
- ${btn('history', last ? (last.winner ? names[last.winner] + ' won · Grit +' + s.misses : (last.record ? '★ ' : '') + last.name + ' +' + fmt(last.score)) + ' ↗' : 'History ↗', 'text', false, 'Trick history')}
+ <div><small id="trump-label">${r.classicTable && !opening && legalMoves(s).rule === 'locked' ? 'TRUMP LOCKED' : 'TRUMP'}</small><strong>${suit(s.koz)} ${suitNames[s.koz]}</strong></div></div>
+ <progress max="${r.classicTable ? s.promise : s.target}" value="${r.classicTable ? s.taken[s.contract] : s.score}" aria-label="${r.classicTable ? 'Bid progress' : 'Score progress'}"></progress>
+ <div class="line flow"><span id="trick">${trickCount(s)}</span>
+ ${btn('history', historyText(last, s) + ' ↗', 'text', false, 'Trick history')}
  ${btn('speed', `<span id="tempo">${fast ? '×2' : '×1'}</span>`, 'small', false, 'Game speed')}</div>
- <div class="power-row">${jokerList(h)}${r.traits.length ? btn('history', r.traits.length === 1 ? traits[r.traits[0]][0] : 'Perks · ' + r.traits.length + ' ↗', 'tag perks-tag') : ''}</div>
+ <div class="power-row">${jokerList(h)}${!r.classicTable && r.traits.length ? btn('history', r.traits.length === 1 ? traits[r.traits[0]][0] : 'Perks · ' + r.traits.length + ' ↗', 'tag perks-tag') : ''}</div>
  <div id="mission" hidden></div>
- <section class="baize">${names.map((name, i) => `<div class="seat p${i}"><span>${name} <b>${s.taken[i]}</b></span><div id="spot${i}" class="waiting">${face(i)}</div></div>`).join('')}
- ${btn('sideInfo', `<span>Sidecard</span><div>${card(s.side)}</div>`, 'bare seat side', false, 'What is the Sidecard?')}</section>
+ <section class="baize" aria-label="Play order">${seatRow(s)}</section>
  <div class="signal" aria-live="polite"><b id="cue"></b><span id="hint"></span></div>
  <div id="space"><div id="keys" class="fan"></div></div><div id="buttons"></div>`;
-  if (!opening) s.table.forEach((t) => throwCard(t, s.table, false));
+  if (!opening && s.table.length) s.table.forEach((t) => throwCard(t, s.table, false));
+  else markTurns([]);
   refresh(opening);
   layout();
   view?.markUnused(hand.filter((c) => !legal.includes(c)).map((c) => c.id));
@@ -420,7 +541,11 @@ function collect(result) {
     const motion = chip.animate(
       [
         { transform: at(startX, startY, 0.65), opacity: 0 },
-        { transform: at(startX + ((i % 3) - 1) * 24, startY - 24 - (i % 4) * 7, 1), opacity: 1, offset: 0.28 },
+        {
+          transform: at(startX + ((i % 3) - 1) * 24, startY - 24 - (i % 4) * 7, 1),
+          opacity: 1,
+          offset: 0.28,
+        },
         { transform: at(endX, endY, 0.5), opacity: 1 },
       ],
       { duration: 380 * speed, delay: i * 32 * speed, easing: 'ease-in-out' },
@@ -434,9 +559,22 @@ export async function openDefense(r) {
   busy = true;
   delete app.dataset.ready;
   try {
-    $('cue').textContent = names[r.round.contract] + ' takes the bid';
-    $('hint').textContent = suitNames[r.round.koz] + ' are trump · Win tricks to stop the bid';
-    await wait(710);
+    const s = r.round;
+    const backs = document.createElement('div');
+    backs.className = 'closed-cache';
+    backs.setAttribute('aria-hidden', 'true');
+    backs.innerHTML = '<i class="cache-back"></i>'.repeat(4);
+    $('spot' + s.contract).append(backs);
+    $('cue').textContent = names[s.contract] + ' takes 4 hidden cards';
+    $('hint').textContent = 'Winning bid · ' + s.promise + ' tricks';
+    flick();
+    await wait(650);
+    backs.classList.add('buried');
+    $('cue').textContent = names[s.contract] + ' buries 4 cards';
+    $('hint').textContent = 'Chooses ' + suitNames[s.koz] + ' as trump and opens';
+    flick();
+    await wait(700);
+    backs.remove();
     await reveal(r.round.table, 0);
   } finally {
     busy = false;
@@ -452,19 +590,33 @@ async function reveal(pile, start) {
     const best = leader(visible, run.round.koz);
     flick();
     tone(best === t ? 360 + i * 75 : 245, 0.09);
-    $('cue').textContent = (t.seat ? names[t.seat] : 'You') + ' · ' + label(t.card);
+    $('cue').textContent = names[t.seat] + (!i ? (t.seat ? ' opens' : ' open') : '') + ' · ' + label(t.card);
     const previous = leader(visible.slice(0, -1), run.round.koz)?.card;
     const cut =
       previous &&
       suitOf(t.card, run.round.koz) === run.round.koz &&
       suitOf(previous, run.round.koz) !== run.round.koz;
-    const matched = previous?.rank === t.card.rank;
-    $('hint').textContent = !i
-      ? suitNames[suitOf(t.card, run.round.koz)] + ' led'
-      : best === t
-        ? (cut ? 'Trumped' : matched ? 'Matched ' + rankLabel(t.card.rank) : 'Raised') + ' · ' + leading(t.seat)
-        : leading(best.seat) + ' · ' + label(best.card);
-    await wait(best === t && (matched || cut) && !fast ? 650 : i === 3 ? 220 : 335);
+    const matched = previous?.rank === t.card.rank && best === t && !cut;
+    const special = cut || matched || t.card.copied;
+    const spot = $('spot' + t.seat);
+    if (!i) $('trump-label').textContent = 'TRUMP';
+    if (special) {
+      const role = t.card.copied ? 'Mirror' : cut ? 'Trump' : 'Match';
+      spot.parentElement.querySelector('.role').textContent = role;
+      spot.classList.add('takeover');
+      tone(cut ? 784 : 660, 0.13);
+    }
+    $('hint').textContent = t.card.copied
+      ? !i
+        ? 'Mirror Joker opens as the trump ace'
+        : 'Mirror Joker copies ' + label(previous) + ' · Last match leads'
+      : !i
+        ? suitNames[suitOf(t.card, run.round.koz)] + ' led'
+        : best === t
+          ? (cut ? 'Trumped' : matched ? 'Matched ' + rankLabel(t.card.rank) : 'Raised') + ' · ' + leading(t.seat)
+          : leading(best.seat) + ' · ' + label(best.card);
+    await wait(special ? 650 : i === 3 ? 250 : 365);
+    spot.classList.remove('takeover');
   }
 }
 export async function animate(ids, detail, total) {
@@ -486,18 +638,39 @@ export async function animate(ids, detail, total) {
     }
     await reveal(detail.table, detail.before);
     const { winner, result } = detail;
-    $('mission').textContent = mission();
-    app.querySelector('.side').classList.remove('counter');
-    app.querySelector('.side>span').textContent = 'Sidecard';
+    updateMission(s);
+    if (!run.classicTable) {
+      app.querySelector('.side').classList.remove('counter');
+      app.querySelector('.side>span').textContent = 'Sidecard';
+    }
     $('contract').textContent = contractProgress(s);
     $('spot' + winner).parentElement.querySelector('b').textContent = s.taken[winner];
-    app.querySelector('.flow .text').textContent = winner
-      ? names[winner] + ' won · Grit +' + s.misses
-      : detail.name + ' +' + fmt(detail.score);
+    app.querySelector('.flow .text').textContent = historyText(detail, s);
     $('buttons').querySelector('[data-go=play]').textContent = 'Play';
 
-    $('spot' + winner).parentElement.classList.add('scooped');
-    if (!winner) {
+    const winningSeat = $('spot' + winner).parentElement;
+    winningSeat.classList.add('scooped');
+    winningSeat.querySelector('.role').textContent = 'Wins';
+    if (run.classicTable) {
+      $('wins').textContent = runningPoints(s, 0);
+      app.querySelector('progress').value = s.taken[s.contract];
+      const winCard = detail.table.find((t) => t.seat === winner).card;
+      $('cue').textContent = (winner ? names[winner] + ' wins' : 'You win') + ' · ' + label(winCard);
+      $('hint').textContent = s.handsLeft
+        ? (winner ? names[winner] + ' opens' : 'You open') + ' the next trick'
+        : 'Deal complete';
+      if (!winner) {
+        $('wins').classList.add('pop');
+        if (!s.contract && s.taken[0] + s.handsLeft < s.promise) {
+          const challenger = leader(
+            detail.table.filter((t) => t.seat !== 0),
+            s.koz,
+          );
+          if (detail.table[0].seat !== 0) $('hint').textContent = 'Kept 10 points from ' + names[challenger.seat];
+        }
+      }
+      tone(winner ? 245 : 784, 0.16);
+    } else if (!winner) {
       const scored = result.scoringIds;
       detail.table.forEach((t) => {
         if (scored.includes(t.card.id)) $('spot' + t.seat).classList.add('scored');
@@ -507,7 +680,8 @@ export async function animate(ids, detail, total) {
         ? run.press.won
           ? 'Bonus Trick won!'
           : 'Bonus Trick'
-        : (detail.record || 'You win') + ' · ' + detail.name;
+        : (detail.hirs >= 3 ? 'Comeback!' : detail.record || 'You win') + ' · ' + detail.name;
+      if (detail.hirs >= 3) app.querySelector('.signal').classList.add('comeback');
       if (detail.discovered)
         app.querySelector('.flow .text').textContent = 'Combos · ' + detail.discovered + '/9 ◆';
       $('hint').textContent =
@@ -551,7 +725,9 @@ export async function animate(ids, detail, total) {
     await wait(
       winner
         ? 815
-        : 1250 +
+        : run.classicTable
+          ? 850
+          : 1250 +
             (fast
               ? 0
               : Math.min(1350, Math.max(0, effects - 2) * 165 + (result.scoringIds.length >= 3 ? 400 : 0))),
@@ -562,27 +738,29 @@ export async function animate(ids, detail, total) {
         : winner
           ? names[winner] + ' made the bid'
           : 'You made your bid!';
-      $('hint').textContent = detail.brokeBid
-        ? 'Stop bonus +' + stopBonus + ' ¤ · Defense +' + defensePay(s) + ' ¤ total'
-        : winner
-          ? s.handsLeft
-            ? 'Keep winning tricks for 1 ¤ each'
-            : 'Defense +' + defensePay(s) + ' ¤'
-          : s.score < s.target
-            ? fmt(s.target - s.score) + ' points to go'
-            : 'Score target met';
+      $('hint').textContent = run.classicTable
+        ? detail.brokeBid
+          ? names[s.contract] + ' loses ' + s.promise * 10 + ' points'
+          : 'Each trick won earns 10 points'
+        : detail.brokeBid
+          ? 'Stop bonus +' + stopBonus + ' ¤ · Defense +' + defensePay(s) + ' ¤ total'
+          : winner
+            ? s.handsLeft
+              ? 'Keep winning tricks for 1 ¤ each'
+              : 'Defense +' + defensePay(s) + ' ¤'
+            : s.score < s.target
+              ? fmt(s.target - s.score) + ' points to go'
+              : 'Score target met';
       tone(detail.brokeBid || !winner ? 880 : 330, 0.18);
       await wait(950);
     }
     if (s.table.length) {
-      names.forEach((_, i) => {
-        const spot = $('spot' + i);
-        spot.className = 'waiting';
-        spot.innerHTML = face(i);
-        spot.parentElement.classList.remove('leading', 'scooped');
-      });
-      $('trick').textContent = 'Trick ' + (s.handsPlayed + 1) + '/8';
-      await wait(120);
+      app.querySelector('.baize').innerHTML = seatRow(s);
+      markTurns([]);
+      $('trick').textContent = trickCount(s);
+      $('cue').textContent = names[winner] + ' won · Opens next';
+      $('hint').textContent = 'You play ' + ordinals[s.table.length] + ' this trick';
+      await wait(485);
       await reveal(s.table, 0);
     }
   } finally {

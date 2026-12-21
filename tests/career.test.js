@@ -1,3 +1,4 @@
+import { bury } from '../src/core/auction.js';
 import { collectCombo } from '../src/core/career.js';
 import { expect, it } from 'vitest';
 import { simulate } from '../tools/simulate.js';
@@ -87,6 +88,11 @@ it('all six starts deal a playable campaign, scaling to the last tier', () => {
       prepare(r);
       expect(targetAt(r)).toBeGreaterThan(0);
       bid(r, r.round.rival.bid + 1);
+      bury(
+        r,
+        r.round.cache.map((c) => c.id),
+        'H',
+      );
       expect(play(r, [r.round.hand[0].id]).table.length).toBe(4);
     }
   }
@@ -94,6 +100,11 @@ it('all six starts deal a playable campaign, scaling to the last tier', () => {
 it('changes only the scoring side card on a response and leaves the obligation untouched', () => {
   const r = newRun('KOZ7', []);
   bid(r, r.round.rival.bid + 1);
+  bury(
+    r,
+    r.round.cache.map((c) => c.id),
+    'H',
+  );
   const s = r.round;
   expect(() => turnSide(r)).toThrow();
   play(r, ['S3']);

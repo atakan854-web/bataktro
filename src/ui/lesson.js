@@ -71,7 +71,7 @@ export function lesson(index, attempt, start) {
     ${index === 2 ? btn(start ? 'lessonStart' : 'close', start || 'Got it', 'wide goldbtn') : btn('lesson:' + (index + 1), 'Next move', 'wide goldbtn')}`
         : `<p role="status">${pick ? step.why[attempt] : 'Tap a card to play'}</p><div class="demo-row">${step.choices.map((item, i) => btn('lesson:' + index + ':' + i, card(item), 'demo-pick', false, rankLabel(item.rank) + ' of ' + suitNames[item.suit])).join('')}</div>`
     }
-    ${btn('guide:solo', 'All rules', 'text wide')}
+    ${btn('batakHelp', 'Batak rules', 'text gold wide')}${btn('guide:solo', 'Solo & Multiplayer rules', 'text wide')}
   </section>`,
   );
 }

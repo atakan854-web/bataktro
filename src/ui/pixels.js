@@ -169,6 +169,7 @@ export const icon = (k) =>
   `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${paths[k]}"/></svg>`;
 const art = {
   solo: `<path fill="#c6855d" d="M4 2h13v18H4z"/><path fill="#fff3ca" d="M3 1h13v17H3z"/><path fill="#df334c" transform="translate(5 6)" d="${mask(pips.H)}"/><path fill="#d63d45" d="M4 2h2v2H4zm9 13h2v2h-2z"/>`,
+  batak: `<path fill="#7943a5" d="M1 3h12v16H1z"/><path fill="#edb150" d="M4 1h15v18H4z"/><path fill="#fff5d4" d="M4 0h15v17H4z"/><path fill="#352045" transform="translate(7 4)" d="${mask(pips.S)}"/><path fill="#e14853" d="M0 8h4v2h2v3H4v2H2v-2H0z"/>`,
   masa: `<path fill="#6ebccc" d="M12 4h5v1h1v5h-1v1h-5v-1h-1V5h1zM14 12h4v1h2v5h-5v-5h-1z"/><path fill="#fab740" d="M4 2h5v1h1v6H9v1H4V9H3V3h1zM3 11h7v1h2v2h1v5H0v-5h1v-2h2z"/><path fill="#ffe8a6" d="M4 3h4v1H5v3H4zM1 14h2v-2h5v1H4v2H1z"/>`,
   deck: `<path fill="#db9577" d="M1 5h14v15H1z"/><path fill="#fff4c9" d="M1 4h14v14H1zM5 0h14v16H5z"/><path fill="#764987" d="M6 1h12v14H6z"/><path fill="#fee391" transform="translate(7.5 3.5)" d="${mask(pips.S)}"/>`,
 };

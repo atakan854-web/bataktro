@@ -70,7 +70,7 @@ function drawFace(g, card) {
  * @param {THREE.WebGLRenderer} renderer
  */
 function faceTexture(card, renderer) {
-  const key = `${card.rank}${card.suit}:${card.enhancement ?? ''}`;
+  const key = card.mirror ? 'MIRROR' : `${card.rank}${card.suit}:${card.enhancement ?? ''}`;
   let tex = textureCache.get(key);
   if (tex) return tex;
   const canvas = document.createElement('canvas');

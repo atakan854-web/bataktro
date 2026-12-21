@@ -1,13 +1,14 @@
 import { newRun, claim, bid, trump, play, nextRound, buy, deckOf, pickTrait, retry } from '../src/core/run.js';
+import { planHand, bury } from '../src/core/auction.js';
 import { SUITS } from '../src/core/cards.js';
-import { leader, legalCards, suitOf } from '../src/core/trick.js';
+import { leader, legalCards, suitOf, resolveCard } from '../src/core/trick.js';
 
 // Only use the player's cards, the face-up side card and public throws.
 // Compare keeping the side card with all legal single swaps.
 function opening({ hand, side, discardsLeft }, suits) {
   let best;
   for (const koz of suits) {
-    for (const out of discardsLeft ? [side, ...hand] : [side]) {
+    for (const out of discardsLeft ? [side, ...hand.filter((c) => !c.mirror)] : [side]) {
       const cards = out === side ? hand : hand.map((c) => (c === out ? side : c));
       const trumps = cards.filter((c) => suitOf(c, koz) === koz);
       const high = trumps.filter((c) => c.rank >= 12).length;
@@ -29,7 +30,11 @@ function chooseCard({ hand, table, koz, side, usedPile }, deck) {
   const cost = (c) => c.rank + (isTrump(c) ? 16 : 0);
   const choices = [...legalCards(hand, table, koz)].sort((a, b) => cost(a) - cost(b));
   if (table.length) {
-    return choices.find((card) => leader([...table, { seat: 0, card }], koz).seat === 0) ?? choices[0];
+    return (
+      choices.find(
+        (card) => leader([...table, { seat: 0, card: resolveCard(card, table, koz) }], koz).seat === 0,
+      ) ?? choices[0]
+    );
   }
   const high = choices.at(-1);
   // A trump promoted by previous tricks can now be safely cashed.
@@ -82,12 +87,14 @@ export function simulate(seed, changes = [], trace = [], style = 'classic', tier
       nextRound(r);
     }
     if (r.phase === 'bid') {
-      const { koz, power } = opening(r.round, SUITS);
-      trace.push('trump:' + koz);
-      trump(r, koz);
+      const { power } = opening(r.round, SUITS);
       const n = Math.max(r.round.rival.bid + 1, Math.min(4, Math.floor(power)));
       trace.push('bid:' + n);
       bid(r, n);
+      const { ids, koz } = planHand([...r.round.hand, ...r.round.cache]);
+      trace.push(...ids.map((id) => 'buryCard:' + id), 'trump:' + koz, 'bury');
+      trump(r, koz);
+      bury(r, ids, koz);
     }
     const s = r.round;
     if (!s.table.length && s.discardsLeft) {
