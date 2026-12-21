@@ -132,6 +132,12 @@
   font-size: clamp(13px, 2.1dvh, 16px);
   text-wrap: balance;
 }
+.bury-table h1 {
+  font-size: min(9.2vw, 6.5dvh, 60px);
+}
+.bury-table [role='status'] {
+  min-height: 1lh;
+}
 .bury-table .trump-choice {
   width: 100%;
   margin: 0;
@@ -200,16 +206,27 @@
   box-shadow: inset 0 0 0 3px #fcb044;
   background: #ffe3a1;
 }
-.cache-pool .fresh-card:not(.cut):before {
-  content: '◆';
+.cache-pool .take .paper {
+  outline: 3px solid #65f4c6;
+  outline-offset: -2px;
+  background: #d7fff0;
+}
+.cache-pool .take:after {
+  content: '✓';
   position: absolute;
   z-index: 2;
-  top: 0;
-  right: 0;
-  font-size: 12px;
-  background: #4d2e89;
-  color: #fee3a4;
-  padding: 1px 3px;
+  bottom: 1px;
+  right: 1px;
+  font: 700 18px/1 system-ui;
+  background: #146454;
+  color: #afffe4;
+  padding: 2px 4px;
+}
+#app .take-label {
+  color: #86f9d4;
+}
+#app .give-label {
+  color: #ffb49a;
 }
 .bury-table .wide,
 .batak-deal .wide {
@@ -377,7 +394,7 @@
     font-size: 14px;
   }
   .bury-table .trump-choice button {
-    font-size: clamp(16px, 4.6vw, 21px);
+    font-size: clamp(13px, 4vw, 20px);
     padding-inline: 2px;
   }
 }

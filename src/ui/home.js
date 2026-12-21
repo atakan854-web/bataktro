@@ -7,7 +7,7 @@ import { build } from '../core/destem.js';
 export function entrance(profile, run, table) {
   const room = sessionStorage.getItem('bataktro.lastRoom');
   const stage = {
-    cache: 'Bury',
+    cache: 'Swap',
     claim: 'Bonus Trick',
     trait: 'Perk',
     bank: 'Vault',

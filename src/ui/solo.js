@@ -101,7 +101,7 @@ export function bidding(r) {
             })
             .join('')}</div>`
     }
-    ${sealed('Win the bid to see these four. Bury any four and choose trump.')}
+    ${sealed('Win the bid to see these four. Swap up to four and choose trump.')}
     <div class="line deal-label"><span>Your hand · 8 tricks</span><small>${swaps(s)}</small></div>
     ${mirrorRule(s.hand)}
     <div class="first-hand">${first}</div>

@@ -570,7 +570,7 @@ export async function openDefense(r) {
     flick();
     await wait(650);
     backs.classList.add('buried');
-    $('cue').textContent = names[s.contract] + ' buries 4 cards';
+    $('cue').textContent = names[s.contract] + ' chooses cards';
     $('hint').textContent = 'Chooses ' + suitNames[s.koz] + ' as trump and opens';
     flick();
     await wait(700);

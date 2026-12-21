@@ -99,7 +99,6 @@ try {
     await snap('setup');
     await go('daily');
     await page.locator('.offer-row button').first().click();
-    for (let i = 0; i < 4; i++) await page.locator('.cache-pool.fresh .bury-card').nth(i).click();
     await go('trump:H');
     await go('bury');
     await page.keyboard.press('1');

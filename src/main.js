@@ -4,7 +4,7 @@ import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import './style.css';
 import './ui/cache.css';
-import { newTable, tableDeal, bury, toggleBury } from './core/auction.js';
+import { newTable, tableDeal, confirmSwap, toggleBury } from './core/auction.js';
 import { classicBid, classicResult, classicGuide, classicHistory, buryScreen, showScores } from './ui/auction.js';
 import { lesson } from './ui/lesson.js';
 import { entrance } from './ui/home.js';
@@ -419,7 +419,7 @@ async function route(cmd) {
     });
     return;
   }
-  if (a === 'bury') bury(r, r.round.buryIds, r.round.koz);
+  if (a === 'bury') confirmSwap(r);
   if (a === 'trump') trump(r, n);
   if (a === 'claim' || a === 'press') claim(r, a === 'press');
   if (a === 'retry') retry(r);

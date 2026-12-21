@@ -40,6 +40,14 @@ try {
       await shot('batak');
       await click('bid:12');
       await shot('bury');
+      const first = p.locator('.bury-card').first();
+      const start = await first.boundingBox();
+      for (const i of [0, 3, 5, 9]) {
+        await p.locator('.bury-card').nth(i).click();
+        assert.deepEqual(await first.boundingBox(), start);
+      }
+      await click('trump:D');
+      await shot('swap');
       await click('pause');
       await click('home');
       await click('deck');
@@ -48,7 +56,6 @@ try {
       await click('solo');
       await shot('bid');
       await click('bid:5');
-      for (let i = 0; i < 4; i++) await p.locator('.cache-pool.fresh .bury-card').nth(i).click();
       await click('trump:H');
       await click('bury');
       await p.keyboard.press('1');

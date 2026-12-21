@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { swapsForDiscard } from '../src/core/swap.js';
 import { planHand } from '../src/core/auction.js';
 import { sortCards } from '../src/core/cards.js';
 import { legalCards, resolveCard, leader } from '../src/core/trick.js';
@@ -53,17 +54,31 @@ try {
       if (!i) {
         assert.equal(await p.locator('.cache-pool.fresh .mirror').count(), 1);
         await snap('batak-reveal');
+        await click('trump:H');
+        const confirm = el('bury');
+        assert.match(await confirm.innerText(), /Keep hand/i);
+        for (let n = 0; n < 4; n++) {
+          await click('buryCard:' + s.hand[n].id);
+          assert.equal(await confirm.isDisabled(), true);
+          await click('buryCard:' + s.cache[n].id);
+          assert.match(await confirm.innerText(), new RegExp('Swap ' + (n + 1), 'i'));
+          assert.equal(await confirm.isEnabled(), true);
+        }
+        for (const c of [...s.hand.slice(0, 4), ...s.cache]) await click('buryCard:' + c.id);
+        assert.match(await confirm.innerText(), /Keep hand/i);
       }
       const { ids, koz } = planHand([...s.hand, ...s.cache]);
-      for (const id of ids) await click('buryCard:' + id);
+      const swaps = swapsForDiscard(s, ids);
+      for (const id of swaps) await click('buryCard:' + id);
       await click('trump:' + koz);
       if (!i) {
         await p.reload();
         await click('batak');
-        assert.deepEqual((await read()).round.buryIds, ids);
+        assert.deepEqual((await read()).round.swapIds, swaps);
         await snap('batak-bury');
       }
       await click('bury');
+      assert.deepEqual((await read()).round.hand.map((c) => c.id), [...s.hand, ...s.cache].filter((c) => !ids.includes(c.id)).map((c) => c.id));
     } else await click('bid:0');
     await p.waitForSelector('[data-ready]');
     if (!i) await snap('batak-table');

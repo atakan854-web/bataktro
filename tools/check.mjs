@@ -34,8 +34,6 @@ async function snap(p, id) {
   );
 }
 async function buryCache(p, koz) {
-  const pool = p.locator('.cache-pool.fresh .bury-card');
-  for (let i = 0; i < 4; i++) await pool.nth(i).click();
   await click(p, 'trump:' + koz);
   await click(p, 'bury');
 }
@@ -193,9 +191,12 @@ try {
     const choices = a.locator('.bury-card');
     assert.equal(await choices.count(), 9);
     assert.equal(await a.locator('.bury-card[aria-pressed=true]').count(), 0);
-    assert.equal(await el(a, 'bury').isDisabled(), true);
+    assert.equal(await el(a, 'bury').isEnabled(), true);
     assert.equal(await b.locator('.bury-card').count(), 0);
-    for (const i of [1, 3, 5, 7]) await choices.nth(i).click();
+    await choices.nth(1).click();
+    assert.equal(await el(a, 'bury').isDisabled(), true);
+    for (const i of [3, 5, 7]) await choices.nth(i).click();
+    assert.equal(await el(a, 'bury').isEnabled(), true);
     assert.equal(await a.locator('.bury-card[aria-pressed=true]').count(), 4);
     if (deal === 1) {
       await snap(a, 'bury-private');

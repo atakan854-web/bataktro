@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { newTable, tableDeal, planHand, bury, toggleBury } from '../src/core/auction.js';
+import { newTable, tableDeal, planHand, bury, toggleBury, confirmSwap } from '../src/core/auction.js';
 import { bid, play, trump, newRun } from '../src/core/run.js';
 import { legalCards, resolveCard, leader, chooseBot } from '../src/core/trick.js';
 import { makeCard as c, mirrorCard } from '../src/core/cards.js';
@@ -42,17 +42,41 @@ it('caps the auction at 12. Only the winner sees the pool and buries before play
     ),
   ).toThrow();
   expect(() => bury(r, [...ids.slice(1), 'forged'], 'C')).toThrow();
-  for (const id of ids) toggleBury(r, id);
-  expect(() => toggleBury(r, s.hand[3].id)).toThrow();
+  // Older saves marked discards from both groups instead of swaps.
+  s.buryIds = ids;
   trump(r, 'H');
   const restored = JSON.parse(JSON.stringify(r));
-  bury(restored, restored.round.buryIds, restored.round.koz);
+  confirmSwap(restored);
   expect(restored.round.hand.length).toBe(12);
   expect(restored.round.cache).toHaveLength(0);
   expect(restored.round.usedPile.map((c) => c.id)).toEqual(ids);
   expect(restored.round.hand.some((c) => c.mirror)).toBe(true);
   expect(() => bury(restored, ids, 'C')).toThrow();
 });
+it.each([0, 1, 2, 3, 4])('swaps exactly %i cards and keeps all other hand cards', (n) => {
+  const r = newTable('KOZ6');
+  bid(r, 12);
+  const { hand, cache } = r.round;
+  const original = [...hand];
+  const give = hand.slice(0, n);
+  const take = cache.slice(4 - n);
+  trump(r, 'D');
+  for (const c of take) toggleBury(r, c.id);
+  if (n) expect(() => confirmSwap(r)).toThrow();
+  for (const c of give) toggleBury(r, c.id);
+  if (n === 4) expect(() => toggleBury(r, hand[5].id)).toThrow();
+  toggleBury(r, cache[0].id);
+  expect(() => confirmSwap(r)).toThrow();
+  toggleBury(r, cache[0].id);
+  expect(hand).toEqual(original);
+  const restored = JSON.parse(JSON.stringify(r));
+  confirmSwap(restored);
+  expect(restored.phase).toBe('play');
+  expect(restored.round.hand).toEqual([...original.slice(n), ...take]);
+  expect(restored.round.usedPile).toEqual([...give, ...cache.slice(0, 4 - n)]);
+  expect(restored.round.cache).toHaveLength(0);
+});
+
 it('keeps bids independent of the hidden four and lets rivals raise again until folded', () => {
   const r = newTable('KOZ6'),
     b = structuredClone(r);

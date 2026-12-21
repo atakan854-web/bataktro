@@ -1,5 +1,7 @@
 // @ts-check
 import './masa.css';
+import { toggleSwap, swapPlan } from '../core/swap.js';
+import { swapView } from './swap.js';
 import { loadout, craftLimit } from '../core/pvp.js';
 import { jokers } from '../core/jokers.js';
 import { leader, obligation, suitOf } from '../core/trick.js';
@@ -32,7 +34,7 @@ let m,
   pending = false;
 let advance = false,
   timer;
-const buried = new Set();
+let swaps = [];
 let inviteOrigin = location.origin;
 const link = () => inviteOrigin + location.pathname + '?masa=' + code;
 const ranking = () => [...m.players].sort((a, b) => b.points - a.points);
@@ -47,7 +49,7 @@ export function closeRoom() {
   advance = false;
   connection?.stop();
   m = null;
-  buried.clear();
+  swaps = [];
   connection = null;
   pending = false;
   code = error = '';
@@ -271,27 +273,18 @@ function hiddenCards() {
   </div>`;
 }
 function cachePrompt(me) {
-  const row = (cards) =>
-    sortCards(cards, 'suit')
-      .map((c) => {
-        const label = c.mirror
-          ? 'Mirror Joker'
-          : rankLabel(c.rank) + ' of ' + suitNames[c.suit].toLowerCase();
-        const selected = buried.has(c.id);
-        return `<button class="bare bury-card${selected ? ' cut' : ''}" data-go="buryCard:${esc(c.id)}" aria-label="Bury ${label}" aria-pressed="${selected}" ${!selected && buried.size === 4 ? 'disabled' : ''}>${card(c)}</button>`;
-      })
-      .join('');
+  const { take, give, ids, hint, prompt, row } = swapView(m, swaps);
   return `<div class="private-hand">
     <small class="gold">You won the bid · ${trickCount(me.bid)}</small>
-    <h2>Choose 4 cards to bury</h2>
-    <p>Keep the other 5, then choose trump. Only you can see these cards.</p>
-    <small class="gold">4 new cards</small>
-    <div class="peek cache-pool">${row(m.cache)}</div>
-    <small>Your original hand</small>
-    <div class="peek cache-pool">${row(m.hand)}</div>
+    <h2>Swap up to 4 cards</h2>
+    <p>Only you can see these cards. Choose trump next.</p>
+    <small class="take-label">Table · Take ${take}</small>
+    <div class="peek cache-pool">${row(true)}</div>
+    <small class="give-label">Your hand · Give ${give}</small>
+    <div class="peek cache-pool">${row(false)}</div>
     ${mirrorNote([...m.cache, ...m.hand])}
-    <small role="status">${buried.size}/4 selected · Tap again to undo</small>
-    ${btn('bury', 'Bury 4', 'wide goldbtn', buried.size !== 4)}
+    <small role="status">${hint}</small>
+    ${btn('bury', prompt, 'wide goldbtn', !ids)}
   </div>`;
 }
 function promptFor(me) {
@@ -305,7 +298,7 @@ function promptFor(me) {
   const title = bidding
     ? 'How many tricks can you win?'
     : m.phase === 'cache'
-      ? nameOf(m.turn) + ' is burying 4 cards'
+      ? nameOf(m.turn) + ' is choosing cards'
       : choosing
         ? 'Choose the trump suit'
         : m.phase === 'koz'
@@ -323,7 +316,7 @@ function promptFor(me) {
       bidding
         ? `<div class="row bids">${[1, 2, 3, 4, 5].map((n) => btn('move:bid:' + n, n + `<small>+${20 * n} / −${20 * n}</small>`, 'goldbtn bid-value', false, 'Bid ' + n + ' · Win ' + 20 * n + ' or lose ' + 20 * n)).join('')}</div>
       ${btn('move:bid:0', 'Pass · +10 per trick · No penalty', 'wide pass')}
-      <p class="bid-help">Win the secret bid to see all 9 cards. Bury 4, pick trump and lead. Tied bids go to the earlier seat.</p>
+      <p class="bid-help">Win the secret bid to see the hidden cards. Swap up to 4, pick trump and lead. Tied bids go to the earlier seat.</p>
       <p class="bid-help">Meet the winning bid for the points shown, plus 2 per extra trick. Miss it and lose the amount shown.</p>
       <p class="bid-help">Defenders earn 10 per trick. If all pass, skip the draw and rotate who plays first.</p>`
         : ''
@@ -423,7 +416,7 @@ export function masaAction(a, n, k, p, save, home) {
           sessionStorage.removeItem('bataktro.lastRoom');
         else if (/^[A-Z]{4}$/.test(code)) sessionStorage.setItem('bataktro.lastRoom', code);
         m = { ...msg.state, code };
-        if (m.phase !== 'cache') buried.clear();
+        if (m.phase !== 'cache') swaps = [];
         if (m.phase === 'end' && old?.phase !== 'end') {
           const key = 'bataktro.result.' + code;
           if (
@@ -470,14 +463,16 @@ export function masaAction(a, n, k, p, save, home) {
   if (!connection || pending) return;
   let msg;
   if (a === 'buryCard' && m?.cache) {
-    if (buried.has(n)) buried.delete(n);
-    else if (buried.size < 4) buried.add(n);
+    swaps = toggleSwap(m, swaps, n);
     draw();
     const selected = app.querySelector('[data-go="buryCard:' + n + '"]');
     if (selected instanceof HTMLButtonElement) selected.focus({ preventScroll: true });
     return;
   }
-  if (a === 'bury' && m?.cache && buried.size === 4) msg = { type: 'bury', value: [...buried] };
+  if (a === 'bury' && m?.cache) {
+    const { ids } = swapPlan(m, swaps);
+    if (ids) msg = { type: 'bury', value: ids };
+  }
   if (a === 'again') msg = { type: 'again' };
   if (a === 'move') msg = { type: n, value: n === 'bid' ? Number(k) : k };
   if (['bot', 'remove', 'auto'].includes(a)) msg = { type: a, value: Number(n) };

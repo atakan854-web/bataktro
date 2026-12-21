@@ -1,4 +1,5 @@
 import { newRun, claim, bid, trump, play, nextRound, buy, deckOf, pickTrait, retry } from '../src/core/run.js';
+import { swapsForDiscard } from '../src/core/swap.js';
 import { planHand, bury } from '../src/core/auction.js';
 import { SUITS } from '../src/core/cards.js';
 import { leader, legalCards, suitOf, resolveCard } from '../src/core/trick.js';
@@ -92,7 +93,7 @@ export function simulate(seed, changes = [], trace = [], style = 'classic', tier
       trace.push('bid:' + n);
       bid(r, n);
       const { ids, koz } = planHand([...r.round.hand, ...r.round.cache]);
-      trace.push(...ids.map((id) => 'buryCard:' + id), 'trump:' + koz, 'bury');
+      trace.push(...swapsForDiscard(r.round, ids).map((id) => 'buryCard:' + id), 'trump:' + koz, 'bury');
       trump(r, koz);
       bury(r, ids, koz);
     }

@@ -1,4 +1,5 @@
 // @ts-check
+import { swapPlan, swapSelection, toggleSwap } from './swap.js';
 import { createRng } from './rng.js';
 import { SUITS, mirrorCard, createStandardDeck } from './cards.js';
 import { check } from './destem.js';
@@ -58,19 +59,21 @@ export function bury(r, ids, koz) {
   s.usedPile.push(...out);
   s.cache = [];
   delete s.buryIds;
+  delete s.swapIds;
   s.koz = koz;
   r.phase = 'play';
 }
 export function toggleBury(r, id) {
   const s = r.round;
-  check(r.phase === 'cache' && s.contract === 0 && [...s.hand, ...s.cache].some((c) => c.id === id));
-  const selected = (s.buryIds ??= []);
-  const pos = selected.indexOf(id);
-  if (pos >= 0) selected.splice(pos, 1);
-  else {
-    check(selected.length < 4, 'Unselect a card first.');
-    selected.push(id);
-  }
+  check(r.phase === 'cache' && s.contract === 0);
+  s.swapIds = toggleSwap(s, swapSelection(s), id);
+}
+export function confirmSwap(r) {
+  const s = r.round;
+  check(r.phase === 'cache' && s.contract === 0);
+  const { ids } = swapPlan(s, swapSelection(s));
+  check(ids, 'Take and give the same number of cards.');
+  bury(r, ids, s.koz);
 }
 export function takeBid(r, seat, n) {
   const s = r.round;
@@ -83,7 +86,6 @@ export function takeBid(r, seat, n) {
     bury(r, plan.ids, plan.koz);
   } else {
     s.koz = null;
-    s.buryIds = [];
   }
 }
 

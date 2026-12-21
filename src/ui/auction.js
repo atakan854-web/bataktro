@@ -1,5 +1,7 @@
 // @ts-check
-import { SUITS, sortCards, hasSuit, rankLabel } from '../core/cards.js';
+import { SUITS, sortCards, hasSuit } from '../core/cards.js';
+import { swapSelection } from '../core/swap.js';
+import { swapView } from './swap.js';
 import { names } from '../core/run.js';
 import { face } from './players.js';
 import { btn, card, suit, top, suitNames, dialog, winReason } from './common.js';
@@ -10,37 +12,26 @@ export const mirrorRule = (cards) =>
   cards.some((c) => c.mirror)
     ? '<p class="mirror-rule">✦ Mirror Joker copies the leader. Lead it as the trump Ace.</p>'
     : '';
-const label = (c) => (c.mirror ? 'Mirror Joker' : rankLabel(c.rank) + ' of ' + suitNames[c.suit]);
 const signed = (n) => (n > 0 ? '+' + n : String(n));
 const matchTitle = (r) => 'Batak · Deal ' + (r.step + 1) + '/4';
 export function buryScreen(r) {
-  const s = r.round,
-    selected = s.buryIds,
-    all = [...s.hand, ...s.cache];
-  const kept = all.filter((c) => !selected.includes(c.id));
-  const group = (
-    cards,
-    fresh,
-  ) => `<div class="cache-pool ${fresh ? 'fresh' : s.hand.length === 8 ? 'short' : ''} ${selected.length || s.koz ? 'no-anim' : ''}">
- ${cards
-   .map((c, i) => {
-     const cut = selected.includes(c.id);
-     return `<button data-go="buryCard:${c.id}" aria-pressed="${cut}" aria-label="${cut ? 'Keep' : 'Bury'} ${label(c)}" style="--i:${i}" class="bury-card ${cut ? 'cut' : s.koz && hasSuit(c, s.koz) ? 'favored' : ''}">${card(c)}</button>`;
-   })
-   .join('')}</div>`;
+  const s = r.round;
+  const selected = swapSelection(s);
+  const { take, give, kept, ids, prompt, hint, row } = swapView(s, selected);
   const counts = SUITS.map((k) => kept.filter((c) => hasSuit(c, k)).length);
-  const done = selected.length === 4 && s.koz;
+  const done = ids && s.koz;
+  const stable = s.swapIds || s.koz || s.buryIds ? 'no-anim' : '';
   return `${top(s.auction?.passed.length === 4 ? 'All passed · You take 4' : 'Your bid · ' + r.bid + ' of ' + s.hand.length, 'pause')}<section class="bury-table">
- <h1>${selected.length < 4 ? 'Bury four cards' : s.koz ? 'Ready to lead' : 'Choose trump'}</h1>
- <div class="cache-label"><span class="gold">Your four hidden cards</span><span>Only you see them</span></div>
- ${group(s.cache, true)}
- <div class="cache-label"><span>Your hand</span><span>${selected.length} / 4 marked</span></div>
- ${group(sortCards(s.hand, 'suit'), false)}
- ${mirrorRule(all)}
- <p>${selected.length < 4 ? 'Tap any four cards above to bury them. Tap again to keep.' : 'You keep ' + s.hand.length + ' cards. Win at least ' + r.bid + ' tricks.'}</p>
- <div class="cache-label"><span>Trump suit</span><span>Cards left in hand</span></div>
+ <h1>Swap up to 4 cards</h1>
+ <div class="cache-label"><span>Table · Private</span><span class="take-label">Take ${take}</span></div>
+ <div class="cache-pool fresh ${stable}">${row(true)}</div>
+ <div class="cache-label"><span>Your hand</span><span class="give-label">Give ${give}</span></div>
+ <div class="cache-pool ${s.hand.length === 8 ? 'short' : ''}">${row(false)}</div>
+ ${mirrorRule([...s.hand, ...s.cache])}
+ <p role="status">${hint}</p>
+ <div class="cache-label"><span>Trump suit</span><span>Hand preview · ${kept.length}</span></div>
  <div class="trump-choice">${SUITS.map((k, i) => btn('trump:' + k, suit(k) + suitNames[k] + ' <small>' + counts[i] + '</small>', s.koz === k ? 'goldbtn' : '', false, suitNames[k] + ' · ' + counts[i] + ' left')).join('')}</div>
- ${btn('bury', done ? 'Bury 4 & lead · ' + suitNames[s.koz] : selected.length < 4 ? 'Choose ' + (4 - selected.length) + ' more' : 'Choose trump', 'wide goldbtn', !done)}
+ ${btn('bury', done ? prompt + ' & lead · ' + suitNames[s.koz] : ids ? 'Choose trump' : prompt, 'wide goldbtn', !done)}
  </section>`;
 }
 export function classicBid(r) {
@@ -59,7 +50,7 @@ export function classicBid(r) {
  <h1>${a.seat < 0 ? 'Open the bidding' : names[a.seat] + ' bids ' + a.high}</h1>
  <div class="bid-seats">${row}</div>
  ${sealed()}
- <p>Win the bid to see these four. Bury any four, choose trump and lead.</p>
+ <p>Win the bid to see these four. Swap up to four, choose trump and lead.</p>
  <div class="cache-label"><span>Your hand · 12 tricks</span>${btn('tableScores', 'Scores ↗', 'text gold')}</div>
  <div class="table-fan">${sortCards(s.hand, 'suit').map(card).join('')}</div>
  ${mirrorRule(s.hand)}
@@ -134,7 +125,7 @@ export function classicGuide(menu = false) {
     'Batak',
     `${menu ? btn('lesson:0', 'Play a practice trick', 'goldbtn wide') + btn('guide:solo', 'Solo Run & Multiplayer rules', 'text gold wide') : ''}<h3>Win the most points over four deals</h3>
  <p>Each player gets 12 cards. Raise the bid or pass. Passing is final for this deal. If everyone passes, the opening seat takes a bid of 4.</p>
- <p>Only the highest bidder sees the 4 hidden cards. Bury any 4 of your 16, choose trump and lead. Play one card per seat, in order. The winner starts the next trick.</p>
+ <p>Only the highest bidder sees the 4 hidden cards. Take up to 4 from the table and give back as many from your hand. You can keep your hand unchanged. Choose trump and lead. Play one card per seat, in order. The winner starts the next trick.</p>
  <h3>Match or raise</h3><p>Match the leading rank or play a higher card in the opening suit if possible. The last match wins. Otherwise follow suit. Out of that suit, play trump and overtrump if possible. Out of both, play anything.</p>
  <p>Trump beats every other suit. You cannot open a trick with trump until someone plays one, unless you have only trumps left.</p>
  <h3>Mirror Joker</h3><p>One random card is replaced by the Joker. It can be in a hand or the hidden four. It copies the current winner, even a trump. When led it becomes the Ace of trump.</p>
