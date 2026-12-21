@@ -11,15 +11,16 @@ export function setup(p, id, tier) {
       const open = locks[key][1](p);
       return btn(
         'style:' + key,
-        token(sprite) + `<b>${label}</b><small>${open ? (p.stamps[key] || 0) + ' / 8' : locks[key][0]}</small>`,
+        token(sprite) +
+          `<b>${label}</b><small>${open ? (p.stamps[key] || 0) + ' / 8' : locks[key][0]}</small>`,
         id === key ? 'picked' : open ? '' : 'sealed',
         false,
         label + (open ? ' · ' + (p.stamps[key] || 0) + ' of 8 stamps' : ' · Locked · ' + locks[key][0]),
       );
     })
     .join('');
-  return `${top('Solo')}<section class="book">
- <div class="line"><h1>Run Log</h1><b class="gold">${stampCount(p)} / 48 stamps</b></div>
+  return `${top('The stolen sunrise')}<section class="book">
+ <div class="line"><h1>Solo Run</h1><b class="gold">${stampCount(p)} / 48 stamps</b></div>
  <div class="routes">${choices}</div>
  <p>${styles[id][1]}</p>
  <div class="line"><b>Tier</b><small>${unlocked ? 'Win a run to unlock the next tier.' : locks[id][0]}</small></div>

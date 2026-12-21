@@ -27,3 +27,7 @@ One transparent game menu emblem illustration. Wide landscape 3:2 tightly croppe
 
 - Açılış, sazlık, karakterler, kart yüzleri, lotus sırtı, simgeler ve SVG doku bu proje için kodla çizildi. Çizim dosyaları [DESIGN.md](../DESIGN.md) içinde. Önceki temanın arşiv görselleri `notes/orbit/` altında ve dağıtıma girmiyor.
 - Başlık [Caprasimo](https://github.com/docrepair-fonts/caprasimo-fonts), alt başlıklar Bree Serif (TypeTogether), açıklamalar Rubik. Fontsource paketleri `package-lock.json` içinde sürüm sabitli. Her pakette `LICENSE` altında SIL OFL 1.1 metni var. Yazı tipleri ilk açılışta ağ gerektirmiyor.
+
+## The Stolen Sunrise · v2.0
+- Öykü, 18 durak ve 54 karakter bu sürüm için yazıldı. Manzaralar, portal ve rakip portreleri yerel SVG çizimleri. Kaynak kodu `src/core/voyage.js`, `src/ui/world.js`, `src/ui/keepers.js` ve ilk masa için `src/ui/players.js`.
+- Portalın sesleri oyunun kendi Web Audio ses üreticisinden. Harici sanat, servis veya yeni paket eklenmedi.

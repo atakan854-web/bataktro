@@ -90,7 +90,16 @@ export function obligation(hand, table, koz, locked = false) {
 export const legalCards = (hand, table, koz, locked = false) => obligation(hand, table, koz, locked).cards;
 
 /** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz @param {number} seat @param {number} [contract] @param {boolean} [lastSeat] */
-export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = table.length === 3, locked = false) {
+export function chooseBot(
+  hand,
+  table,
+  koz,
+  seat,
+  contract = -1,
+  lastSeat = table.length === 3,
+  locked = false,
+  style = seat % 3,
+) {
   const choices = legalCards(hand, table, koz, locked);
   check(choices.length, 'Your opponent has no cards left.');
   // Hold the Joker for a late overtake rather than spending it on a cheaper win.
@@ -112,9 +121,9 @@ export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = tabl
     const side = sorted.filter((c) => suitOf(c, koz) !== koz);
     const high = side.at(-1);
     if (!high) return sorted.at(-1);
-    if (high.rank === 14 || seat % 3 === 1) return high;
+    if (high.rank === 14 || style === 1) return high;
     const short = side.find((c) => side.filter((x) => x.suit === c.suit).length === 1);
-    return short ?? (seat % 3 === 2 ? side[0] : high);
+    return short ?? (style === 2 ? side[0] : high);
   }
   const winners = sorted.filter((card) => leader([...table, { seat, card }], koz).seat === seat);
   if (!winners.length && joker && (lastSeat || leader(table, koz).seat === contract || hand.length <= 2))
@@ -128,6 +137,6 @@ export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = tabl
     if (natural.length) return natural.at(-1);
     if (suitOf(current.card, koz) === koz) return winners.at(-1);
   }
-  if (seat % 3 === 1 && !lastSeat && suitOf(winners[0], koz) !== koz) return winners.at(-1);
+  if (style === 1 && !lastSeat && suitOf(winners[0], koz) !== koz) return winners.at(-1);
   return winners[0];
 }

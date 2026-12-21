@@ -19,6 +19,7 @@ export function entrance(profile, run, table) {
     trait: 'Perk',
     bank: 'Vault',
     shop: 'Shop',
+    portal: 'Portal',
     play: 'Play',
     bid: 'Bid',
   }[run?.phase];
@@ -34,7 +35,7 @@ export function entrance(profile, run, table) {
    <h1 aria-label="Bataktro">${sign}</h1>
    <nav aria-label="Main menu">
      ${item('batak', 'Batak', table ? 'Deal ' + (table.step + 1) + '/4' : '4 × 12')}
-     ${item('solo', run ? 'Continue' : 'Solo Run', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + 1) + '/18') : 'New run')}
+     ${item('solo', run ? 'Continue' : 'Solo Run', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + (run.phase === 'portal' ? 2 : 1)) + '/18') : 'New run')}
      ${item('masa', 'Multiplayer', /^[A-Z]{4}$/.test(room || '') ? 'Rejoin · ' + room : '2–6<span class="players-word"> players</span>')}
      ${item('deck', 'My deck', build(profile.changes).cards.length + ' cards')}
    </nav>

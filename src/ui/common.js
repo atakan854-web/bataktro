@@ -47,7 +47,8 @@ export const card = (c) =>
   c.mirror
     ? `<span class="paper mirror" aria-label="Mirror Joker">${faceArt(c)}</span>`
     : `<span class="paper ${c.copied ? 'echoed' : ''} ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
-export const jokerList = (ids) => ids.map((id) => btn('joker:' + id, token(id) + jokers[id][0], 'tag')).join('');
+export const jokerList = (ids) =>
+  ids.map((id) => btn('joker:' + id, token(id) + jokers[id][0], 'tag')).join('');
 export const avatar = (p) =>
   `<span class="avatar" style="background:${p.color}">${esc([...p.name][0].toLocaleUpperCase('en'))}</span>`;
 export function dialog(title, body) {
@@ -131,7 +132,7 @@ export function help(levels = {}, section = 'solo', records = {}) {
     <h3>Raise or defend</h3><p>The highest bidder sees the four hidden cards. Swap up to four with cards in your hand, choose trump and lead. Win at least your bid for the green reward. Fall short and pay the red amount. Pass to let the rival choose trump and lead. You earn 1 ¤ per trick and 3 ¤ extra if the bidder falls short. You have no bid to miss. Bid and defense payments carry over to a retry, even if your balance goes below zero.</p>
     <h3>Turn wins into points</h3><p>Win and the four cards join the Sidecard. Your best combo scores automatically, plus 20 chips per win. After each loss you gain 1 Grit. Each Grit adds 1 to your next winning multiplier, then resets.</p>
     <p>When leading, swap a card from your hand with the Sidecard. When following, swap the Sidecard for the next card shown instead. On defense, if the Sidecard can legally take the lead, select a playable card and tap Swap in to trade it for the Sidecard. This costs one swap. Undo refunds it until you play or redraw.</p>
-    <h3>Beat the blind</h3><p>Each stage is a blind. Reach the target within eight tricks. Your bid is how many you promise to win. Meet both goals to finish early. Defenders play all eight tricks. Every boss needs two wins. The Pact requires you to make your own bid or stop the rival.</p>
+    <h3>The stolen sunrise</h3><p>Win 18 gates to bring morning back to the pond. Each boss frees one ray. Win more tricks than the opening bidder and clear the blind to earn a seal. Three seals buy a shop reroll. After shopping, enter the next portal. The fire path raises the target by 20% and pays 4 extra coins on a clear.</p><h3>Beat the blind</h3><p>Each stage is a blind. Reach the target within eight tricks. Your bid is how many you promise to win. Meet both goals to finish early. Defenders play all eight tricks. Every boss needs two wins. The Pact requires you to make your own bid or stop the rival.</p>
     <p>Every two unused tricks earn 1 ¤. You earn 1 ¤ interest per 5 ¤ saved, up to 5 ¤. Bonus Trick risks some reward on one more trick to upgrade the combo that cleared the blind.</p>
     <h3>Build your deck</h3><p>Buy jokers, change cards and level up combos in the shop. After the first boss you can spend spare coins before bidding to choose a new Sidecard from three reserves. Pick a perk after each boss. You can retry one lost blind per run.</p>
     <p>Even after a loss, save a change in the Vault. Earn extra picks every two nights, up to five on victory. Collect 14 jokers and equip three. Your permanent deck has a 30-point budget.</p>
@@ -152,7 +153,9 @@ export function help(levels = {}, section = 'solo', records = {}) {
     'How to play',
     bar +
       guide[section] +
-      (section === 'solo' ? '<p class="shortcuts">1–8 pick · Enter play · D swap · S sort · Esc clear</p>' : ''),
+      (section === 'solo'
+        ? '<p class="shortcuts">1–8 pick · Enter play · D swap · S sort · Esc clear</p>'
+        : ''),
   );
 }
 let audio;
@@ -180,7 +183,8 @@ export function flick() {
   if (muted || !audio || audio.state !== 'running') return;
   const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.082), audio.sampleRate);
   const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
+  for (let i = 0; i < samples.length; i++)
+    samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
   const source = audio.createBufferSource(),
     filter = audio.createBiquadFilter(),
     gain = audio.createGain();
@@ -192,6 +196,7 @@ export function flick() {
   source.start();
 }
 export const controls = () =>
-  ib('sound', muted ? 'mute' : 'sound', muted ? 'Enable sound' : 'Mute sound') + ib('help', 'help', 'How to play');
+  ib('sound', muted ? 'mute' : 'sound', muted ? 'Enable sound' : 'Mute sound') +
+  ib('help', 'help', 'How to play');
 export const top = (title, back = 'home') =>
   `<header>${ib(back, 'back', 'Back')}<strong>${title}</strong><div class="row">${controls()}</div></header>`;

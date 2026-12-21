@@ -10,7 +10,7 @@ Kullanıcı telefon ve masaüstünü birlikte önceliklendirdi. Mevcut oyunun ki
 ## Product Purpose
 Batak modunda üç rakibe karşı dört dağıtımda en yüksek puanı al. İhaleyi kazanırsan ortadaki dört kartı gör ve istediğin kadarını elinden kartlarla değiştir. Kozu seçip ilk löveyi aç. Pas verdiğinde ihaleyi alanı batırmaya çalış.
 
-Solo Run modunda kozla güçlenen kart kombinasyonları kur, ihaleyi tuttur ve altı gecede 18 blind’ı geç. Shop ve Vault üzerinden kalıcı desteni oluştur. Multiplayer modunda aynı desteyle 2–6 oyunculu maçlara katıl.
+Solo Run’da güneşi çalınan bir göle sabahı geri getir. Her kapı bir ihale ve en fazla sekiz löve sürer. Altı bölümde 18 masaya otur. Rakibinden fazla löve alıp kapıyı geçersen mühür kazanırsın. Üç mühürle dükkânı yenileyebilirsin. Sıradaki portalda dört altın için daha zor bir hedef seçebilirsin. Shop ve Vault üzerinden kalıcı desteni oluştur. Multiplayer modunda aynı desteyle 2–6 oyunculu maçlara katıl.
 
 ## Constraints
 Oyun dili İngilizce. Dokunma, fare ve klavye. Three.js kartlar, HTML yedeği, yerel profil, BTK1 yedekleri ve aynı ağdaki masalar korunur. Oyunun adı Bataktro.

@@ -3,6 +3,10 @@ import './board.css';
 import { horizon, crown } from './horizon.js';
 import { cardFlight, flash, gather, settleSeats, dealIn } from './flight.js';
 import { face } from './players.js';
+import { keeper } from './keepers.js';
+import { destination, crew, gatePay } from '../core/voyage.js';
+import { token } from './tokens.js';
+import { nightNo } from './journey.js';
 import { factors } from './solo.js';
 import { HANDS } from '../core/evaluate.js';
 import { sortCards, rankLabel, SUIT_SYMBOL } from '../core/cards.js';
@@ -15,7 +19,6 @@ import {
   stopBonus,
   penalty,
   risk,
-  names,
   traits,
   bosses,
   stages,
@@ -28,6 +31,8 @@ import { app, $, fmt, card, btn, ib, suit, top, jokerList, toast, tone, flick, s
 
 const canvas = /** @type {HTMLCanvasElement} */ ($('scene'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let names = crew(null);
+const portrait = (i) => (run.classicTable ? face(i) : keeper(run.round.stop ?? 0, i));
 let view,
   run,
   hand = [],
@@ -184,6 +189,11 @@ function mission() {
 }
 function updateMission(s) {
   const el = $('mission');
+  const n = s.taken[s.contract] || 0;
+  $('pegs').innerHTML = Array.from(
+    { length: s.promise || 0 },
+    (_, i) => '<i class="' + (i < n ? 'full' : i < n + s.handsLeft ? '' : 'broken') + '"></i>',
+  ).join('');
   el.textContent = mission();
   el.hidden = !el.textContent;
   el.classList.toggle('missed', run.bid > s.taken[0] + s.handsLeft);
@@ -421,8 +431,8 @@ function seatRow(s) {
     .map(
       (i, index) => `<div class="seat p${i}">
     <small class="position">${ordinals[index]}</small>
-    <span>${face(i)}${names[i]} <b aria-label="${s.taken[i]} tricks won">${s.taken[i]}</b></span>
-    <div id="spot${i}" class="waiting">${face(i)}</div>
+    <span class="${i === s.rival?.seat ? 'duel-mark' : ''}">${portrait(i)}${names[i]} <b aria-label="${s.taken[i]} tricks won">${s.taken[i]}</b></span>
+    <div id="spot${i}" class="waiting">${portrait(i)}</div>
     <small class="role"></small></div>`,
     )
     .join('');
@@ -480,6 +490,7 @@ function historyText(last, s) {
 export function board(r, opening = false, restoredPick = '') {
   const entering = !app.classList.contains('playing');
   run = r;
+  names = crew(r.round);
   selected = r.round.trade?.incoming ?? restoredPick;
   const s = r.round,
     h = r.classicTable ? [] : deckOf(r).held;
@@ -488,13 +499,18 @@ export function board(r, opening = false, restoredPick = '') {
   const legal = opening ? hand : legalMoves(s).cards;
   if (!opening && legal.length === 1 && (s.table.length || !s.discardsLeft)) selected = legal[0].id;
   app.className = r.classicTable ? 'playing classic-table' : 'playing';
-  app.innerHTML = `${top(r.classicTable ? 'Batak · Deal ' + (r.step + 1) + '/4' : (r.endless ? 'Endless ' + (r.step - 17) : 'Night ' + (Math.floor(r.step / 3) + 1)) + ' · ' + (r.boss ? bosses[r.boss][0] : stages[r.step % 3]), 'pause')}
- <div class="tally"><div>${r.classicTable ? `<small>POINTS BANKED</small><strong id="wins">${runningPoints(s, 0)}</strong>` : `<small>${r.press ? 'BONUS TRICK' : 'SCORE TARGET'}</small><strong><span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}</strong>`}</div>
- <div><small>${defend(s) ? names[s.contract].toUpperCase() + "'S BID" : r.bid ? 'YOUR BID' : 'WINS'}</small><strong id="contract">${contractProgress(s)}</strong></div>
- <div><small id="trump-label">${r.classicTable && !opening && legalMoves(s).rule === 'locked' ? 'TRUMP LOCKED' : 'TRUMP'}</small><strong>${suit(s.koz)} ${suitNames[s.koz]}</strong></div></div>
+  const place = destination(r.step).place;
+  app.innerHTML = `${top(r.classicTable ? 'Batak · Deal ' + (r.step + 1) + '/4' : place, 'pause')}
+ <div class="tally">
+ <div class="score-cell">${token(r.classicTable ? 'ihale' : 'yildiz')}<div><small>${r.classicTable ? 'Your points' : r.press ? 'Bonus trick' : r.flareAt === r.step ? 'Fire · +' + gatePay + ' ¤' : 'Score goal'}</small>
+ ${r.classicTable ? `<strong id="wins">${runningPoints(s, 0)}</strong>` : `<strong><span id="score">${fmt(s.score)}</span><em>/${fmt(s.target)}</em></strong>`}</div></div>
+ <div class="pledge"><small>${defend(s) ? names[s.contract] + "'s bid" : r.bid ? 'Your bid' : 'Wins'}</small><strong id="contract">${contractProgress(s)}</strong><span id="pegs"></span></div>
+ <div class="trump-cell">${suit(s.koz)}<div><small id="trump-label">${r.classicTable && !opening && legalMoves(s).rule === 'locked' ? 'Trump locked' : 'Trump'}</small><strong>${suitNames[s.koz]}</strong></div></div>
+ </div>
  <progress style="--segments:${r.classicTable ? s.promise : 1}" max="${r.classicTable ? s.promise : s.target}" value="${r.classicTable ? s.taken[s.contract] : s.score}" aria-label="${r.classicTable ? 'Bid progress' : 'Score progress'}"></progress>
  <div class="line flow"><span id="trick">${trickCount(s)}</span>
  ${btn('history', historyText(last, s) + ' ↗', 'text', false, 'Trick history')}
+ ${btn(r.classicTable ? 'tableScores' : 'journal', r.classicTable ? 'Scores ↗' : nightNo(r.step) + ' · ' + r.money + ' ¤', 'ledger')}
  ${btn('speed', `<span id="tempo">${fast ? '×2' : '×1'}</span>`, 'small', false, 'Game speed')}</div>
  <div class="power-row">${jokerList(h)}${!r.classicTable && r.traits.length ? btn('history', r.traits.length === 1 ? traits[r.traits[0]][0] : 'Perks · ' + r.traits.length + ' ↗', 'tag perks-tag') : ''}</div>
  <div id="mission" hidden></div>
@@ -690,7 +706,7 @@ export async function animate(ids, detail, total) {
     winningSeat.classList.add('scooped');
     winningSeat.insertAdjacentHTML(
       'beforeend',
-      `<i aria-hidden="true" class="champion">${face(winner)}${crown}</i>`,
+      `<i aria-hidden="true" class="champion">${portrait(winner)}${crown}</i>`,
     );
     flash($('spot' + winner), winner ? 'match' : 'win', fast);
     winningSeat.querySelector('.role').textContent = 'Wins';

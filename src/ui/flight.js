@@ -161,7 +161,7 @@ export function settleSeats(row, previous, fast) {
 
 export function dealIn(root, fast = false) {
   if (quiet.matches) return;
-  const papers = root.querySelectorAll('.table-fan .paper, #keys:not(.assist) .paper');
+  const papers = root.querySelectorAll('.table-fan .paper, .deal-eight .paper, #keys:not(.assist) .paper');
   papers.forEach((paper, i) => {
     paper.animate(
       [

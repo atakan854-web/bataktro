@@ -45,6 +45,7 @@ import {
   sell,
   deckOf,
   nextRound,
+  openPortal,
   bank,
   unbank,
   options,
@@ -91,6 +92,9 @@ import { lobby, masaAction } from './ui/masa.js';
 import { dealIn, touchCard, flash } from './ui/flight.js';
 import './ui/orbit.css';
 import './ui/pond.css';
+import './ui/journey.css';
+import { setWorld } from './ui/world.js';
+import { portal, road, journal, passThrough } from './ui/journey.js';
 import { marsh } from './ui/horizon.js';
 
 const storage = 'bataktro.v1';
@@ -149,6 +153,7 @@ const field = (id) => /** @type {HTMLInputElement} */ ($(id))?.value;
 document.body.insertAdjacentHTML('afterbegin', marsh);
 
 function home() {
+  setWorld();
   if (r?.classicTable) {
     r = savedRun;
     savedRun = null;
@@ -167,6 +172,7 @@ function show(next = page) {
   if (lastScreen !== screen || page !== next) window.scrollTo(0, 0);
   lastScreen = screen;
   page = next;
+  setWorld(page === 'solo' && !r.classicTable ? r.step + Number(r.phase === 'portal') : null);
   if (page === 'home') return home();
   if (page === 'solo' && r.phase === 'play') return board(r);
   clearBoard();
@@ -187,9 +193,28 @@ function show(next = page) {
       trait: rewards,
       bid: r.classicTable ? classicBid : bidding,
       shop,
+      portal,
       bank: banking,
     }[r.phase](r, p);
-  if (screen === 'bid') dealIn(app);
+  if (screen === 'bid') {
+    dealIn(app);
+    const choices = app.querySelector('.batak-deal .choices');
+    if (choices) {
+      const bids = Array.from(choices.querySelectorAll('button'));
+      const price = (b) => {
+        const n = Number(b.dataset.go.split(':')[1]);
+        $('wager').textContent = 'Win ' + n + '+ tricks or lose ' + n * 10;
+        bids.forEach((v) => v.classList.toggle('goldbtn', v === b));
+      };
+      for (const b of bids) {
+        b.onpointerenter = () => price(b);
+        b.onfocus = () => price(b);
+      }
+      choices.addEventListener('pointerleave', () =>
+        price(bids.find((b) => b === document.activeElement) ?? bids[0]),
+      );
+    }
+  }
   if (screen === 'result' && app.querySelector('.victory'))
     flash(app.querySelector('.podium > svg'), 'win', false, 180);
 }
@@ -235,7 +260,9 @@ function finish() {
       `<p class="gold">${notice}</p><p>Your deck lives in this browser. Keep a backup code to play on another device.</p>${btn('export', 'Copy backup code', 'wide goldbtn')}`,
     );
 }
+let crossing = false;
 async function route(cmd) {
+  if (crossing) return;
   const [a, n, k] = cmd.split(':'),
     i = Number(n);
   if (blocked()) return;
@@ -509,7 +536,19 @@ async function route(cmd) {
       `<p>${jokers[n][2]}</p>${btn('sell:' + n, 'Sell · ' + Math.floor(price(n) / 2) + ' ¤', 'wide vermilion')}`,
     );
   if (a === 'sell') sell(r, n);
-  if (a === 'next') nextRound(r);
+  if (a === 'atlas') return road(r);
+  if (a === 'journal') return journal(r);
+  if (a === 'gate') openPortal(r);
+  if (a === 'returnShop' && r.phase === 'portal') r.phase = 'shop';
+  if ((a === 'next' || a === 'flare') && r.phase === 'portal') {
+    crossing = true;
+    try {
+      await passThrough();
+      nextRound(r, a === 'flare');
+    } finally {
+      crossing = false;
+    }
+  }
   if (a === 'endless') afterHours(r);
   if (a === 'bank') bank(r, p, i);
   if (a === 'unbank') unbank(r, p, i);

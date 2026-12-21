@@ -39,6 +39,15 @@ try {
       if (cmd === 'trait:tray') await snap('mastery');
       if (cmd === 'next') {
         if (!count) await snap('shop');
+        await click('gate');
+        assert.equal((await read()).run.phase, 'portal');
+        if (!count) {
+          await snap('portal');
+          await p.reload();
+          await click('solo');
+          await click('returnShop');
+          await click('gate');
+        }
         count++;
       }
       if (
@@ -61,6 +70,13 @@ try {
         scanned = true;
       }
       await click(cmd);
+      if (cmd === 'next') {
+        const { run } = await read();
+        assert.equal(run.step, count);
+        assert.equal(run.phase, 'bid');
+        assert.equal(await p.locator('.company .critter').count(), 3);
+        if ([1, 2, 4, 8, 9, 13, 17].includes(count)) await snap('gate-' + count);
+      }
       if (cmd.startsWith('buy:')) await click(cmd.replace('buy:', 'purchase:'));
       continue;
     }

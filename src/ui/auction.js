@@ -1,5 +1,6 @@
 // @ts-check
 import { SUITS, sortCards, hasSuit } from '../core/cards.js';
+import { gate } from './world.js';
 import { horizon, crown } from './horizon.js';
 import { swapSelection } from '../core/swap.js';
 import { swapView } from './swap.js';
@@ -49,14 +50,14 @@ export function classicBid(r) {
     .join('');
   return `${top(matchTitle(r), 'pause')}<section class="batak-deal">
  <div class="bid-scene"><h1>${a.seat < 0 ? 'Open the bidding' : names[a.seat] + ' bids ' + a.high}</h1>
- <div class="docks">${horizon(r.step)}${sealed()}<div class="bid-seats">${row}</div></div>
- <p>Win the bid to swap up to four cards, pick trump and lead.</p></div>
+ <div class="docks">${horizon(r.step)}<div class="bid-window" aria-hidden="true">${gate(0)}${face(a.seat < 0 ? 0 : a.seat)}</div>${sealed()}<div class="bid-seats">${row}</div></div>
+ <p>Win to swap up to four cards, pick trump and lead.</p></div>
  <div class="bid-hand">
- <div class="cache-label"><span>Your hand · 12 cards</span>${btn('tableScores', 'Scores ↗', 'text gold')}</div>
+ <div class="cache-label"><span>Your hand · 12 cards</span>${btn('tableScores', 'You · ' + signed(r.points[0]) + ' ↗', 'text gold', false, 'Scores')}</div>
  <div class="table-fan">${sortCards(s.hand, 'suit').map(card).join('')}</div>
  ${mirrorRule(s.hand)}
- <p>Each trick earns 10. Miss a bid of ${offered[0]} and lose ${offered[0] * 10}.</p>
- <div class="choices">${offered.map((n, i) => btn('bid:' + n, n, i ? '' : 'goldbtn', false, 'Bid ' + n)).join('')}</div>
+ <p class="wager-line"><b>Raise to lead</b> <span id="wager">Win ${offered[0]}+ tricks or lose ${offered[0] * 10}</span></p>
+ <div class="choices">${offered.map((n, i) => btn('bid:' + n, '<strong>' + n + '</strong><small>−' + n * 10 + '</small>', i ? '' : 'goldbtn', false, 'Bid ' + n)).join('')}</div>
  ${btn('bid:0', 'Pass · +10 per trick', 'wide')}</div>
  ${
    a.log.length

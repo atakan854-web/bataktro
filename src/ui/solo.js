@@ -1,7 +1,10 @@
 // @ts-check
 import './ihale.css';
 import { sealed, mirrorRule } from './auction.js';
-import { face } from './players.js';
+import { destination, crew, gatePay } from '../core/voyage.js';
+import { keeper } from './keepers.js';
+import { gate, company } from './world.js';
+import { nightNo, rays } from './journey.js';
 import { styles } from '../core/career.js';
 import './shop.css';
 import { token } from './tokens.js';
@@ -18,9 +21,6 @@ import {
   traits,
   perkOptions,
   perkLimit,
-  names,
-  targetAt,
-  bossAt,
   bonus,
   penalty,
   bids,
@@ -54,6 +54,8 @@ import {
 const swaps = (s) => s.discardsLeft + (s.discardsLeft === 1 ? ' swap' : ' swaps');
 const tricks = (n) => n + (n === 1 ? ' trick' : ' tricks');
 
+const seals = (n = 0) =>
+  n < 3 ? '◆ ' + n + '/3' : Math.floor(n / 3) + ' free ' + (n < 6 ? 'reroll' : 'rerolls');
 export const title = (r) =>
   r.endless && r.step >= 18
     ? 'Endless · Blind ' + Math.max(1, r.step - 17)
@@ -62,13 +64,8 @@ export function bidding(r) {
   const { round: s } = r;
   const { held } = deckOf(r);
   const rival = s.rival;
-  const rivalName = names[rival.seat];
-  const opening = r.step === 0;
-  const path = Array.from(
-    { length: 6 },
-    (_, b) =>
-      `<span>${[0, 1, 2].map((j) => `<i class="${b * 3 + j === r.step ? 'now' : b * 3 + j < r.step ? 'done' : ''}"></i>`).join('')}</span>`,
-  ).join('');
+  const rivalName = crew(s)[rival.seat];
+  const d = destination(r.step);
   const upgrades = Object.entries(r.levels)
     .map(([id, n]) => btn('hands', HANDS[id].name + ' · Lv. ' + n, 'tag fal'))
     .join('');
@@ -86,35 +83,38 @@ export function bidding(r) {
       `Bid ${n} tricks · Earn ${gain} or lose ${penalty[n]} coins`,
     );
   }).join('');
-  return `${top((r.daily ? 'Daily · ' : '') + styles[r.style][0] + ' · Tier ' + r.tier)}<section class="auction">
-    <div class="line contract"><h1>${r.boss ? bosses[r.boss][0] : opening ? 'Score ' + fmt(s.target) : 'Bid'}</h1><span>${title(r)}</span></div>
-    ${r.endless ? '' : `<div class="route" aria-label="Blind ${r.step + 1} of 18">${path}</div>`}
-    ${r.boss ? `<p class="gold risk">Win at least 2 tricks. ${bosses[r.boss][1]}</p>` : ''}
-    ${r.style !== 'classic' ? `<small>${styles[r.style][1]}</small>` : ''}
-    ${
-      opening
-        ? `<p class="quick-rules">Four cards make a trick. Match the top rank or play higher in the first suit. The last match wins. <b>Trump beats both.</b></p>`
-        : `<div class="road">${stages
-            .map((label, i) => {
-              const step = r.step - (r.step % 3) + i;
-              return `<div class="${step === r.step ? 'here' : ''}"><small>${i === 2 ? bosses[bossAt(r, step)][0] : label}</small><strong>${step < r.step ? '✓' : fmt(targetAt(r, step))}</strong></div>`;
-            })
-            .join('')}</div>`
-    }
-    ${sealed('Win the bid to see these four. Swap up to four and choose trump.')}
-    <div class="line deal-label"><span>Your hand · 8 tricks</span><small>${swaps(s)}</small></div>
-    ${mirrorRule(s.hand)}
-    <div class="first-hand">${first}</div>
-    <div class="perks">${jokerList(held)}${upgrades}</div>
-    <div class="side-intro">${btn('sideInfo', card(s.side), 'bare', false, 'How does the Sidecard work?')}<span>Win a trick to combine its four cards with this <b class="gold">Sidecard</b>. Match its ${rankLabel(s.side.rank)} for a Pair.</span></div>
-    ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + scanCost(r) + ' ¤', 'text gold', r.money < scanCost(r)) : ''}
-    <div class="bidder">${face(rival.seat)}<h2>${rivalName} bids ${rival.bid}</h2><small>${opening ? '' : 'Target ' + fmt(s.target) + ' · '}8 tricks</small></div>
-    <p class="raise-copy">Raise to lead. Win at least as many tricks as you bid.</p>
-    <div class="offer-row"><div><strong>Bid</strong><small>Win ¤</small><small>Miss ¤</small></div>${choices}</div>
-    ${btn('bid:0', `<strong>Pass</strong><span>${rivalName} picks trump and leads.<br>+1 ¤ per win · +${stopBonus} ¤ if ${rivalName} falls short</span>`, 'pass-bid wide')}
-    ${btn('hands', 'How scoring works', 'text gold')}
-    </section>
-    <div class="foot">${btn('quit', 'End run', 'text')}<span>${esc(r.seed)} · ${r.money} ¤</span></div>`;
+  return `${top((r.daily ? 'Daily · ' : '') + nightNo(r.step) + ' · ' + stages[r.step % 3])}
+ <section class="expedition">
+  <div class="poster">
+   <div class="threshold">${gate(r.step)}${company(r.step, rival.seat)}</div>
+   <div class="chapter">
+    ${btn('atlas', rays(r.cleared) + 'Map & rivals ↗', 'text route-link')}
+    <h1>${d.place}</h1>
+    <p>${d.story}</p>
+   </div>
+  </div>
+  <section class="bid-book">
+   <div class="objective"><div><small>Score to open</small><strong>${fmt(s.target)}</strong></div>
+    <div><small>Tricks</small><strong>8</strong></div><div><small>Swaps</small><strong>${s.discardsLeft}</strong></div>
+    <div><small>Purse</small><strong>${r.money} ¤</strong></div></div>
+   ${r.flareAt === r.step ? '<b class="hazard">Fire path · +' + gatePay + ' ¤ on clear</b>' : ''}
+   ${r.boss ? `<p class="mission-note"><b>♛ ${bosses[r.boss][0]}</b> · Win 2+ tricks. ${bosses[r.boss][1]}</p>` : ''}
+   ${r.style !== 'classic' ? '<small>' + styles[r.style][0] + ' · ' + styles[r.style][1] + '</small>' : ''}
+   <div class="line hand-label"><b>Your hand</b>${btn('hands', 'Combos ↗', 'text gold')}</div>
+   <div class="deal-eight">${first}</div>
+   ${mirrorRule(s.hand)}
+   ${held.length || upgrades ? `<details class="loadout"><summary>${held.length} Jokers · ${Object.keys(r.levels).length} upgrades</summary><div class="perks">${jokerList(held)}${upgrades}</div></details>` : ''}
+   <div class="blind-loot">
+     <div>${sealed()}<span><b>Win the bid</b>Swap up to 4.<br>Pick trump.</span></div>
+     ${btn('sideInfo', card(s.side) + '<span><b>Sidecard</b>Joins every<br>trick you win.</span>', 'bare', false, 'How does the Sidecard work?')}
+   </div>
+   ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + scanCost(r) + ' ¤', 'text gold', r.money < scanCost(r)) : ''}
+   <div class="rival-raise"><h2>${rivalName} bids ${rival.bid}</h2><span>Raise to lead</span></div>
+   <div class="duel-line">Beat ${rivalName} on tricks to win a seal <b>${seals(r.seals)}</b></div>
+   <div class="offer-row"><div><strong>Bid</strong><small>Win ¤</small><small>Miss ¤</small></div>${choices}</div>
+   ${btn('bid:0', `<strong>Pass</strong><span>Stop ${rivalName} for +${stopBonus} ¤<br>Earn 1 ¤ per trick</span>`, 'pass-bid wide')}
+  </section>
+ </section>`;
 }
 
 function cardLabel(id) {
@@ -132,7 +132,8 @@ function product(r, i, full, size) {
   if (!o) return '<div class="sold">Bought ✓</div>';
   const h = HANDS[o.id];
   const level = (r.levels[o.id] || 1) + Number(!!current);
-  const crafted = o.kind === 'boost' ? ENHANCEMENTS[o.value]?.name : o.kind === 'suit' ? suitNames[o.value] : '';
+  const crafted =
+    o.kind === 'boost' ? ENHANCEMENTS[o.value]?.name : o.kind === 'suit' ? suitNames[o.value] : '';
   const [name, desc] =
     o.kind === 'joker'
       ? [jokers[o.id][0], jokers[o.id][2]]
@@ -140,7 +141,9 @@ function product(r, i, full, size) {
         ? [h.name, 'Lv. ' + level + ' · +' + h.levelChips + ' chips · +' + h.levelMult + ' multiplier']
         : [
             services[o.kind],
-            o.cardId ? cardLabel(o.cardId) + (crafted ? ' → ' + crafted : '') : 'Choose a card from your deck.',
+            o.cardId
+              ? cardLabel(o.cardId) + (crafted ? ' → ' + crafted : '')
+              : 'Choose a card from your deck.',
           ];
   const art = token(o.kind === 'joker' ? o.id : o.kind);
   if (!current) {
@@ -212,11 +215,12 @@ export function inspectOffer(r, i) {
   );
 }
 function defenseLine(s) {
-  return `${names[s.contract]} ${s.taken[s.contract]}/${s.promise} · You won ${s.taken[0]}${stopped(s) ? ' · Stopped +' + stopBonus + ' ¤' : ''}`;
+  return `${crew(s)[s.contract]} ${s.taken[s.contract]}/${s.promise} · You won ${s.taken[0]}${stopped(s) ? ' · Stopped +' + stopBonus + ' ¤' : ''}`;
 }
 export function shop(r) {
   const { held, cards } = deckOf(r);
   const { interest, wager, total } = r.reward;
+  const duel = r.duels?.[r.step];
   const last = r.lastHand;
   const outcome = defend(r.round)
     ? 'Defense +' + wager + ' ¤' + (stopped(r.round) ? ' (incl. +' + stopBonus + ' stop)' : '')
@@ -226,17 +230,18 @@ export function shop(r) {
         ? 'Bid met +' + wager + ' ¤'
         : 'Bid missed −' + Math.abs(wager) + ' ¤';
   return `${top('Shop')}<section class="shop">
-    <div class="line"><div><h2>Blind cleared!</h2><small>${title(r)}</small></div>
+    <div class="line"><div><h2>${destination(r.step).place} cleared!</h2><small>${title(r)} ${r.reward.gate ? ' · Fire +' + gatePay + ' ¤' : ''}</small></div>
     <strong class="money">${r.money} ¤</strong></div>
+    ${duel ? `<div class="duel-result">${keeper(r.step, duel.rival)}<b>You ${duel.you} – ${duel.them} ${crew(r.round)[duel.rival]}</b><span>${duel.you > duel.them ? 'Seal won · ' : ''}${seals(r.seals)}</span></div>` : ''}
     <details class="receipt"><summary>${fmt(r.round.score)} / ${fmt(r.round.target)} points · ${total >= 0 ? '+' : ''}${total} ¤</summary>
-    <small>Blind +${3 + (r.step % 3)} · Unused tricks +${r.reward.spare ?? r.round.handsLeft} · Interest +${interest} ${r.reward.stake ? '· Bonus Trick −' + r.reward.stake + ' ' : ''}· ${defend(r.round) ? 'Defense' : 'Bid'} ${wager > 0 ? '+' : ''}${wager}</small>
+    <small>Blind +${3 + (r.step % 3)}${r.reward.gate ? ' · Fire +' + r.reward.gate : ''} · Unused tricks +${r.reward.spare ?? r.round.handsLeft} · Interest +${interest} ${r.reward.stake ? '· Bonus Trick −' + r.reward.stake + ' ' : ''}· ${defend(r.round) ? 'Defense' : 'Bid'} ${wager > 0 ? '+' : ''}${wager}</small>
     <small>${defend(r.round) ? defenseLine(r.round) : 'Bid · ' + bids[r.bid]} · Tricks played · ${r.round.handsPlayed}</small>
     </details>
     ${r.press ? `<p class="press-award">Bonus Trick ${r.press.won ? 'won' : 'lost'} · ${r.press.won ? HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : '−' + r.reward.stake + ' ¤'}</p>` : ''}
     ${r.endless ? btn('quit', 'End run · Open Vault', 'text gold') : ''}
-    <div class="line shop-win">${last?.table ? btn('history', 'Last trick · ' + (last.score ? last.name + ' +' + fmt(last.score) : names[last.winner] + ' won') + ' ↗', 'text') : ''}<b class="${wager < 0 ? 'red' : 'gold'}">${outcome}</b></div>
+    <div class="line shop-win">${last?.table ? btn('history', 'Last trick · ' + (last.score ? last.name + ' +' + fmt(last.score) : crew(r.round)[last.winner] + ' won') + ' ↗', 'text') : ''}<b class="${wager < 0 ? 'red' : 'gold'}">${outcome}</b></div>
     <div class="grid">${r.offers.map((_, i) => product(r, i, held.length === 5, cards.length)).join('')}</div>
-    <div class="line rule"><b>Jokers · ${held.length}/5</b>${btn('reroll', 'Reroll · ' + (5 + r.refresh) + ' ¤', 'small', r.money < 5 + r.refresh)}</div>
+    <div class="line rule"><b>Jokers · ${held.length}/5</b>${btn('reroll', r.seals >= 3 ? 'Reroll · 3 seals' : 'Reroll · ' + (5 + r.refresh) + ' ¤', 'small', !(r.seals >= 3) && r.money < 5 + r.refresh)}</div>
     <div class="row wrap">${
       held
         .map((id) =>
@@ -248,7 +253,7 @@ export function shop(r) {
         )
         .join('') || '<small>No Jokers yet.</small>'
     }</div>
-  </section><div class="foot shop-foot">${btn('runDeck', 'Deck · ' + cards.length)}${btn('next', stages[(r.step + 1) % 3] + ' · ' + fmt(targetAt(r, r.step + 1)) + ' →', 'goldbtn')}</div>`;
+  </section><div class="foot shop-foot">${btn('runDeck', 'Deck · ' + cards.length)}${btn('gate', '<span class="gate-icon">' + gate(r.step + 1) + '</span>Open portal →', 'goldbtn open-gate')}</div>`;
 }
 
 export function service(r, i) {
@@ -300,7 +305,9 @@ export function collection(cards, prefix = '') {
             suitNames[c.suit] +
             (copy ? ' copy' : '') +
             (c.enhancement ? ' ' + ENHANCEMENTS[c.enhancement].name : '');
-          return prefix ? btn(prefix + c.id, item, 'bare', false, name) : `<div title="${name}">${item}</div>`;
+          return prefix
+            ? btn(prefix + c.id, item, 'bare', false, name)
+            : `<div title="${name}">${item}</div>`;
         })
         .join('')}</div>`;
     }).join('') +
@@ -375,7 +382,13 @@ function candidate(p, c, i, budget) {
   } catch (e) {
     blocked = e.message;
   }
-  const amount = stored ? 'To album' : delta === 0 ? '0 pts' : delta < 0 ? -delta + ' pts back' : delta + ' pts';
+  const amount = stored
+    ? 'To album'
+    : delta === 0
+      ? '0 pts'
+      : delta < 0
+        ? -delta + ' pts back'
+        : delta + ' pts';
   return btn(
     'bank:' + i,
     `<span>${edit(c)}<small>${explanation(c)}</small>
@@ -390,7 +403,7 @@ function highlight(h) {
   const cards = [...h.table, { seat: 4, card: h.side }];
   return `<div class="trick-log best-trick"><small>Best trick · ${h.step < 18 ? 'Blind ' + (h.step + 1) : 'Endless ' + (h.step - 17)}</small>
     <h2>${HANDS[h.handType].name} · ${fmt(h.score)} points</h2>
-    <div>${cards.map((t) => `<span class="${h.scoringIds.includes(t.card.id) ? 'shines' : 'dim'}">${names[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
+    <div>${cards.map((t) => `<span class="${h.scoringIds.includes(t.card.id) ? 'shines' : 'dim'}">${destination(h.step ?? 0).names[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
     <small>${fmt(h.chips)} chips × ${fmt(h.mult)} multiplier</small></div>`;
 }
 export function banking(r, p) {
@@ -406,7 +419,8 @@ export function banking(r, p) {
   return `<section class="center vault">
     ${r.cleared >= 18 ? `<div class="trophy">${token(styles[r.style][2])}</div><p class="gold">${styles[r.style][0]} · Tier ${r.tier} cleared ✓</p>` : ''}
     <h1>${r.endless ? 'Endless · ' + (r.cleared - 18) + ' cleared' : r.cleared === 18 ? 'Run complete!' : r.round.status === 'lost' ? 'Out of tricks' : 'Run ended'}</h1>
-    <p>Vault · ${Math.min(r.cleared, 18)} / 18 blinds cleared<br>${finalScore}${esc(r.seed)}</p>
+    <p>Vault · ${Math.min(r.cleared, 18)} / 18 blinds cleared${r.duels?.length ? ` · ${r.duels.filter((x) => x && x.you > x.them).length} seals won` : ''}<br>${finalScore}${esc(r.seed)}</p>
+    ${r.cleared === 18 && !r.endless ? '<small class="ending">' + destination(17).ending + '</small>' : ''}
     ${r.cleared >= 18 ? highlight(r.highlight) : ''}
     ${!r.endless && r.cleared === 18 && !r.picked.length ? btn('endless', 'Continue in Endless', 'goldbtn wide') + '<small>Keep your win and all five Vault picks. Each new target rises by 24%. Choose Endless before making a Vault pick.</small>' : ''}
     ${r.round.contractPay !== undefined ? `<small class="gold">${defend(r.round) ? defenseLine(r.round) : 'Your bid · ' + r.round.taken[0] + '/' + r.bid} · ${r.round.contractPay >= 0 ? '+' : ''}${r.round.contractPay} ¤</small>` : ''}
@@ -414,7 +428,7 @@ export function banking(r, p) {
     ${btn('hands', 'Combo collection · ' + Object.keys(p.combos).length + '/9', 'text gold')}
     ${
       r.round.status === 'lost' && r.round.others
-        ? `<p>${r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : r.boss && r.round.taken[0] < 2 ? 'Beat the Boss by winning at least 2 tricks.' : defend(r.round) ? names[r.round.contract] + ' made the bid. The Pact required you to stop it.' : 'You won fewer tricks than you bid.'}</p>
+        ? `<p>${r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : r.boss && r.round.taken[0] < 2 ? 'Beat the Boss by winning at least 2 tricks.' : defend(r.round) ? crew(r.round)[r.round.contract] + ' made the bid. The Pact required you to stop it.' : 'You won fewer tricks than you bid.'}</p>
     ${r.retry && !r.picked.length ? btn('retry', 'Retry with new cards · 1 left', 'wide goldbtn') + '<small>Keep the same target. You can’t retry after making a Vault pick.</small>' : ''}`
         : ''
     }
@@ -475,7 +489,7 @@ export function profilePage(p, r = null) {
 }
 export function rewards(r) {
   return `${top('Perk', 'pause')}<section class="center mastery"><small>${title(r)} · ${fmt(r.round.score)} points</small><h1>${bosses[r.boss][0]} cleared!</h1>
-${r.press ? `<small class="gold">${r.press.won ? 'Bonus Trick · ' + HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : 'Bonus Trick · ' + names[r.lastHand.winner] + ' won · −' + r.reward.stake + ' ¤'}</small>` : ''}
+${r.press ? `<small class="gold">${r.press.won ? 'Bonus Trick · ' + HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : 'Bonus Trick · ' + crew(r.round)[r.lastHand.winner] + ' won · −' + r.reward.stake + ' ¤'}</small>` : ''}
 ${defend(r.round) ? `<small>${defenseLine(r.round)}</small>` : ''}<p>Pick a perk for the rest of this run.</p>${perkOptions(
     r,
   )
@@ -503,7 +517,13 @@ export function scan(r) {
   <div class="demo-row">${s.drawPile
     .slice(0, 3)
     .map((c, i) =>
-      btn('sidePick:' + i, card(c), 'demo-pick', false, 'Pick ' + rankLabel(c.rank) + ' of ' + suitNames[c.suit]),
+      btn(
+        'sidePick:' + i,
+        card(c),
+        'demo-pick',
+        false,
+        'Pick ' + rankLabel(c.rank) + ' of ' + suitNames[c.suit],
+      ),
     )
     .join('')}</div>
   <p>Your hand</p><div class="first-hand">${sortCards(s.hand, 'suit')
@@ -580,8 +600,8 @@ ${
       (
         { table, result, winner, side },
         i,
-      ) => `<div class="trick-log"><b>Trick ${s.history.length - i} · ${winner ? names[winner] + ' won' : 'You won'}</b>
-<div>${[...table, { seat: 4, card: side }].map((t) => `<span class="${winner === t.seat ? 'gold' : ''}">${names[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
+      ) => `<div class="trick-log"><b>Trick ${s.history.length - i} · ${winner ? crew(s)[winner] + ' won' : 'You won'}</b>
+<div>${[...table, { seat: 4, card: side }].map((t) => `<span class="${winner === t.seat ? 'gold' : ''}">${crew(s)[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
 <small>${winReason(table, winner, s.koz)}</small>
 ${
   result
@@ -611,7 +631,7 @@ export function claimPage(r) {
     cost = risk(r);
   return `${top('Bonus Trick', 'pause')}<section class="claim center">
  <small>${title(r)} · ${tricks(s.taken[0])} won</small><h1>${fmt(s.score)} / ${fmt(s.target)} ✓</h1>
- <div class="trick-log"><div>${cards.map((t) => `<span class="${t.seat === 0 ? 'gold' : ''}">${names[t.seat] || 'Sidecard'}${card(t.card)}<small>${res.scoringIds.includes(t.card.id) ? 'Scores' : ' '}</small></span>`).join('')}</div></div>
+ <div class="trick-log"><div>${cards.map((t) => `<span class="${t.seat === 0 ? 'gold' : ''}">${crew(s)[t.seat] || 'Sidecard'}${card(t.card)}<small>${res.scoringIds.includes(t.card.id) ? 'Scores' : ' '}</small></span>`).join('')}</div></div>
  ${btn('history', d.name + ' · ' + fmt(res.chips) + ' × ' + fmt(res.mult) + ' → +' + fmt(d.score) + ' ↗', 'text gold')}
  <small class="bill">${chipLine(d)}</small><small class="bill">${factors(res, r)}</small>
  <h2>One more trick?</h2><p>Win to upgrade <b class="gold">${d.name} to Lv. ${level + 1}</b>.<br>+${gain.levelChips} chips · +${gain.levelMult} multiplier</p>

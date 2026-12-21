@@ -1,6 +1,6 @@
 ---
 name: Bataktro
-description: Ay ışığında bir gölette kart oynayan dört karakter. Night Pond, İngilizce oyun için tek ana tema.
+description: Ay ışığında bir gölette kart oynayan dört karakter. Night Pond, İngilizce oyunun başlangıç noktası.
 colors:
   ink: "#10231e"
   felt: "#091f1b"
@@ -27,7 +27,13 @@ typography:
     lineHeight: 1.4
 ---
 
-# Night Pond
+# The Stolen Sunrise
+
+Night Pond menünün, Batak’ın ve ilk Solo masasının evi. Solo’da her dağıtımın bir manzarası, baskı renkleri ve üç rakibi var. Portal bir sonraki dünyanın görüntüsünü taşır. Oyuncu yolunu seçince halka 620 ms içinde kadrajı doldurur. Azaltılmış hareket tercihinde doğrudan ihaleye geçilir.
+
+İhale ekranında eldeki kartlar, kapalı dörtlü ve açık Sidecard farklı gruplarda. Sarı plaka rakibi gösterir. İhaleyi açan rakibin adı oyun sırasında altı çizili kalır. Üstteki sayaçlar sırasıyla hedefi, ihaleyi ve kozu gösterir. Her löveden sonra dolan ve artık kazanılamayacak çentikler güncellenir. Kapı sayacı haritayı ve rakip defterini açar.
+
+## Night Pond
 
 ## Sahne
 

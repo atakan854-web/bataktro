@@ -1,4 +1,5 @@
 // @ts-check
+import { gatePay, safeNames, tactic } from './voyage.js';
 import { createRng } from './rng.js';
 import { ENHANCEMENTS, SUITS } from './cards.js';
 import { jokers, price, effects } from './jokers.js';
@@ -15,7 +16,7 @@ export const traits = {
   link: ['Satellite', 'Score ×1.6 when the Sidecard scores.'],
   chase: ['Pursuit', 'Score ×1.65 when you win a trick a rival started.'],
 };
-export const names = ['You', 'Max', 'Luna', 'Kai'];
+export const names = safeNames;
 export const stages = ['Small Blind', 'Big Blind', 'Boss Blind'];
 export const targets = [160, 600, 1850, 5500, 14000, 30000];
 export const bosses = {
@@ -42,19 +43,26 @@ function offer(hand, seat) {
       aces * 0.6 +
       0.65 +
       Number(hand.some((c) => c.mirror)) * 0.8;
-    return { seat, koz, strength, bid: Math.max(1, Math.min(5, Math.floor(strength + (seat === 2 ? 0 : 0.5)))) };
+    return {
+      seat,
+      koz,
+      strength,
+      bid: Math.max(1, Math.min(5, Math.floor(strength + (seat === 2 ? 0 : 0.5)))),
+    };
   });
   return choices.sort((a, b) => b.strength - a.strength)[0];
 }
 export function challenge(s) {
-  return s.others.map((hand, i) => offer(hand, i + 1)).sort((a, b) => b.bid - a.bid || b.strength - a.strength)[0];
+  return s.others
+    .map((hand, i) => offer(hand, i + 1))
+    .sort((a, b) => b.bid - a.bid || b.strength - a.strength)[0];
 }
 export const defend = (s) => s.contract > 0;
 export const stopped = (s) => defend(s) && s.taken[s.contract] + s.handsLeft < s.promise;
 export const defensePay = (s) => s.taken[0] + (stopped(s) ? stopBonus : 0);
 
 export const services = { boost: 'Enhance', copy: 'Copy', remove: 'Remove', suit: 'Change suit' };
-export const targetAt = (r, step = r.step) =>
+const baseTarget = (r, step) =>
   step >= 18
     ? Math.round(
         70000 *
@@ -69,7 +77,10 @@ export const targetAt = (r, step = r.step) =>
             ? 2.5
             : [1, 1.5, 2][step % 3]),
       );
-export const bossAt = (r, step = r.step) => (step % 3 === 2 ? r.order[Math.floor(step / 3) % r.order.length] : '');
+export const targetAt = (r, step = r.step, flare = r.flareAt === step) =>
+  Math.round(baseTarget(r, step) * (flare ? 1.2 : 1));
+export const bossAt = (r, step = r.step) =>
+  step % 3 === 2 ? r.order[Math.floor(step / 3) % r.order.length] : '';
 export function newRun(seed, changes, dev = false, style = 'classic', tier = 1) {
   const run = {
     seed,
@@ -82,6 +93,8 @@ export function newRun(seed, changes, dev = false, style = 'classic', tier = 1) 
     dev,
     step: 0,
     cleared: 0,
+    seals: 0,
+    duels: [],
     money: tier >= 3 ? 1 : 4,
     levels: style === 'pair' ? { PAIR: 3, TWO_PAIR: 3 } : {},
     picked: [],
@@ -111,7 +124,9 @@ export function deckOf(run) {
       .slice(0, 16)
       .forEach(
         (c, i) =>
-          (c.enhancement ??= /** @type {import('./cards.js').Enhancement[]} */ (Object.keys(ENHANCEMENTS))[i % 4]),
+          (c.enhancement ??= /** @type {import('./cards.js').Enhancement[]} */ (Object.keys(ENHANCEMENTS))[
+            i % 4
+          ]),
       );
   }
   return deck;
@@ -131,7 +146,7 @@ export function prepare(r, second = false) {
   round.koz = [...SUITS].sort((a, b) => value(b) - value(a))[0];
   const others = [1, 2, 3].map(() => round.drawPile.splice(0, 8));
   const side = round.drawPile.shift();
-  r.round = { ...round, others, side, table: [], taken: [0, 0, 0, 0], misses: 0, history: [] };
+  r.round = { ...round, stop: r.step, others, side, table: [], taken: [0, 0, 0, 0], misses: 0, history: [] };
   layCache(r.round, r.seed + ':' + r.step + (second ? ':again' : ''));
   r.round.rival = challenge(r.round);
   r.bid = 0;
@@ -147,6 +162,7 @@ export function upgrade(r) {
   r.tier ??= 1;
   if (r.order?.length === 3) r.order.push('sabir', 'yanci', 'final');
   if (r.format === 2) {
+    if (!r.classicTable && r.round) r.round.stop ??= r.step;
     // Preserve existing plays and the old bidder when upgrading a live table.
     if (r.phase === 'bid') {
       if (!r.round.cache) {
@@ -181,7 +197,9 @@ export const perkOptions = (r) => ['tray', 'tea', 'cut', Math.floor(r.step / 3) 
 export const perkLimit = (id) => (['cut', 'link', 'chase'].includes(id) ? 2 : Infinity);
 export function pickTrait(r, id) {
   check(
-    r.phase === 'trait' && perkOptions(r).includes(id) && r.traits.filter((t) => t === id).length < perkLimit(id),
+    r.phase === 'trait' &&
+      perkOptions(r).includes(id) &&
+      r.traits.filter((t) => t === id).length < perkLimit(id),
   );
   r.traits.push(id);
   r.phase = 'shop';
@@ -253,7 +271,8 @@ export function scoreTrick(r, table) {
       onHandScored: ({ handType }) => {
         if (r.style === 'pair' && handType === 'HIGH_CARD') return { xmult: 0.5 };
         if (r.style === 'comeback' && s.history.at(-1)?.winner === 0) return { xmult: 0.5 };
-        if (r.style === 'plain') return { xmult: suitOf(leader(table, s.koz).card, s.koz) === s.koz ? 0.75 : 2 };
+        if (r.style === 'plain')
+          return { xmult: suitOf(leader(table, s.koz).card, s.koz) === s.koz ? 0.75 : 2 };
         if (r.style === 'opening') return { xmult: table[0].seat === 0 ? 2 : 0.75 };
       },
     },
@@ -282,7 +301,16 @@ function throwToTable(s, seat, card) {
 }
 function respond(s, seat) {
   const cards = s.others[seat - 1];
-  const card = chooseBot(cards, s.table, s.koz, seat, s.contract, s.table.length === 3, s.trumpBroken === false);
+  const card = chooseBot(
+    cards,
+    s.table,
+    s.koz,
+    seat,
+    s.contract,
+    s.table.length === 3,
+    s.trumpBroken === false,
+    s.stop == null ? seat % 3 : tactic(s.stop, seat),
+  );
   throwToTable(s, seat, card);
   cards.splice(cards.indexOf(card), 1);
 }
@@ -339,7 +367,10 @@ export function play(r, ids, swap = false) {
   const index = s.hand.indexOf(card);
   if (swap) {
     check(!card.mirror, 'Play the Mirror Joker instead of trading it.');
-    check(s.discardsLeft > 0 && !s.table.length, 'You can only swap a card from your hand when you play first.');
+    check(
+      s.discardsLeft > 0 && !s.table.length,
+      'You can only swap a card from your hand when you play first.',
+    );
     exchange(s, card);
     return null;
   }
@@ -440,12 +471,19 @@ export function payout(r, hit = true) {
   const interest = Math.min(r.tier >= 5 ? 2 : 5, Math.max(0, Math.floor(r.money / 5)));
   const spare = !hit ? 0 : Math.floor((s.handsLeft + Number(!!r.press)) / 2);
   const stake = r.press?.won === false ? risk(r) : 0;
-  const total = 3 + (r.step % 3) + spare + interest + wager - stake;
-  return { wager, interest, spare, total, stake };
+  const gate = r.flareAt === r.step ? gatePay : 0;
+  const total = 3 + (r.step % 3) + spare + interest + wager - stake + gate;
+  return { wager, interest, spare, total, stake, gate };
 }
 function settle(r, hit) {
   r.reward = payout(r, hit);
   r.money += r.reward.total;
+  const rival = r.round.rival?.seat;
+  if (rival) {
+    const [you, them] = [r.round.taken[0], r.round.taken[rival]];
+    (r.duels ??= [])[r.step] = { rival, you, them };
+    if (you > them) r.seals = (r.seals ?? 0) + 1;
+  }
   r.cleared++;
   r.phase = r.cleared === 18 ? 'bank' : r.boss ? 'trait' : 'shop';
   r.refresh = 0;
@@ -464,9 +502,14 @@ export function afterHours(r) {
   r.phase = 'trait';
   dealShop(r);
 }
-export function nextRound(r) {
-  check(r.phase === 'shop');
+export function openPortal(r) {
+  check(r.phase === 'shop' && !r.classicTable && r.cleared === r.step + 1);
+  r.phase = 'portal';
+}
+export function nextRound(r, flare = false) {
+  check(r.phase === 'portal' || (!flare && r.phase === 'shop'));
   r.step++;
+  r.flareAt = flare ? r.step : null;
   prepare(r);
 }
 
@@ -477,7 +520,9 @@ function dealShop(r) {
   const kind = rng.pick(Object.keys(services));
   const hand = rng.pick([
     ...new Set(
-      r.round.history?.map((t) => t.result?.handType).filter(Boolean) ?? [r.lastHand?.handType || 'HIGH_CARD'],
+      r.round.history?.map((t) => t.result?.handType).filter(Boolean) ?? [
+        r.lastHand?.handType || 'HIGH_CARD',
+      ],
     ),
   ]);
   r.purchased = [];
@@ -493,8 +538,13 @@ function dealShop(r) {
   }
 }
 export function reroll(r) {
-  check(r.phase === 'shop' && r.money >= 5 + r.refresh);
-  r.money -= 5 + r.refresh++;
+  check(r.phase === 'shop');
+  if (r.seals >= 3) r.seals -= 3;
+  else {
+    check(r.money >= 5 + r.refresh);
+    r.money -= 5 + r.refresh;
+  }
+  r.refresh++;
   dealShop(r);
 }
 export function sell(r, id) {
@@ -534,7 +584,10 @@ export function buy(r, i, id = '', value = '') {
       if (card.enhancement) changes = apply(changes, { kind: 'boost', id: copy, value: card.enhancement });
     } else {
       if (o.kind === 'boost')
-        check(value !== card.enhancement && Object.hasOwn(ENHANCEMENTS, value), 'Choose a different enhancement.');
+        check(
+          value !== card.enhancement && Object.hasOwn(ENHANCEMENTS, value),
+          'Choose a different enhancement.',
+        );
       if (o.kind === 'suit')
         check(value !== card.suit && SUITS.some((s) => s === value), 'Choose a different suit.');
       changes = apply(changes, { kind: o.kind, id, value });
@@ -548,7 +601,8 @@ export function buy(r, i, id = '', value = '') {
   r.offers[i] = null;
 }
 
-export const picks = (r) => 1 + Math.min(3, Math.floor(r.cleared / 6)) + Number(r.cleared >= 18) - r.picked.length;
+export const picks = (r) =>
+  1 + Math.min(3, Math.floor(r.cleared / 6)) + Number(r.cleared >= 18) - r.picked.length;
 export function options(r) {
   const same = (a, b) => a.id === b.id && a.kind === b.kind;
   const out = r.changes.filter(
@@ -579,7 +633,9 @@ export function bank(r, profile, index) {
 // Store only the edits displaced by each pick. Undoing one pick must preserve
 // unrelated permanent edits and picks, including changes made after a reload.
 function affected(pick, change) {
-  return pick.id === change.id && (['drop', 'remove', 'copy'].includes(pick.kind) || pick.kind === change.kind);
+  return (
+    pick.id === change.id && (['drop', 'remove', 'copy'].includes(pick.kind) || pick.kind === change.kind)
+  );
 }
 
 export function unbank(run, profile, index) {
