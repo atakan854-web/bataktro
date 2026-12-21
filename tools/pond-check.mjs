@@ -7,7 +7,7 @@ const browser = await chromium.launch({
 });
 try {
   for (const [width, height] of [
-    [390, 844],
+    [844, 390],
     [1366, 768],
   ]) {
     const page = await browser.newPage({

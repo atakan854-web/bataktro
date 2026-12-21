@@ -67,6 +67,9 @@ button:disabled {
 @media (hover: hover) {
   button:enabled:hover {
     filter: brightness(1.14);
+  }
+  /* A dialog can open under the pointer. Keep the hit area in place. */
+  button:enabled:hover:not(dialog button) {
     transform: translateY(-2px);
   }
 }

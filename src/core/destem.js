@@ -105,6 +105,16 @@ export function validate(p) {
       typeof p.openingCard === 'string' &&
         /^[SHDC](?:[2-9]|1[0-4])(?:#[1-9][0-9]{0,3})?$/.test(p.openingCard),
     );
+  if (p.letter != null)
+    check(
+      Number.isInteger(p.letter.place) &&
+        p.letter.place >= 0 &&
+        p.letter.place < 18 &&
+        Number.isInteger(p.letter.seat) &&
+        p.letter.seat > 0 &&
+        p.letter.seat < 4 &&
+        ['minnow', 'rook', 'moth', 'twin', 'fox', 'thief', 'smith', 'star'].includes(p.letter.deck),
+    );
   if (p.echo != null) check(typeof p.echo === 'string' && Object.hasOwn(HANDS, p.echo));
   p.album ??= [];
   p.stamps ??= {};

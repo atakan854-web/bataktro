@@ -1,6 +1,6 @@
 {
   "name": "bataktro",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "Bataktro. Offline solo trick-taking roguelike and deck-based PvP.",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p jsconfig.json",
-    "check:browser": "node tools/batak-check.mjs && node tools/check.mjs && node tools/solo-check.mjs && node tools/portal-check.mjs && node tools/rivalry-check.mjs && node tools/escape-check.mjs && node tools/touch-check.mjs",
+    "check:browser": "node tools/batak-check.mjs && node tools/check.mjs && node tools/solo-check.mjs && node tools/portal-check.mjs && node tools/rivalry-check.mjs && node tools/escape-check.mjs && node tools/dawn-check.mjs && node tools/touch-check.mjs && node tools/felt-check.mjs",
     "simulate": "node tools/simulate.js"
   },
   "dependencies": {

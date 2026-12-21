@@ -1,0 +1,96 @@
+.marsh svg.wings {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+body:has(#app.playing, .expedition, .dawn-map, .shop, .mastery, .vault) .marsh .land {
+  opacity: 1;
+}
+body:has(#app.playing, .expedition, .dawn-map, .shop, .mastery, .vault) .marsh svg.wings {
+  display: block;
+  opacity: 1;
+}
+body:has(.platform) .marsh:has(.land):after {
+  background:
+    linear-gradient(#09142c66, transparent 17%, transparent 60%, #09112338),
+    radial-gradient(ellipse 46% 54% at 50% 84%, #080819d9 7%, #0a1122bc 54%, transparent);
+}
+body:has(.platform) .marsh:has(.land) i {
+  display: none;
+}
+body:has(.platform) .marsh .land svg:first-child {
+  visibility: hidden;
+}
+@media (max-height: 500px) {
+  body:has(.platform) .marsh:has(.land):after {
+    background: linear-gradient(90deg, transparent 38%, #0c102dc9 68%, #090e1ecc);
+  }
+}
+@keyframes glittering {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0.92;
+  }
+}
+@keyframes flurry {
+  0% {
+    translate: 24px -50px;
+  }
+  100% {
+    translate: -24px 106px;
+  }
+}
+@keyframes lift {
+  0% {
+    translate: 0 40px;
+  }
+  100% {
+    translate: -22px -120px;
+  }
+}
+@keyframes shoal {
+  0% {
+    translate: -12px 4px;
+  }
+  100% {
+    translate: 31px -12px;
+  }
+}
+@keyframes curtain {
+  from {
+    opacity: 0.5;
+    translate: 0 -20px;
+  }
+  to {
+    opacity: 0.95;
+    translate: 0 25px;
+  }
+}
+.wings .gleams {
+  opacity: 0.5;
+}
+.wings .cinders,
+.wings .flurry {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wings .gleams {
+    animation: glittering 2.8s ease-in-out infinite alternate;
+  }
+  .wings .skywash {
+    animation: curtain 7s ease-in-out infinite alternate;
+  }
+  .wings .flurry {
+    animation: flurry 5.9s linear infinite;
+    mask-image: linear-gradient(transparent, #000 35%, #000 78%, transparent);
+  }
+  .wings .cinders {
+    animation: lift 4s linear infinite;
+    mask-image: linear-gradient(transparent, #000 50%, transparent);
+  }
+  .wings .shoal {
+    animation: shoal 6s ease-in-out infinite alternate;
+  }
+}

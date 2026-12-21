@@ -1,4 +1,5 @@
 // @ts-check
+import { wardenArt } from './wardens.js';
 import { face } from './players.js';
 const ink = '#11221f',
   milk = '#fff2c7';
@@ -66,6 +67,7 @@ function portrait(index, seat) {
 const portraits = new Map();
 export function keeper(step, seat) {
   const index = step % 18;
+  if (seat === 1 && wardenArt[index]) return wardenArt[index];
   if (!index || !seat) return face(seat);
   const key = index * 4 + seat;
   if (!portraits.has(key)) portraits.set(key, portrait(index, seat));

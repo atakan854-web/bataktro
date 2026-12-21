@@ -10,18 +10,18 @@ const base = process.env.BAT_URL || 'http://localhost:4173/';
 try {
   for (const [width, height] of [
     [1366, 768],
-    [390, 844],
-    [320, 568],
+    [844, 390],
+    [568, 320],
     [667, 375],
-    [820, 1180],
+    [1180, 820],
     [1024, 768],
-    [360, 640],
+    [640, 360],
     [1440, 900],
   ]) {
     const page = await browser.newPage({
       viewport: { width, height },
-      isMobile: width <= 667,
-      hasTouch: width <= 667,
+      isMobile: height <= 490,
+      hasTouch: height <= 490,
       reducedMotion: 'no-preference',
     });
     const errors = [];
@@ -59,7 +59,7 @@ try {
     await go('bury');
     await page.waitForTimeout(750);
     await capture('ready');
-    if (width === 1366 || width === 390) {
+    if (width === 1366 || width === 844) {
       await page.keyboard.press('2');
       if (!(await page.locator('#keys .chosen').count())) await page.keyboard.press('3');
       if (!(await page.locator('#keys .chosen').count())) {

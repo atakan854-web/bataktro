@@ -14,8 +14,8 @@ const browser = await chromium.launch({
 try {
   for (const [width, height] of [
     [1366, 800],
-    [390, 844],
-    [375, 720],
+    [844, 390],
+    [720, 375],
   ]) {
     const page = await browser.newPage({ viewport: { width, height } });
     const errors = [];
@@ -37,6 +37,7 @@ try {
     };
     await page.goto(process.env.BAT_URL || 'http://localhost:4173/');
     await click('solo');
+    await click('voyage');
     await click('start');
     await click('atlas');
     await click('close');
@@ -59,7 +60,7 @@ try {
       await page.reload();
       await click('solo');
     };
-    if (width === 390) {
+    if (width === 844) {
       // The main KOZ2 path no longer triples Gravity after its trump penalty.
       const triple = newRun('KOZ129', []);
       triple.step = 2;
@@ -91,6 +92,8 @@ try {
       assert.equal(after.refresh, 1);
       assert.equal(await roll.count(), 0);
       await click('order');
+      assert.match(await page.locator('[data-go="orderAsk:son"]').innerText(), /last scheduled trick/);
+      await shot('joker-order');
       await click('orderAsk:son');
       await click('reroll:son');
       assert.equal((await read()).run.offers[0].id, 'son');
@@ -144,7 +147,7 @@ try {
     await click('quit');
     await click('close');
     assert.equal((await read()).run.phase, 'portal');
-    if (width === 390) {
+    if (width === 844) {
       const hunt = newRun('H12', []);
       Object.assign(hunt, { phase: 'portal', step: 3, money: 25, cleared: 4, lastCup: 1, trophies: 1 });
       await page.evaluate((data) => localStorage.setItem('bataktro.v1', JSON.stringify(data)), {
@@ -173,7 +176,7 @@ try {
     await page.waitForSelector('[data-ready]');
     await shot('marked');
     assert.ok((await read()).run.round.mark);
-    if (width === 390) {
+    if (width === 844) {
       const following = newRun('KOZ129', []);
       bid(following, 4);
       bury(
@@ -235,13 +238,13 @@ try {
       await page.waitForSelector('[data-ready]');
       assert.equal((await read()).run.round.handsPlayed, stuck.handsPlayed + 1);
     }
-    if (width === 375) run.changes.push({ kind: 'copy', id: 'S14#1' });
+    if (width === 720) run.changes.push({ kind: 'copy', id: 'S14#1' });
     run.phase = 'bank';
     run.round.status = 'lost';
     run.retry = 0;
     await resume();
     await shot('echo');
-    await click(width === 375 ? 'bank:1' : 'bank:0');
+    await click(width === 720 ? 'bank:1' : 'bank:0');
     await click('pins');
     await page.locator('dialog [data-go^="wear:"]').first().click();
     await click('again:pair');
@@ -253,11 +256,11 @@ try {
     assert.ok(next.profile.pins.length);
     assert.equal(next.run.echo, run.highlight.handType);
     assert.notEqual(next.run.seed, run.seed);
-    if (width === 375) {
+    if (width === 720) {
       assert.ok(next.run.round.hand.some((c) => c.id === 'S14#1'));
       assert.match(await page.locator('.hand-label').innerText(), /Vault/);
     }
-    if (width === 390) {
+    if (width === 844) {
       await click('help');
       await shot('solo-help');
       await click('close');

@@ -1,0 +1,18 @@
+{
+  "name": "Bataktro · The Stolen Sunrise",
+  "short_name": "Bataktro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#091f1b",
+  "theme_color": "#0a201e",
+  "icons": [
+    {
+      "src": "./koz.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

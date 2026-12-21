@@ -5,10 +5,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#0a201e">
     <title>Bataktro · The Stolen Sunrise</title>
+    <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./koz.svg">
     <link rel="preload" href="./reed.svg" as="image">
   </head>
   <body>
+    <aside id="turn-device" role="status">
+      <svg viewBox="0 0 110 90" width="120" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true">
+        <g><rect x="34" y="10" width="42" height="70" rx="8"/><path d="M51 70h8"/></g>
+        <path d="M8 39Q10 21 23 15L11 13M23 15L20 27M102 51Q100 69 87 75L99 77M87 75L90 63"/>
+      </svg>
+      <strong>Turn your phone sideways</strong>
+      <span>Bataktro plays in landscape.</span>
+    </aside>
     <canvas id="scene" hidden></canvas>
     <main id="app"></main>
     <div id="floaters"></div>

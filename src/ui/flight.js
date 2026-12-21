@@ -1,4 +1,5 @@
 // @ts-check
+import { impact } from './impact.js';
 // All transient artwork is anchored to the live seat. No game state on timers.
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const curve = 'cubic-bezier(.18,.76,.27,1)';
@@ -54,13 +55,12 @@ export function flash(el, kind, fast = false, delay = 0, bounds = null) {
   }
   document.getElementById('floaters').append(fragment);
 }
-export function cardFlight(slot, source, seat, kind, fast) {
+export function cardFlight(slot, source, seat, kind, fast, theme) {
   if (quiet.matches) return;
   const box = slot.getBoundingClientRect();
-  const x = source
-    ? source.x - box.x - box.width / 2
-    : Math.max(3 - box.left, Math.min(innerWidth - box.right - 3, [-0.3, -0.9, 0.25, 0.9][seat] * box.width));
-  const y = source ? source.y - box.y - box.height / 2 : box.height * (seat ? -0.77 : 1.2);
+  const origin = slot.parentElement.querySelector('.occupant svg').getBoundingClientRect();
+  const x = (source?.x ?? origin.left + origin.width / 2) - box.x - box.width / 2;
+  const y = (source?.y ?? origin.top + origin.height / 2) - box.y - box.height / 2;
   const tilt = x > 0 ? 13 : -13;
   const t = fast ? 0.5 : 1;
   slot.animate(
@@ -75,6 +75,7 @@ export function cardFlight(slot, source, seat, kind, fast) {
   );
   const role = slot.parentElement.querySelector('.role');
   role?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 85 * t, delay: 125 * t, fill: 'backwards' });
+  if (theme) impact(theme, box, seat, t, source ? 167 : 136);
   if (!kind) return;
   flash(slot, kind, fast, 165, box);
   const span = slot.querySelector('.paper');
@@ -140,25 +141,6 @@ export function gather(row, winner, fast) {
     );
   });
 }
-export function settleSeats(row, previous, fast) {
-  if (quiet.matches) return;
-  for (const [id, old] of previous) {
-    const seat = row.querySelector('#' + id)?.parentElement;
-    if (!seat) continue;
-    const dx = old - seat.getBoundingClientRect().left;
-    if (Math.abs(dx) < 2) continue;
-    seat.animate(
-      [
-        { transform: at(dx, 0) },
-        { transform: at(dx * 0.55, dx > 0 ? -13 : 13, 0, 0.86), opacity: 0.56, offset: 0.42 },
-        { transform: at(dx * 0.23, dx > 0 ? -7 : 7, 0, 0.93), offset: 0.66 },
-        { transform: at(0, 0), opacity: 1 },
-      ],
-      { duration: 310 * (fast ? 0.5 : 1), easing: curve },
-    );
-  }
-}
-
 export function dealIn(root, fast = false) {
   if (quiet.matches) return;
   const papers = root.querySelectorAll('.table-fan .paper, .deal-eight .paper, #keys:not(.assist) .paper');

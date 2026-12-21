@@ -341,18 +341,18 @@ it('orders a specific Joker with seals without granting it for free', () => {
   expect(shopPrice({ ...r, endless: true, step: 21 }, 'son')).toBe(14);
 });
 it('can trade an earned seal only for the second Shadow on a forced final loss', () => {
-  const r = portal('LAST6', 2);
+  const r = portal('LAST12', 2);
   r.seals = 1;
   enterGate(r, 'next');
   bid(r, 0);
   const s = r.round;
   s.discardsLeft = 0;
-  for (const id of ['C14', 'D3', 'S9', 'S3', 'C4', 'H9', 'S6']) play(r, [id], false, id === 'C14');
+  for (const id of ['S6', 'S12', 'C13', 'C12', 'S14', 'C4', 'C5']) play(r, [id], false, id === 'C12');
   expect(shadowCost(r)).toBe('grit');
   const grit = structuredClone(r);
   grit.seals = 0;
   const old = grit.round.misses;
-  const turn = play(grit, ['H5'], false, true);
+  const turn = play(grit, ['S11'], false, true);
   expect(turn).toMatchObject({ winner: 0, hirs: old - 3, gritSpent: true });
   expect(grit.seals).toBe(0);
   s.misses = 2;
@@ -370,14 +370,14 @@ it('can trade an earned seal only for the second Shadow on a forced final loss',
     expect(shadow({ ...r, round: { ...s, ...diff } })).toBeUndefined();
   expect(shadowCost({ ...r, round: { ...s, score: s.target * 2 } })).toBe(s.target);
   const decline = structuredClone(r);
-  play(decline, ['H5']);
+  play(decline, ['S11']);
   expect(decline).toMatchObject({ seals: 1, phase: 'bank' });
   expect(() => play(r, ['S3'], false, true)).toThrow();
   expect(r.seals).toBe(1);
-  const d = play(r, ['H5'], false, true);
+  const d = play(r, ['S11'], false, true);
   expect(d).toMatchObject({ winner: 0, sealSpent: true });
   expect(r.seals).toBe(0);
-  expect(s.score).toBe(249 + d.score);
+  expect(s.score).toBe(300 + d.score);
 });
 it('accepts either losing reply for an unused Shadow when a trail needs its last win', () => {
   const r = escape('TRAIL1'),
@@ -408,7 +408,7 @@ it('changes Foxglove after Glass and lets a single win at different positions op
   enterGate(r, 'escape');
   for (const ids of [
     ['D2', 'H4', 'C6'],
-    ['C6', 'D11', 'D2'],
+    ['S14', 'C6', 'D2'],
     ['H4', 'C6', 'D2'],
   ]) {
     const test = structuredClone(r);
@@ -416,6 +416,12 @@ it('changes Foxglove after Glass and lets a single win at different positions op
     expect(test.round.history.at(-1).winner).not.toBe(0);
     expect(test.phase).toBe(ids[0] === 'H4' ? 'bank' : 'portal');
   }
+  const middle = portal('FOX1');
+  middle.round.escape = { glass: true };
+  enterGate(middle, 'escape');
+  for (const id of ['D6', 'D14', 'S5']) play(middle, [id]);
+  expect(middle.round.history[1].winner).toBe(0);
+  expect(middle.phase).toBe('portal');
 });
 it('a second win wakes Pip immediately and retry retains the exact target', () => {
   const r = portal('FOX1');

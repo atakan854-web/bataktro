@@ -1,4 +1,5 @@
 // @ts-check
+import { crews, roads } from '../core/flight.js';
 import { token } from './tokens.js';
 import { faceArt } from '../render/print.js';
 import { icon, pip } from './pixels.js';
@@ -50,9 +51,13 @@ export const enh = {
 export const card = (c) =>
   c.mirror
     ? `<span class="paper mirror" aria-label="Mirror Joker">${faceArt(c)}</span>`
-    : `<span class="paper ${c.copied ? 'echoed' : ''} ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
+    : `<span class="paper ${c.copied ? 'echoed' : c.frozen ? 'frozen' : ''} ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
 export const jokerList = (ids) =>
-  ids.map((id) => btn('joker:' + id, token(id) + jokers[id][0], 'tag')).join('');
+  ids
+    .map((id) =>
+      btn('joker:' + id, token(id) + jokers[id][0], 'tag', false, jokers[id][0] + ' · ' + jokers[id][2]),
+    )
+    .join('');
 export const avatar = (p) =>
   `<span class="avatar" style="background:${p.color}">${esc([...p.name][0].toLocaleUpperCase('en'))}</span>`;
 export function dialog(title, body) {
@@ -105,7 +110,10 @@ export function multiplierLine(label, value) {
 function recipe(best) {
   if (!best?.chips) return '';
   const names = Array.from(new Set(best.effects), (id) => {
-    const name = (jokers[id] || traits[id] || bosses[id] || styles[id])?.[0];
+    const name =
+      (jokers[id] || traits[id] || bosses[id] || styles[id] || crews[id])?.[0] ??
+      roads[id]?.gift ??
+      { bond: 'Link', favor: 'Favor' }[id];
     const n = best.effects.filter((x) => x === id).length;
     return name ? esc(name) + (n > 1 ? ' ×' + n : '') : '';
   }).filter(Boolean);
@@ -131,29 +139,29 @@ export function help(levels = {}, section = 'solo', records = {}) {
     })
     .join('');
   const trickRules = `<p>With 5♥ leading, play any 5 to steal the lead or a higher Heart to raise. The last matching rank wins a tie. After 5♣ steals it, 6♥ still beats it. Match the current leader, not a lower card.</p>
-  <p>Trump beats every other suit. Only another trump can beat it or tie it. If you can’t match or raise, follow the first suit. Out of that suit? Play trump and beat any trump you can. Out of both? Play anything. The winner starts the next trick. Wild cards play as trump.</p><p>One playable Mirror Joker replaces a random card in a hand or the hidden four. It copies the current winner, including trump. Lead it as the trump Ace. This is separate from your permanent Jokers.</p>`;
+  <p>Follow the opening suit before cutting with trump, even with a matching rank. Trump beats every other suit. Only another trump can beat it or tie it. If you can’t match or raise, follow the first suit. Out of that suit? Play trump and beat any trump you can. Out of both? Play anything. The winner starts the next trick. Wild cards play as trump.</p><p>One playable Mirror Joker replaces a random card in a hand or the hidden four. It copies the current winner, including trump. Lead it as the trump Ace. This is separate from your permanent Jokers.</p>`;
   const guide = {
     solo: `${btn('lesson:0', 'Learn in 3 moves', 'goldbtn wide')}
     <div class="solo-help">
     <h3>First deal</h3>
-    <p>Score 160 in eight tricks on Tier 1. Win a trick to score the four cards on the table plus your Sidecard. The game finds the best combo for you.</p>
+    <p>In Dawn Run, win at least two tricks and score 300 points in eight tricks on Tier 1. The first Long voyage goal is 160. Win a trick to score the four cards on the table plus your Sidecard. The game finds the best combo for you.</p>
     <p><b>Raise</b> to choose trump, swap up to four hidden cards and lead. Promise only as many tricks as you think you can win.</p>
     <p><b>Pass</b> to let the rival choose trump. You earn 1 ¤ per win and 3 ¤ more if they miss.</p>
     <p>Tap a bright card twice to play it. The winner leads next.</p>
     <details><summary>Which card wins?</summary>${trickRules}</details>
     <details><summary>Shadow and escapes</summary>
-    <p>Only one legal card? Tap Shadow or press F once per deal to spend it as a Mirror. Copy the current leader or open as a trump Ace. If a trail needs one last win and every legal reply loses, you can use your unused Shadow on any of them. A later match can still beat you. On a Lose step, if you play last and every reply wins, Shadow can copy a losing card on the table instead. From gate 2, double the score target to unlock one more Shadow. Burn spends points equal to the target and can cost you a boss reroll. At scored gates 2–17, if you play last and your final card loses with no swaps or Burn left, you may pay 3 Grit for a second Shadow. If you have less Grit, it costs one seal instead.</p>
-    <p>Steal the key after the first shop. More escapes open after bosses. You lead with your strongest suit as trump. Win a gold Win step or let any rival take a Lose step. Switch trades the two numbered goals once. Undo until you play. Two mistakes end the escape. A perfect escape pays 5 extra coins and levels up your best combo. A missed bid still affects your next raise.</p>
-    <p>A Glass opening leads to One quiet theft. Take exactly one of three tricks there. The Glass table shows all three rival hands. Set trump before leading. A gold rank is trump and ✦ is a Mirror. You have two spare cards. Win the last trick to escape. Reach the bonus score too for 5 more coins and a level for your best combo.</p>
+    <p>Only one legal card? Tap Shadow or press F once per deal to spend it as a Mirror. Copy the current leader or open as a trump Ace. If a trail needs one last win and every legal reply loses, you can use your unused Shadow on any of them. A later match can still beat you. On a Lose step, if you play last and every reply wins, Shadow can copy a losing card on the table instead. On later score gates, reach 130% of the target to buy a second Shadow for 30% of that target. Long voyage requires double and charges one full target. Before the final gate, if you play last and your final card loses with no swaps or Burn left, you may pay 3 Grit for a second Shadow. If you have less Grit, it costs one seal instead.</p>
+    <p>In chapter two, the forge and kite paths test your timing. You lead with your strongest suit as trump. Win a gold Win step or let any rival take a Lose step. Switch trades the two numbered goals once. Undo until you play. Two mistakes end the escape. A perfect escape pays 5 extra coins and levels up your best combo. A missed bid still affects your next raise.</p>
+    <p>The moon path opens a Glass table. Take exactly one of three tricks there. The Glass table shows all three rival hands. Set trump before leading. A gold rank is trump and ✦ is a Mirror. You have two spare cards. Win the last trick to escape. Reach the bonus score too for 5 more coins and a level for your best combo.</p>
     <p>On defense, tap Gate safe to leave once you can clear. The bidder takes all remaining tricks. Check the seal and coins before accepting.</p></details>
     <details><summary>Sidecard, Grit and Rescue</summary>
-    <p>Each win adds 20 chips. Each loss gives 1 Grit. Add your Grit to your next winning multiplier, then reset it.</p>
-    <p>When leading, trade a hand card with the Sidecard. When following, redraw the Sidecard from the reserve. Each costs one swap.</p>
+    <p>Each win adds 20 chips. Each loss gives 1 Grit, or 2 with Moth. Add your Grit to your next winning multiplier, then reset it.</p>
+    <p>When leading, trade a hand card with the Sidecard. When following, redraw the Sidecard from the reserve. Each costs one swap. In Dawn Run, swap back before leading to undo the exchange and reverse any bonuses.</p>
     <p>On defense, select a legal card and tap <b>Swap in</b> to take the lead with the Sidecard. Undo refunds that swap until you play or redraw.</p>
     <p>Keyboard · D trades a card or undoes a defensive trade. R uses Redraw or Rescue.</p>
     <p>If you cannot afford a Card Lab edit, one seal covers it once per shop. Your debt stays. After two consecutive losses, Rescue can draw a legal winning reply to the side for free once per deal. Swapping it into your hand costs one swap.</p></details>
     <details><summary>Score, bids and penalties</summary>
-    <p>Reach the target to open a gate. Take at least two tricks on the fire path and from gate 3 onward. Meet your bid too and you can finish early. Defense normally lasts eight tricks.</p>
+    <p>Reach the score target and take at least two tricks on a Dawn Run opening or Small Blind. Big and Boss Blinds require at least three. In Long voyage, this applies on the fire path and from gate 3 onward. Meet your bid too and you can finish early. Defense normally lasts eight tricks.</p>
     <p>A missed bid costs the amount in red plus all gate pay, bonus coins and interest. Bid and defense payments carry into a retry, even below zero.</p>
     <p>After a miss, your next raise needs one more trick to clear. After two misses, meet your next bid or lose the gate. Defend and clear to reset, or spend three seals before raising.</p>
     <p>The Pact requires you to meet your bid or stop the bidder. It ends when you can no longer win.</p></details>
@@ -164,7 +172,8 @@ export function help(levels = {}, section = 'solo', records = {}) {
     <p>Outscore the opening bidder in tricks and clear the gate to earn a seal and their pin. Wear one pin on your next Solo run. Change pins in My deck or the Vault.</p>
     <p>From gate two, win the marked trick to gain a swap. In Blackout you start with one swap. Only a scoring Sidecard refills it. Get 3 ¤ on clear if you defended or met your bid.</p></details>
     <details><summary>Portals and Showdown</summary>
-    <p>Recover six rays across 18 gates. Each boss frees one ray. Carry a keepsake to level a qualifying combo, or Brave the fire for a 20% higher target and 4–14 extra coins. Clear on defense or meet your bid to earn either reward.</p>
+    <h3>Dawn Run</h3><p>Choose one of eight decks. Each chapter starts with an opening, followed by a Small Blind from the left, a Big Blind from the right and a Boss Blind opposite you. Win three or more tricks on Big and Boss Blinds. Meet a boss bid you raise, or pass and take more tricks than the boss. Against Vesper, compare suns instead. Each trick earns one sun and the last earns three. Ties lose. Two chapters win the run. Your route grants lasting powers for this run. Look for a matching Joker in the first shop to unlock a second deck skill.</p><p>After the first boss you can stake 18 ¤ on your final. Choose two wins with trump or two without. Clear the final with those wins to earn another Vault pick. Cancel for a full refund before leaving the shop.</p><p>Spend one Focus per deal to bait a rival into playing high, or bluff when you lead. Save your strongest cards for a gate’s special rule. On open tables, Predict replaces Bluff. Name a rival who will take the trick for +5 ¤. A wrong call costs 3 ¤. After a loss or a clear, open a rival’s invitation in the Vault to start a new three-gate rematch. Open your deck name to read the rules and scout your rivals.</p>
+<h3>Long voyage</h3><p>Recover six rays across 18 gates. Each boss frees one ray. Carry a keepsake to level a qualifying combo, or Brave the fire for a 20% higher target and 4–14 extra coins. Clear on defense or meet your bid to earn either reward.</p>
     <p>In Showdown, hit the score target and take more tricks than the opener. If you bid, you must make it. Win an extra Vault pick once per night, twice per run.</p>
     <p>After a Showdown win, Hunt all three can appear at a Big Blind. Pay 12 ¤ once to reveal a marked card from each rival after the swap. Clear on defense or meet your bid. Each capture raises the winning combo one level and collects that rival’s pin in regular Solo.</p>
     <p>At Dawn Gate beat the opener in suns. Each trick earns one sun, the last earns three. Ties lose. Fire adds a Vault pick if you defend or meet your bid.</p></details>

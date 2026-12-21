@@ -1,8 +1,24 @@
+import { prepare, mustBid, refundSwaps } from './core/run.js';
+import {
+  acceptLetter,
+  summon,
+  undoFavor,
+  crews,
+  limit,
+  place,
+  restoreFocus,
+  callFinal,
+  setPloy,
+  choices as flightPaths,
+} from './core/flight.js';
+import { allyDialog, outfitter, flightPortal, flightLog, ploys } from './ui/expedition.js';
 // @ts-check
 import '@fontsource/caprasimo/latin-400.css';
 import '@fontsource/bree-serif/latin-400.css';
-import '@fontsource/rubik/400.css';
-import '@fontsource/rubik/600.css';
+import '@fontsource/rubik/latin-400.css';
+import '@fontsource/rubik/latin-ext-400.css';
+import '@fontsource/rubik/latin-600.css';
+import '@fontsource/rubik/latin-ext-600.css';
 import './style.css';
 import { crew } from './core/voyage.js';
 import { shift, undoShift, glassTrump, glassOpening } from './core/escape.js';
@@ -37,9 +53,11 @@ import {
 
 import { pvpText } from './core/pvp.js';
 import { equip, fresh, validate, colors, undo, build, backup, restore } from './core/destem.js';
+import { token } from './ui/tokens.js';
 import { jokers, price } from './core/jokers.js';
 import {
   newRun,
+  dawnRun,
   takeDelivery,
   afterHours,
   turnSide,
@@ -115,6 +133,9 @@ import { dealIn, touchCard, flash } from './ui/flight.js';
 import './ui/orbit.css';
 import './ui/pond.css';
 import './ui/journey.css';
+import './ui/expedition.css';
+import './ui/felt.css';
+import { upright } from './ui/orientation.js';
 import { setWorld } from './ui/world.js';
 import { portal, road, journal, passThrough, meet } from './ui/journey.js';
 import { marsh } from './ui/horizon.js';
@@ -129,6 +150,9 @@ try {
   toast('Unable to load Batak table.');
 }
 const params = new URLSearchParams(location.search);
+let longMode = false,
+  activeCrew = 'minnow',
+  crewTier = 1;
 let style = 'classic',
   tier = 1;
 let p = fresh(),
@@ -195,13 +219,15 @@ function show(next = page) {
   if (lastScreen !== screen || page !== next) window.scrollTo(0, 0);
   lastScreen = screen;
   page = next;
-  setWorld(page === 'solo' && !r.classicTable ? r.step + Number(r.phase === 'portal') : null);
+  setWorld(
+    page === 'solo' && !r.classicTable ? (r.flight ? place(r) : r.step + Number(r.phase === 'portal')) : null,
+  );
   if (page === 'home') return home();
   if (page === 'solo' && r.phase === 'play') return board(r);
   clearBoard();
   app.className = '';
   if (page === 'masa') return lobby(p);
-  if (page === 'setup') app.innerHTML = setup(p, style, tier);
+  if (page === 'setup') app.innerHTML = longMode ? setup(p, style, tier) : outfitter(p, activeCrew, crewTier);
   if (page === 'deck') app.innerHTML = inventory(p, r);
   if (page === 'profile') {
     app.innerHTML = profilePage(p, r);
@@ -216,11 +242,31 @@ function show(next = page) {
       trait: rewards,
       bid: r.classicTable ? classicBid : bidding,
       shop,
-      portal,
+      portal: r.flight ? flightPortal : portal,
       bank: banking,
     }[r.phase](r, p);
   if (screen === 'bid') {
     dealIn(app);
+    const risk = $('bid-risk');
+    if (risk && mustBid(r)) {
+      const row = app.querySelector('.offer-row');
+      const bids = Array.from(row.querySelectorAll('button'));
+      const quote = (button) => {
+        const [gain, cost] = Array.from(button.querySelectorAll('small')).map((el) => el.textContent);
+        const bid = button.querySelector('strong').textContent;
+        risk.textContent = 'Win ' + bid + '+ for ' + gain + ' ¤ · Miss ' + cost + ' ¤ and lose the gate';
+        bids.forEach((el) => el.classList.toggle('goldbtn', el === button));
+      };
+      for (const b of bids) {
+        b.onpointerenter = () => quote(b);
+        b.onfocus = () => quote(b);
+      }
+      const reset = () => quote(bids.find((b) => b === document.activeElement) ?? bids[0]);
+      if (bids.length) {
+        reset();
+        row.addEventListener('pointerleave', reset);
+      }
+    }
     const choices = app.querySelector('.batak-deal .choices');
     if (choices) {
       const bids = Array.from(choices.querySelectorAll('button'));
@@ -266,7 +312,7 @@ function finish(again = '', glass = false) {
   record(p, r);
   p.stats.runs++;
   p.stats.best = Math.max(p.stats.best, Math.min(6, 1 + Math.floor(r.step / 3)));
-  if (r.cleared >= 18) p.stats.wins++;
+  if (r.cleared >= limit(r)) p.stats.wins++;
   const unlocks = Object.keys(styles)
     .filter((id) => !wasOpen.includes(id) && locks[id][1](p))
     .map((id) => styles[id][0]);
@@ -281,6 +327,7 @@ function finish(again = '', glass = false) {
     if (!locks[style]?.[1](p)) style = 'classic';
     tier = 1;
     r = newRun(randomSeed(), p.changes, false, style, tier);
+    r.seated = true;
     r.owned = [...p.album];
     takeDelivery(p, r);
     applyEcho(p, r);
@@ -446,9 +493,40 @@ async function route(cmd) {
     return show('solo');
   }
   if (a === 'solo' && !params.has('seed')) {
+    longMode = false;
+    crewTier = 1;
     style = 'classic';
     tier = tierLimit(p, style);
     return show('setup');
+  }
+  if (page === 'setup' && !r) {
+    if (a === 'crew' && Object.hasOwn(crews, n)) {
+      activeCrew = n;
+      crewTier = 1;
+      return show();
+    }
+    if (a === 'difficulty' && i >= 1 && i <= Math.min(8, (p.stamps['flight' + activeCrew] || 0) + 1)) {
+      crewTier = i;
+      return show();
+    }
+    if (a === 'voyage') {
+      longMode = true;
+      return show();
+    }
+    if (a === 'launch') {
+      r = dawnRun(randomSeed(), p.changes, crewTier, activeCrew);
+      takeDelivery(p, r);
+      applyEcho(p, r);
+      wearPin(p, r);
+      r.owned = [...p.album];
+      if (n === 'glass') glassOpening(r, p);
+      if (n === 'letter') {
+        acceptLetter(r, p.letter);
+        prepare(r);
+      }
+      save();
+      return show('solo');
+    }
   }
   if (page === 'setup' && a === 'style' && Object.hasOwn(styles, n)) {
     style = n;
@@ -466,6 +544,8 @@ async function route(cmd) {
 
     r = newRun(seed, p.changes, params.has('dev'), day ? dailyStyle(day) : style, day ? 1 : tier);
     r.daily = day;
+    // Replays and daily deals retain the original order of play.
+    r.seated = !day && !params.has('seed');
     if (!params.has('seed')) {
       takeDelivery(p, r);
       applyEcho(p, r);
@@ -477,6 +557,67 @@ async function route(cmd) {
     return show('solo');
   }
   if (!r || page !== 'solo') return;
+  if (r.flight) {
+    if (a === 'ally') return allyDialog(r);
+    if (a === 'favor' || a === 'unfavor') {
+      if (a === 'favor') summon(r, i);
+      else undoFavor(r);
+      const [pick] = ordered();
+      modal.close();
+      save();
+      return board(r, false, pick);
+    }
+    if (a === 'focus') restoreFocus(r);
+    if (a === 'finalCall') callFinal(r, n);
+    if (a === 'journal' || a === 'atlas') return flightLog(r);
+    if (a === 'ploy') return ploys(r);
+    if ((a === 'aim' || a === 'cancelAim') && r.phase === 'play') {
+      if (a === 'aim') setPloy(r, n, Number(k));
+      else delete r.round.ploy;
+      const [pick] = ordered();
+      modal.close();
+      save();
+      return board(r, false, pick);
+    }
+    if (a === 'path' && flightPaths(r).includes(n)) {
+      crossing = true;
+      try {
+        await passThrough(n === 'fire', '.path.' + n + ' .threshold');
+        enterGate(r, n);
+      } finally {
+        crossing = false;
+      }
+      return commit();
+    }
+    if (a === 'chase' && r.phase === 'bank' && Object.hasOwn(crews, n)) {
+      if (k !== 'yes' && picks(r) && options(r).length)
+        return dialog(
+          'Leave unused picks behind?',
+          btn('chase:' + n + ':yes', 'Start rematch anyway', 'wide vermilion') +
+            btn('close', 'Back to Vault', 'wide'),
+        );
+      modal.close();
+      finish();
+      activeCrew = n;
+      longMode = false;
+      crewTier = 1;
+      show('setup');
+      return route('launch:letter');
+    }
+    if (a === 'nextCrew' && r.phase === 'bank') {
+      if (n !== 'yes' && picks(r) && options(r).length)
+        return dialog(
+          'Leave unused picks behind?',
+          btn('nextCrew:yes', 'Choose a deck anyway', 'wide vermilion') +
+            btn('close', 'Back to Vault', 'wide'),
+        );
+      modal.close();
+      finish();
+      longMode = false;
+      crewTier = 1;
+      return show('setup');
+    }
+  }
   if (a === 'pause')
     return dialog(
       'Paused',
@@ -566,9 +707,11 @@ async function route(cmd) {
     return dialog(
       r.round.escape.name,
       '<p>Choose trump before you lead. ' +
-        (r.round.escape.exact
-          ? 'Take exactly one trick. A second win wakes Pip.'
-          : 'Win the last trick to escape.') +
+        (r.round.escape.foe
+          ? r.round.escape.story
+          : r.round.escape.exact
+            ? 'Take exactly one trick. A second win wakes Pip.'
+            : 'Win the last trick to escape.') +
         '</p>' +
         SUITS.map((k) =>
           btn(
@@ -588,12 +731,17 @@ async function route(cmd) {
   }
   if (a === 'play' || a === 'discard' || a === 'shadow') {
     const ids = ordered();
-    if (!ids.length || r.phase !== 'play' || (a === 'discard' && !r.round.discardsLeft)) return;
+    if (
+      !ids.length ||
+      r.phase !== 'play' ||
+      (a === 'discard' && !r.round.discardsLeft && !refundSwaps(r.round, ids[0]))
+    )
+      return;
     const result = play(r, ids, a === 'discard', a === 'shadow');
     if (!r.classicTable) collectCombo(p, r, result);
     if (result?.record) {
       const best = p.combos[result.result.handType];
-      best.chipLine = chipLine(result);
+      best.chipLine = chipLine(result, r);
       best.multLine = factors(result.result, r);
     }
     save();
@@ -640,12 +788,25 @@ async function route(cmd) {
       '<p>Spend 3 seals to refresh the shop with your pick in the first slot. Buy or trade for it at the regular price. You have ' +
         r.money +
         ' ¤.</p>' +
+        '<div class="joker-market">' +
         Object.keys(jokers)
           .filter((id) => !held.includes(id))
           .map((id) => {
-            return btn('orderAsk:' + id, jokers[id][0] + ' · ' + shopPrice(r, id) + ' ¤', 'wide');
+            return btn(
+              'orderAsk:' + id,
+              token(id) +
+                '<b>' +
+                jokers[id][0] +
+                '</b><em>' +
+                shopPrice(r, id) +
+                ' ¤</em><small>' +
+                jokers[id][2] +
+                '</small>',
+              'offer-joker',
+            );
           })
           .join('') +
+        '</div>' +
         btn('close', 'Cancel', 'text wide'),
     );
   }
@@ -721,6 +882,7 @@ document.addEventListener('click', (e) => {
   if (b) dispatch(b.getAttribute('data-go'));
 });
 document.addEventListener('keydown', (e) => {
+  if (upright.matches) return;
   if (
     page === 'masa' &&
     !modal.open &&

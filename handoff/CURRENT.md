@@ -1,25 +1,20 @@
-# Bataktro · The Stolen Sunrise v2.3
+# Bataktro · Dawn Run v3.0
 
-Durum: active — codex — 2026-12-21 22:35
+Durum: active — codex — 2026-12-22 00:31
 Son agent: codex (gpt-6.3-astra, effort high)
-Son oturum: 2026-12-21 22:35
-Son log: handoff/log/2026-12-21-2235-codex.md
+Son oturum: 2026-12-22 00:31
+Son log: handoff/log/2026-12-22-0031-codex.md
 
 ## Güncel sürüm
 
-- [Chrome](http://localhost:4173/) ve [tek dosyalık oyun](../renders/final/Bataktro.html). Oyun İngilizce. Night Pond başlangıç. Solo’da 18 farklı durak var. [Çizim ve hareket notları](../DESIGN.md).
-- Solo’da kapı sayacı rakip defterini açar. İhale ekranındaki Meet rivals bölümünde sıradaki masalar var. Tur sonundaki dükkândan Open portal ile geçilir.
-- Klasik Batak ayrı. Dört dağıtım, 12 kart, ayrı kayıt. İhaleli masalarda 4 kapalı kart ve Mirror Joker. İhaleyi alan dört kartı görür. Ortadan seçtiği kadar kartı elinden verir. 0–4 kart takas edebilir.
-- Eşitlikte en son eşleşen kart kazanır. İlk renk sabit, koz üstün. Pas veren rakibi batırmaya çalışır. Solo savunmasında yasal açık kart takası ve Undo var. İhale ödemesi tekrar denemeye taşınır.
-- Solo gerçek dört kişilik löve, Sidecard, 18 blind, altı gece, 6 tarz, 48 damga, Daily Deal ve Endless içeriyor. Kayıtlar yerel. İlk öğretici How to play düğmesinde. [Kılavuz](../README.md).
-- Aynı ağda 2–6 oyunculu PvP. Kalıcı desteden 4 puan kart değişikliği ve 3 joker taşınıyor. Tur bonusu en fazla +4. Kayıt farklı cihazlara Profile içindeki kodla aktarılıyor.
-- 17 yol eşyası, 54 rakip için açılış ve hamle tercihleri, artan ateş ödülü, bağlayıcı ihale, boss’ta üç kat skorla ücretsiz yenileme ve son lövesi üç güneşlik final düellosu.
-- İlk mağazada ücretsiz Joker, artan hedefler, işaretli kartlar, Rescue, Showdown, Hunt ve 54 rozet var. Gate 2’de yeni ateş seçimleri en az iki löve istiyor. D takas ve savunma takasını geri alma, R kart çekme veya Rescue. Günlük ve PvP’de rozet etkisi yok.
-- İlk Joker ödülünün ardından Steal the key açılıyor. Toplam 11 kısa rota, Switch ve açık eller var. Glass açılışını seçince Foxglove’da One quiet theft çıkıyor. Tam bir löve kazan. F tuşu Shadow, Burn veya son hamlede Grit ya da mühür harcar. Gate safe savunmada kalan löveleri ihale sahibine verir.
-- [v2.3 oynanış raporu ve ekranlar](log/2026-12-21-2235-codex.md). Dört grupta 12 yeni ajan, 396 löve, 10 yeni koşu. Son grup 8/10 sarma, 7/10 tekrar açma. 10/10 hedefine ulaşılmadı. İkinci ışından sonra koşu uzunluğu ve bazı kombinasyonların puan hedefini erken tüketmesi açık. 181 test, typecheck, üretim paketi ve Chrome kontrolleri geçti.
-- v2.2 geçmişi · [Beş tur bağımsız değerlendirme ve denge ölçümleri](log/2026-12-21-2128-codex.md). 15 ajan 500 löve oynadı. Yedisi tekrar denedi, ikisi yeni koşu açtı. Son grubun sarma ortalaması 7,2 ve tekrar açma ortalaması 5,7. 154 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Önceki teknik testler](log/2026-12-21-1939-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
-- Motor değişmedi. Remote değiştirilmedi. Yayın ve push yok.
+- [Chrome](http://localhost:4173/) · [Tek dosyalık oyun](../renders/final/Bataktro.html) · [Oynanış, ekranlar ve QC](log/2026-12-22-0031-codex.md) · [Balatro+ incelemesi](../notes/balatro-review.md). Yerel dal `codex/bataktro-dawn`.
+- Oyun İngilizce. İki bölüm, sekiz kapı, sekiz deste. Açılış, sol Small Blind, sağ Big Blind ve karşıdan başlayan Boss Blind. Gömüden 0–4 kart takas edilir. Koz dışı son eşleşme kazanır. Açılış renginden kart varken aynı değerde kozla kesilemez. Klasik Batak, 18 kapılı Long voyage, eski kayıtlar ve PvP ayrı.
+- [Claude’un kararı kaydettiği handoff](log/2026-12-22-0001-claude-code-audit.md) ve [Gemini denetimi](../ops/audit-2026-12-22-gemini.md) işlendi. Vesper son güneş hesabı, Wild sinerjisi, saat yönü, masaüstü dikey kilidi, Joker sayaçları ve tekrar takas düzeltildi.
+- 214 test, tip kontrolü, üretim, Chrome ve çevrimdışı kontrol geçti. 12 oyuncu ajan 444 löve oynadı, dört oyuncu yeni koşuda kart oynadı. Son grubun sarma puanı 8/10, tekrar açma isteği 7/10. Son görsel incelemeler 8,5–8,9/10. Ortak GOTY hükmü yok.
+- [Önceki v2.3](log/2026-12-21-2235-codex.md) ve [v2.2](log/2026-12-21-2128-codex.md) saklı. Motor ve uzak repo değişmedi. Yayın ve push yok.
 
 ## Sıradaki
 
-Kullanıcıyla açık Chrome sürümü üzerinden devam. Yerel sunucuyu başlatmak gerekirse proje klasöründe `npm run build && npm run preview -- --port 4173 --strictPort`. Sunucuyu yeniden başlatmadan önce etkin maçları kontrol et.
+İlk boss sonrası oyuncunun devam edip etmemesi, yüksek çarpanlarda puan hedefinin ağırlığı, fiziksel telefon ve gerçek kişilerle PvP açık. Vite giriş kodu 900 kB uyarı sınırını geçiyor. İsim ve dağıtım kararları yayın öncesinde kullanıcıya ait.
+
+4173 önizlemesi açıksa etkin maçı kesme. Gerekirse proje dizininde `npm run build && npm run preview -- --port 4173 --strictPort`. Balatro+ kişisel kaydında ikinci boss sonrası Ante 5/8, tur 9, bakiye 75 ve Cash Out 13 bekliyor.

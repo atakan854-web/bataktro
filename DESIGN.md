@@ -47,7 +47,9 @@ Kalın koyu kontur, az sayıda düz renk ve kâğıt dokusu kullan. Sarı eylemi
 
 ## Sıra ve hareket
 
-İlk koltuk her zaman solda. Kurbağa, balıkçıl, aksolotl ve güve kendi nilüferlerinde bekler. Sıradaki oyuncunun altında su dalgalanır, bekleyenlerin gözü lideri izler. Eşlemede yeşil, kozda turuncu halkalar kartın altından çıkar. Kazananın portresi kartının köşesinden yükselir. Taç onunla ilk sıraya gider. Hız değişince zamanlamaları birlikte ölçekle. Azaltılmış harekette aynı bilgi isimler, sıra, etiketler ve taçtan okunur.
+Oyuncu altta, boss tam karşıda, diğer rakipler solda ve sağda kalır. Sıra numaraları her lövenin başlangıcında yeniden dağıtılır. Merkezde skor, ihale, koz ve sıradaki hedef görünür. Skor hesabı sırasında aynı alan kartı ve ona etki eden çarpanları sırayla gösterir. Hız değişince zamanlamalar birlikte ölçeklenir. Azaltılmış harekette isimler, sıra, sonuç ve taç görünür kalır.
+
+Skiff’in denizinde kartın düştüğü yerden su sıçrar. Rime’ın buzunda kırıklar, Pyre’ın ocağında korlar, Vesper’ın göğünde yıldızlar çıkar. Bram’ın masası ahşap, Lace’in sahnesi ipliklerle örülü. Her boss ayrı bir silüet ve hareketle tanınır. Telefon yatay oynanır. Masa solda, eldeki kartlar ve dokunma düğmeleri sağda. Dikeyde yönlendirme gösterilir.
 
 ## Uygulama
 

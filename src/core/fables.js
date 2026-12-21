@@ -73,7 +73,7 @@ const voices = [
     'I promised the little gardener I’d hide the trail.',
   ],
   [
-    'One drop of daylight feeds my hive all winter.',
+    'Sunrise is taxable. You can appeal at sunset.',
     'Break the wax and we’ll hear the firebird again.',
     'Listen. The first ray is buzzing.',
   ],
@@ -88,7 +88,7 @@ const voices = [
     'Hold a shard to the sun. See the bars?',
   ],
   [
-    'She said the bird would burn her garden.',
+    'They said guard the key. Nobody said don’t play fetch.',
     'One note from that cage could melt my keys.',
     'Open the cage. I want to see it fly.',
   ],
@@ -103,7 +103,7 @@ const voices = [
     'The tower sings back, a beat too late.',
   ],
   [
-    'Ring it softly. These walls are made of salt.',
+    'I said drop anchor! Who dropped the ship?',
     'I’ve been deaf in one ear since the last toll.',
     'Three chimes and the tide goes out.',
   ],
@@ -118,7 +118,7 @@ const voices = [
     'There’s a shadow under the ice. Yours?',
   ],
   [
-    'A shadow with no feet walked over my lake.',
+    'The lake cracked first. Then my hand.',
     'I saw a string sewn to the fourth ray.',
     'Mind the crack. It goes all the way up.',
   ],
@@ -133,7 +133,7 @@ const voices = [
     'Follow that thread. Mind the stars.',
   ],
   [
-    'She wanted a blanket big enough for a garden.',
+    'I hemmed the night. You’re standing on the loose end.',
     'I sewed the last star into her pocket.',
     'It’s a child’s cloak. Feel how small the sleeves are.',
   ],
@@ -148,7 +148,7 @@ const voices = [
     'I remember dusk. Both flowers would see it.',
   ],
   [
-    'You kept a place for the night. I’ll open the east.',
+    'Leave one hour for my lily. You can have the rest.',
     'One last deal before the birds start.',
     'Bring our gardener a dusk she can trust.',
   ],
@@ -161,7 +161,7 @@ const farewells = [
     'Buzz hums the hive awake.',
   ],
   [
-    'Pyre drops a cold coal into the empty cage.',
+    'Pyre drops the key in your lap and waits for another throw.',
     'Flint bends the bars into a perch.',
     'Ruby takes a feather and opens the sea road.',
   ],

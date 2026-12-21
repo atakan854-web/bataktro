@@ -12,7 +12,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 const p = await browser.newPage({
-  viewport: { width: 375, height: 720 },
+  viewport: { width: 720, height: 375 },
   reducedMotion: 'reduce',
   permissions: ['clipboard-read', 'clipboard-write'],
 });
@@ -75,7 +75,7 @@ try {
         scanned = true;
       }
       if (cmd === 'retry' && count === 15)
-        assert.match(await p.locator('body').innerText(), /Only 1 trick won/i);
+        assert.match(await p.locator('body').innerText(), /30,000 points short/i);
       await click(cmd);
       if (cmd === 'next') {
         const { run } = await read();
@@ -98,8 +98,8 @@ try {
         [1366, 768],
         [1280, 720],
         [1440, 900],
-        [390, 844],
-        [375, 720],
+        [844, 390],
+        [720, 375],
       ]) {
         await p.setViewportSize({ width, height });
         await p.evaluate(() => document.fonts.ready);
@@ -114,7 +114,7 @@ try {
           ];
         });
         console.log('HUD', count, width, height, shape);
-        if ((width === 1280 && height === 800) || width === 390) await snap('hud-' + count + '-' + width);
+        if ((width === 1280 && height === 800) || width === 844) await snap('hud-' + count + '-' + width);
         assert.ok(shape[0] >= 0 && shape[1] <= height + 0.5 && shape[4] === 0);
       }
     }

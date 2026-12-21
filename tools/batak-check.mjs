@@ -12,7 +12,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 try {
-  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
   p.on('pageerror', (e) => {
     console.error(e);
     errors.push(e.message);

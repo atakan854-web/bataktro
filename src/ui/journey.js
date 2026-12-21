@@ -27,13 +27,14 @@ export const nightNo = (step) => (step >= 18 ? 'Endless ' + (step - 17) : 'Gate 
 export const rays = (n) =>
   `<span class="rays" aria-label="${Math.min(6, Math.floor(n / 3))} of 6 rays">${Array.from({ length: 6 }, (_, i) => `<i class="${n >= 3 * i + 3 ? 'lit' : n >= 3 * i ? 'now' : ''}"></i>`).join('')}</span>`;
 export function goalText(r, step = r.step) {
+  if (r.flight && !inDuel(r)) return '';
   if (r.round.escape && step === r.step) return r.round.escape.name;
   if (r.round.hunt && step === r.step) return 'Hunt · ' + caught(r.round).length + '/3 caught';
   if (inDuel(r) && step === r.step) {
     const seat = r.round.rival.seat;
     return (
       'Beat ' +
-      destination(step).names[seat] +
+      destination(r.flight ? r.round.stop : step).names[seat] +
       ' ' +
       r.round.taken[0] +
       '–' +
@@ -126,8 +127,8 @@ export function portal(r) {
  <div class="portal-nav">${btn('returnShop', '← Shop · ' + r.money + ' ¤', 'text')}${haul && r.cleared >= 3 && !r.endless ? btn('quit', 'End run · Vault · ' + haul + (haul === 1 ? ' pick' : ' picks'), 'text gold') : ''}${btn('home', 'Save & exit', 'text')}</div>
  </div></section>`;
 }
-export async function passThrough(fire = false) {
-  const art = document.querySelector('.threshold');
+export async function passThrough(fire = false, selector = '.threshold') {
+  const art = document.querySelector(selector);
   if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ring = art.querySelector('.sun-gate');
   const box = ring.getBoundingClientRect();
@@ -194,17 +195,17 @@ export async function passThrough(fire = false) {
 }
 export function meet(r, seat) {
   if (![1, 2, 3].includes(seat)) return;
-  const step = r.step + Number(r.phase === 'portal');
+  const step = r.flight ? r.round.stop : r.step + Number(r.phase === 'portal');
   const d = destination(step),
     move = tell(step, seat);
   const prize = pin(pinKey(step, seat));
   return dialog(
-    d.names[seat],
+    d.names[seat] + (d.index === 5 && seat === 1 ? " the Golden Beagle" : ""),
     `<div class="meet-keeper">${keeper(step, seat)}
  <blockquote>“${voice(step, seat)}”</blockquote>
  <b>${openingLine(step, seat)}</b>
  <p><strong>${tells[move][0]}</strong> · ${tells[move][1]}</p>
- ${step === r.step ? `<p>You ${r.round.taken[0]} – ${r.round.taken[seat]} ${d.names[seat]}${r.round.rival?.seat === seat ? ' · Rival for the seal' : ''}</p>` : ''}
+ ${step === (r.round.stop ?? r.step) ? `<p>You ${r.round.taken[0]} – ${r.round.taken[seat]} ${d.names[seat]}${r.round.rival?.seat === seat ? ' · Rival for the seal' : ''}</p>` : ''}
  ${r.daily || step >= 18 ? '' : '<p><b>Pin · ' + prize.title + '</b><br>' + prize.desc + ' Beat ' + d.names[seat] + ' as opening bidder to earn it for your next run.</p>'}
  ${btn('atlas', 'Map & rivals', 'wide')}</div>`,
   );

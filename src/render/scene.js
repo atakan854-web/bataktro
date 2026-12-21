@@ -67,13 +67,18 @@ export function createSceneContext(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  renderer.setAnimationLoop((ms) => {
+  const animate = (ms) => {
     if (canvas.hidden) return;
     const t = ms / 1000;
     for (const fn of ctx.onFrame) fn(t);
     renderer.render(scene, camera);
-  });
-
+  };
+  // Pause the renderer outside the table, including when a desktop window
+  // shrinks into the touch layout or the browser switches tabs.
+  const sync = () => renderer.setAnimationLoop(canvas.hidden || document.hidden ? null : animate);
+  new MutationObserver(sync).observe(canvas, { attributes: true, attributeFilter: ['hidden'] });
+  document.addEventListener('visibilitychange', sync);
+  sync();
   return ctx;
 }
 

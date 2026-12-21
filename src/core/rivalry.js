@@ -1,4 +1,5 @@
 // @ts-check
+import { circuit } from './blinds.js';
 import { legalCards, leader, suitOf } from './trick.js';
 import { destination, tactic, tell } from './voyage.js';
 import { rankLabel, SUIT_SYMBOL } from './cards.js';
@@ -7,7 +8,10 @@ import { rankLabel, SUIT_SYMBOL } from './cards.js';
 // change the suit and the hand, so only announce after the exchange.
 export function announce(s) {
   if (s.hunt) s.marks = [1, 2, 3].map((seat) => publicCard(s, seat));
-  else s.mark = publicCard(s, s.rival.seat);
+  else {
+    s.mark = publicCard(s, s.rival.seat);
+    if (s.spy) s.marks = [s.mark, publicCard(s, s.rival.seat === 1 ? 3 : 1)].filter(Boolean);
+  }
 }
 function publicCard(s, seat) {
   const hand = s.others[seat - 1].filter((c) => !c.mirror);
@@ -59,9 +63,15 @@ export function lockedLoss(r) {
   const s = r.round;
   if (r.classicTable || r.step === 17 || r.press) return '';
   if (r.boss === 'zor' && s.contract > 0 && s.taken[s.contract] >= s.promise) return 'stopped';
-  const duel = r.showdown?.step === r.step && !!r.showdown?.binding;
+  const duel =
+    (r.showdown?.step === r.step && !!r.showdown?.binding) ||
+    (circuit(r) && r.boss && r.boss !== 'dawn' && s.contract > 0);
   if (duel && s.taken[0] + s.handsLeft <= s.taken[s.rival.seat]) return 'outpaced';
-  if ((duel || r.boss === 'zor' || r.broken >= 2) && s.contract === 0 && s.taken[0] + s.handsLeft < s.promise)
+  if (
+    (duel || (circuit(r) && r.boss) || r.boss === 'zor' || r.broken >= 2) &&
+    s.contract === 0 &&
+    s.taken[0] + s.handsLeft < s.promise
+  )
     return 'missed';
   return '';
 }
@@ -93,7 +103,7 @@ export function collectPins(p, r) {
     const seats = new Set(d.hunted ?? []);
     if (d.you > d.them) seats.add(d.rival);
     for (const seat of seats) {
-      const id = pinKey(step, seat);
+      const id = pinKey(d.stop ?? step, seat);
       if (!pin(id) || p.pins.includes(id)) continue;
       p.pins.push(id);
       p.wearing = id;

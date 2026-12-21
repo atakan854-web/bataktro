@@ -14,6 +14,7 @@
  * @property {Suit} suit
  * @property {Enhancement} enhancement
  * @property {boolean} [duck]   Shadow copied a losing face to yield the trick
+ * @property {boolean} [frozen] forged by Rime for this deal
  * @property {boolean} [mirror]
  * @property {boolean} [copied]
  */
@@ -107,4 +108,14 @@ export function sortCards(cards, mode = 'rank') {
           ? b.rank - a.rank || suitOrder(a.suit) - suitOrder(b.suit)
           : suitOrder(a.suit) - suitOrder(b.suit) || b.rank - a.rank,
     );
+}
+// Each Wild can cover one missing suit, even if it repeats a printed suit.
+export function distinctSuits(cards) {
+  const printed = new Set();
+  let wilds = 0;
+  for (const card of cards) {
+    if (card.enhancement === 'wild') wilds++;
+    else if (card.suit) printed.add(card.suit);
+  }
+  return Math.min(4, printed.size + wilds);
 }

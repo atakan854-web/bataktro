@@ -45,7 +45,15 @@ export function connect(lan, code, profile, receive) {
     send = (msg) => ws.send(JSON.stringify(msg));
     close = () => ws.close();
     ws.onopen = () => send({ code, secret, profile });
-    ws.onmessage = (e) => emit(JSON.parse(e.data));
+    ws.onmessage = (e) => {
+      let message;
+      try {
+        message = JSON.parse(e.data);
+      } catch {
+        return fail('Unreadable table update. Rejoin the room.');
+      }
+      emit(message);
+    };
     ws.onclose = () => fail();
   } else {
     // Static builds use PeerJS. Only the host owns a Room and sees the private deck data.
@@ -74,7 +82,7 @@ export function connect(lan, code, profile, receive) {
             c.on('error', () => fail());
             return;
           }
-          const room = new Room(token() + Date.now());
+          const room = new Room(crypto.getRandomValues(new Uint32Array(4)).join('-'));
           const owner = room.attach(secret, profile, (msg) => emit({ ...msg, code }));
           send = (msg) => room.handle(owner, msg);
           peer.on('connection', (c) => {

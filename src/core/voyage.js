@@ -175,7 +175,7 @@ export function tell(step, seat) {
 // Suns are a separate duel score. They never multiply bids or ordinary tricks.
 export function dawnDuel(r) {
   const s = r.round;
-  if (r.step !== 17 || !s.rival) return null;
+  if ((r.step !== 17 && r.boss !== 'dawn') || !s.rival) return null;
   const rival = s.rival.seat;
   const last = s.history[7]?.winner;
   const suns = (i) => s.taken[i] + (last === i ? 2 : 0);

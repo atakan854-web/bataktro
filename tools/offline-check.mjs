@@ -10,7 +10,7 @@ const browser = await chromium.launch({
 try {
   for (const file of [true, false]) {
     const ctx = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport: { width: 844, height: 390 },
       reducedMotion: 'reduce',
       offline: file,
     });
@@ -130,6 +130,7 @@ try {
     await go('retire');
     await go('finish');
     await go('solo');
+    await go('voyage');
     await go('style:pair');
     await go('start');
     assert.equal((await read()).run.levels.PAIR, 3);
@@ -146,6 +147,22 @@ try {
     assert.equal(upgraded.run.phase, 'bid');
     assert.equal(upgraded.run.round.others.length, 3);
     assert.deepEqual(upgraded.profile, legacy.profile);
+    // Keep the original Daily and legacy checks above. Now use a real Dawn deck offline.
+    await page.evaluate(() => localStorage.removeItem('bataktro.v1'));
+    await page.reload();
+    await go('solo');
+    await go('crew:twin');
+    await go('launch');
+    const first = (await read()).run;
+    assert.equal(first.flight.deck, 'twin');
+    assert.equal(first.levels.PAIR, 2);
+    await go('bid:8');
+    await page.reload();
+    await go('solo');
+    assert.deepEqual((await read()).run.round.hand, first.round.hand);
+    assert.equal((await read()).run.phase, 'cache');
+    assert.equal((await read()).run.flight.focus, 3);
+    console.log(file ? 'file' : 'cached', 'Dawn deck and private four resumed');
     assert.deepEqual(errors, []);
     console.log(
       file ? 'file' : 'cached',

@@ -1,28 +1,56 @@
-# Bataktro · The Stolen Sunrise v2.3
+# Bataktro · The Stolen Sunrise v3.0
 
 A four-seat trick-taking roguelike in English. Beat three rivals, build a deck and bring it to a private table with friends. No account or payment is required.
 
 ## Play
 
-Open [Bataktro in Chrome](http://localhost:4173/) or [the standalone game](renders/final/Bataktro.html). Open **Batak** to play a four-deal match. **How to play** explains the table rules and opens a short practice lesson. Choose **Solo Run → Paddler → Start** to build a deck.
+Open [Bataktro in Chrome](http://localhost:4173/) or [the standalone game](renders/final/Bataktro.html). Open **Batak** to play a four-deal match. **How to play** explains the table rules and opens a short practice lesson. Choose **Solo Run → choose a companion → Deal** to build a deck. Turn your phone sideways to play. If you rotate it upright, turn it back to resume the same table.
 
 The standalone HTML works from the first launch without a network connection. The localhost version caches assets after the first successful load. Browser profiles, the file, localhost and a LAN address all have separate save data. **Profile → Copy backup code** transfers your deck, collection and records. The active run stays on the original device. Clearing browser data erases local saves. An interrupted pre-trick game is backed up before its current blind is redealt under the new rules.
 
 ## Batak
 
-The crown follows the lead card. Green ripples mark a matching rank, pink petals mark the Mirror Joker and orange ripples mark a trump cut. Watch all four cards gather at the winner before the seats move into the next play order. Use ×1 or ×2 to set the pace. The system reduced-motion setting keeps the crown, turn labels and results visible with the moving effects off.
+Your seat stays at the bottom. The crown follows the current winner. The numbers around the table show who plays next. Use ×1 or ×2 to set the pace. The system reduced-motion setting keeps the crown, turn labels and results visible with the moving effects off.
 
 The opening table is a four-player version of Gömmeli Batak. It saves independently from Solo Run, so either game can be continued later. Each seat starts the auction once in a match. All four players get twelve cards. Four more stay face down until the auction ends.
 
 - **Bid in turn.** Open at five or higher. Raise the latest bid or pass for the rest of the auction. If everyone passes, the opening seat takes four. Only the winner sees the hidden cards. They can keep their hand or swap one to four cards. Select the same number from the table and your hand, pick trump and open the first trick.
-- **Read the table left to right.** Each seat plays once. The winner takes the four cards and opens the next trick. Follow the opening suit and raise if possible. If void, play trump and overtrump when possible. A trump cannot be led until one has been played, unless the hand contains only trumps.
+- **Follow the numbered seats.** Each seat plays once. The winner takes the four cards and opens the next trick. Follow the opening suit and raise if possible. If void, play trump and overtrump when possible. A trump cannot be led until one has been played, unless the hand contains only trumps.
 - **Score the deal.** Each trick earns ten points. If the bidder misses, their deal score is minus ten times the bid. Everyone else keeps their points. The highest total after four deals wins. There are no deck upgrades or combo requirements in this mode.
 
-Two house rules apply in all modes. The current high rank can be matched across suits and the last match wins. A non-trump cannot match away a trump. A **Mirror Joker** replaces one random card in the hands or hidden four. Play it to copy the leading rank and effective suit, or lead it as the trump Ace. It can be buried. It is separate from the permanent Joker collection.
+Two house rules apply in all modes. The current high rank can be matched across suits and the last match wins. If you hold the opening suit, you cannot cut with a matching trump. A non-trump cannot match away a trump. A **Mirror Joker** replaces one random card in the hands or hidden four. Play it to copy the leading rank and effective suit, or lead it as the trump Ace. It can be buried. It is separate from the permanent Joker collection.
 
-## Solo Run
+## Solo Run · Dawn Run
 
-Someone stole the sunrise. Follow the map from Night Pond to Dawn Gate and bring six rays back home. Each of the 18 gates has its own landscape and three rivals. Tap a portrait or **Meet rivals** to see how that player opens and responds. During play, tap the gate number to see the bid, the race for a seal and your route.
+Pick a companion and recover the sun in two chapters of four gates. The companion changes a rule, favors a Sidecard from the real reserve and links with a specific Joker. You keep your permanent deck and can equip four Jokers during this run. Clear a deck to unlock its next difficulty tier. Tier 2 opens at 1,500 and ends at 14,450 before fire. The targets are fixed per tier, independent of your collection. The opening screen shows the previous run’s combo boost and equipped pin. They stack with your companion. Echo starts Pair at level 2, a carried Pair adds one level and the Twins pin adds one more, for level 4. Pins and carried levels stay out of Daily Deal and PvP.
+
+| Deck | Opening plan | Joker link |
+| --- | --- | --- |
+| Minnow | Score low cards and refill a swap on a low win | Fuse pays coins for that win |
+| Rook | Win outside trump for double score | Royal can refill Focus |
+| Moth | Lose to gather double Grit | Twins doubles a comeback with three or more Grit |
+| Echo | Match the rank of your own card | Trio returns a swap |
+| Fox | Bluff for coins and play for a double | Spark returns Focus after successful bluffs |
+| Magpie | Steal a rival's lead using the Sidecard | Fuse doubles a winning trade |
+| Smith | Spend swaps to heat up the multiplier | Crown adds chips on trump wins after two swaps |
+| Stargazer | Bring four suits together | Prism restores a swap and Focus |
+
+- First score gate on tier 1 requires 300 points and two tricks. Winning the auction opens the hidden four. Take any number from zero to four and return the same number. Raising costs coins if you miss. On defense each trick pays a coin, with three extra for stopping the bidder.
+- Choose **Bluff / Bait** once per deal. Bait makes a rival play high. Bluff on the lead claims a second card of Jack or higher in that suit. The rival plays low unless they have a high card of the same suit. An unchallenged bluff pays three coins even if that rival wins the trick, or six when Fox gets away with a lie. If called, prove your claim and win that trick to gain three coins or pay three. Open hands replace Bluff with Predict. Call the rival who will take a trick to earn five coins or lose three. Ploys cost one Focus when your card lands.
+- Each chapter starts with an opening. Then the rival on your left opens the **Small Blind** auction, the rival on your right opens the **Big Blind** and the boss across the table starts the **Boss Blind**. Big and Boss Blinds require at least three wins. Against a boss, make your bid or pass and take more tricks than the boss. Against Vesper, win on suns instead. Meet the score and the boss rule too.
+- Before leading in Dawn Run, swapping back to a previous Sidecard undoes those swaps. You get the swaps back and lose their score bonuses. Playing your card locks the swaps in.
+- Pick a route to Bram, Skiff or Rime. Bram halves your multiplier for repeating your last winning combo. Win with two different combos or take four tricks. Skiff changes trump every two tricks. Rime fuses two adjacent cards before bidding and draws a replacement. A three and a six become a nine of the left card's suit. Win with and without trump. Recruit the boss for the second chapter or take a passive perk.
+- The first boss shop reveals two possible final opponents. Stake 18 coins there if you want to predict two wins with trump or two without in the final. Meet that prediction and clear the last gate for an extra Vault pick. Cancel before leaving the shop for a full refund.
+- The second chapter starts with a short escape. Its Small Blind lets you choose two marked opponents and a swap, or a higher target with seven extra coins for meeting the bid or stopping the bidder. On either Big Blind, challenge the dealer for a Vault pick at a 35% higher target. Beat the opening rival on tricks and meet any bid you make.
+- Pyre the Golden Beagle fetches another Sidecard after each loss. Win immediately after losing or take four tricks. Lace wants the last trick or five wins. Vesper counts one sun per trick and three for the last. Beat her in suns. Risk the fire at a boss for a 20% higher target. This earns six coins and one Focus in chapter one or an extra Vault pick in the final.
+- Open the deck name at the table to check the map and rival tendencies. After a short challenge, use **Shop** at the portal to spend coins. Closing the Vault saves your choices. Career stamps and deck changes stay on this device.
+- A rival sends an invitation after a run. A rematch starts a new three-gate campaign. Outplay them over three open tricks, then take a winter route to Rime or Lace. The route and bosses have their own conditions. Rematch clears are tracked separately from Dawn tiers.
+- Reach 130% on a score gate after the first to spend 30% of the target on a second Shadow.
+- Dawn powers stay in Solo. Existing saves, Daily Deal, Endless and the 18-gate campaign remain available. Open **Long voyage** from the deck selection screen.
+
+## Long voyage
+
+Someone stole the sunrise. Follow the map from Night Pond to Dawn Gate and bring six rays back home. Each of the 18 gates has its own landscape and three rivals. New Long voyage games seat the boss opposite you. Saved tables, fixed seeds and Daily Deal preserve their original playing order. Tap a portrait or **Meet rivals** to see how that player opens and responds. During play, tap the gate number to see the bid, the race for a seal and your route.
 
 - **Beat a rival.** The underlined name marks the opening bidder. Clear the gate with more tricks than that rival to win a seal. Ties earn nothing. On the first five bosses, triple the score target and clear the gate for one free shop reroll. This is optional. With three seals, you can choose the first Joker in a refreshed shop. The refresh costs three seals and the Joker still costs its regular price. If you cannot afford a Card Lab service, you can spend a seal on it once per shop. Your debt stays. You can also save three seals to lift a binding bid. Your seals last for this run.
 - **Take their pin.** Each new rival beaten for a seal adds a pin to your collection. Choose one to wear on the next run in the Vault, My deck or setup. The 54 pins grant six different abilities. On full deals from the second gate, the opening bidder also reveals a marked card after the exchange. Win that trick to restore a swap when swaps are available. Clear the gate on defense or make your bid for three extra coins.
@@ -96,6 +124,7 @@ Chrome screenshots are saved in `renders/review/`. Use `?seed=KOZ786` with a fre
 
 | File | What's in it |
 |---|---|
+| [Live comparison](notes/balatro-review.md) | Four Balatro+ rounds, two bosses and a scoring comparison with Bataktro |
 | [NOTES.md](NOTES.md) | **Your notebook** — open questions, inbox, parking lot, play-log & dev-log templates |
 | [docs/01-balatro-teardown.md](docs/01-balatro-teardown.md) | Why Balatro works: loop, numbers, scoring pipeline, pillars, scope traps |
 | [docs/02-game-design.md](docs/02-game-design.md) | Both modes: Koz, İhale, Destem + banking + budget, Masa rules |

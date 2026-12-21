@@ -1,0 +1,236 @@
+.dawn-map .waymark {
+  position: absolute;
+  inset: auto;
+  width: 144%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.dawn-map .path.passing .waymark {
+  visibility: hidden;
+}
+.dawn-map .beams {
+  opacity: 0.57;
+}
+#app .dawn-map .dawn-roads .path {
+  --portal: #8bdef3;
+  background: radial-gradient(
+    ellipse closest-side at 50% 30%,
+    color-mix(in srgb, var(--portal) 18%, transparent),
+    transparent
+  );
+  border: 0;
+  box-shadow: none;
+  color: var(--ivory);
+  border-radius: 0;
+  position: relative;
+  text-shadow: 0 2px 4px #101529b3;
+}
+#app .dawn-map .dawn-roads :is(.fire, .raid, .spark, .purse, .honey) {
+  --portal: #ffc276;
+}
+#app .dawn-map .dawn-roads :is(.moon, .kite) {
+  --portal: #ffc2ec;
+}
+#app .dawn-map .path:hover,
+#app .dawn-map .path:focus-visible {
+  color: var(--portal);
+}
+#app .dawn-map .path:focus-visible {
+  outline: 2px dashed var(--portal);
+  outline-offset: 1px;
+}
+#app .dawn-map .threshold {
+  isolation: isolate;
+}
+#app .dawn-map .path:hover .threshold,
+#app .dawn-map .path:focus-visible .threshold {
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--portal) 37%, transparent));
+}
+.dawn-map .route-note b {
+  color: var(--gold);
+}
+.dawn-map .route-note .destination {
+  color: var(--portal);
+  font-weight: 600;
+}
+.dawn-map .route-note small:not(.destination, .recruit) {
+  color: #d9dfea;
+}
+.dawn-map .route-note span {
+  font-weight: 600;
+}
+@media (min-height: 501px) and (min-width: 700px) {
+  #app:has(.dawn-map) {
+    max-width: 1030px;
+  }
+  #app .dawn-map {
+    gap: clamp(8px, 1.6dvh, 18px);
+  }
+  #app .dawn-map .chart {
+    width: min(46vw, 46dvh);
+  }
+  #app .dawn-map .dawn-roads {
+    gap: 4vw;
+  }
+  #app .dawn-map .threshold {
+    width: min(25dvh, 220px);
+    justify-self: center;
+  }
+  #app .dawn-map .threshold .sun-gate {
+    width: 100%;
+  }
+  #app .dawn-map .dawn-roads .path {
+    gap: clamp(20px, 4dvh, 44px);
+    padding: clamp(30px, 5.5dvh, 58px) 4% 8px;
+  }
+  #app .dawn-map .path .gatekeeper {
+    width: 52%;
+    right: -21%;
+    bottom: -3%;
+    filter: drop-shadow(1px 6px 4px #04142396);
+  }
+  #app .dawn-map .route-note {
+    font-size: clamp(15px, 2.08dvh, 19px);
+    gap: clamp(4px, 0.8dvh, 9px);
+    text-wrap: balance;
+    line-height: 1.23;
+  }
+  #app .dawn-map .route-note strong {
+    font:
+      400 clamp(27px, 4.16dvh, 44px)/1 Caprasimo,
+      serif;
+  }
+  #app .dawn-map .dawn-roads:before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 1px;
+    height: min(48dvh, 448px);
+    background: linear-gradient(transparent, #ffeea772 40%, #ffeea772 70%, transparent);
+  }
+  #app .expedition .deal-eight .paper:not(:has(small, .sr-only)) .face-art,
+  #app .blind-loot .paper:not(:has(small)) .face-art {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #app .expedition :is(.deal-eight, .blind-loot) .paper:not(:has(small)) :is(.suit, b) {
+    opacity: 0;
+  }
+  #app .expedition .deal-eight > span {
+    rotate: calc((var(--i) - 3.5) * 0.6deg);
+    translate: 0 calc(0.3% * (var(--i) - 3.5) * (var(--i) - 3.5));
+  }
+  #app .expedition .bid-book .objective {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--light) 60%, transparent);
+  }
+  #app .expedition .bid-book .offer-row button:not(.goldbtn) {
+    background: color-mix(in srgb, var(--mid) 80%, var(--deep));
+  }
+  #app .expedition .bid-book .pass-bid {
+    background: color-mix(in srgb, var(--deep) 85%, transparent);
+  }
+  #app .expedition .bid-book {
+    align-content: center;
+  }
+}
+@media (max-height: 500px) {
+  #app .dawn-map .dawn-roads .path {
+    grid-template-columns: 30% 1fr;
+    gap: 3%;
+    padding: 4px 0;
+  }
+  #app .dawn-map .path .threshold {
+    width: min(78%, 22dvh);
+    min-width: 0;
+    justify-self: center;
+  }
+  #app .dawn-map .path .gatekeeper {
+    width: 68%;
+    bottom: -14%;
+    right: -9%;
+  }
+  #app .dawn-map .path .route-note {
+    align-items: start;
+    text-align: left;
+  }
+  #app .dawn-map .route-note strong {
+    font-size: clamp(18px, 2.6vw, 23px);
+  }
+  #app .dawn-map .route-note .destination {
+    font-size: 12px;
+  }
+  #app .dawn-map .dawn-roads {
+    gap: 2.3vw;
+    margin-block: 10px 5px;
+  }
+  #app .dawn-map .dawn-roads .path {
+    background: none;
+  }
+  #app .dawn-map .chart {
+    max-width: min(30vw, 55dvh);
+  }
+  #app .dawn-map .path .waymark {
+    width: 136%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .waymark .beams {
+    transform-origin: center;
+    animation: revolve 52s linear infinite;
+  }
+  #app .dawn-map .threshold {
+    transition:
+      translate 0.22s ease-out,
+      filter 0.3s ease-out;
+  }
+  #app .dawn-map .path:is(:hover, :focus-visible) .threshold {
+    translate: 0 -4%;
+  }
+  @keyframes revolve {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+.dawn-roads .steps {
+  display: inline-flex;
+  gap: 3px;
+}
+.dawn-roads .steps i {
+  background: #152138;
+  color: var(--portal);
+  border: 1px solid currentColor;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font: 600 0.9em/1.08 Rubik;
+}
+@media (max-height: 500px) {
+  #app .dawn-map .route-note .steps {
+    display: flex;
+    justify-content: start;
+    margin-bottom: 3px;
+  }
+}
+@media (min-width: 691px) {
+  #app .bid-book .rival-raise {
+    justify-content: start;
+    align-items: center;
+    gap: 13px;
+  }
+  #app .bid-book .duel-line {
+    font-size: clamp(13px, 1.97dvh, 19px);
+  }
+  #app .bid-book .offer-row > div small {
+    font-size: clamp(12px, 1.87dvh, 18px);
+    white-space: nowrap;
+  }
+  #app .bid-book .rival-raise span {
+    color: var(--ivory);
+    opacity: 0.86;
+  }
+}

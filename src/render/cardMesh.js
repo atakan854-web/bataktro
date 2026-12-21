@@ -19,7 +19,11 @@ let shadowTexture = null;
 const faceGeometry = new THREE.PlaneGeometry(1, CARD_ASPECT);
 // An independent gold rim stays bright even on non-scoring selected cards.
 const selectionGeometry = new THREE.PlaneGeometry(1.084, CARD_ASPECT + 0.084);
-const selectionMaterial = new THREE.MeshBasicMaterial({ color: 0xffcb56, transparent: true, depthWrite: false });
+const selectionMaterial = new THREE.MeshBasicMaterial({
+  color: 0xffcb56,
+  transparent: true,
+  depthWrite: false,
+});
 const shadowGeometry = new THREE.PlaneGeometry(1.25, CARD_ASPECT * 1.18);
 
 /**
@@ -38,7 +42,14 @@ function drawFace(g, card) {
   };
   sheet(0, '#24152b');
   sheet(1, '#dbab7d');
-  sheet(1, '#fff0ce', 2);
+  sheet(1, card.frozen ? '#ccf5ff' : '#fff0ce', 2);
+  if (card.frozen) {
+    g.strokeStyle = '#4ba6d6';
+    g.lineWidth = 2;
+    g.strokeRect(1, 1, WIDTH - 2, HEIGHT - 4);
+    g.fillStyle = '#75ccea';
+    g.fill(new Path2D('M1 32L6 40L1 54ZM15 1L27 7L23 2L36 10L34 1ZM19 75L31 68L25 70L32 64L17 72Z'));
+  }
   const enh = card.enhancement;
   if (enh) {
     g.strokeStyle = ENH_COLOR[enh];
@@ -70,7 +81,9 @@ function drawFace(g, card) {
  * @param {THREE.WebGLRenderer} renderer
  */
 function faceTexture(card, renderer) {
-  const key = card.mirror ? 'MIRROR' : `${card.rank}${card.suit}:${card.enhancement ?? ''}`;
+  const key = card.mirror
+    ? 'MIRROR'
+    : `${card.rank}${card.suit}:${card.enhancement ?? ''}:${card.frozen ? 'frost' : ''}`;
   let tex = textureCache.get(key);
   if (tex) return tex;
   const canvas = document.createElement('canvas');
@@ -138,7 +151,12 @@ export function createCardObject(card, renderer) {
 
   const shadow = new THREE.Mesh(
     shadowGeometry,
-    new THREE.MeshBasicMaterial({ map: getShadowTexture(), transparent: true, depthWrite: false, opacity: 0.5 }),
+    new THREE.MeshBasicMaterial({
+      map: getShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.5,
+    }),
   );
   shadow.position.set(0.06, -0.09, -0.01);
 

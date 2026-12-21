@@ -1,5 +1,7 @@
 // @ts-check
 import { destination } from '../core/voyage.js';
+import { wings } from './wings.js';
+import { realm, marks } from './insignia.js';
 import { keeper } from './keepers.js';
 // Ink, middle distance, sky, light, horizon and brightest accent.
 const dyes = [
@@ -116,6 +118,7 @@ function print(index) {
   ${path('M0 169Q129 138 210 168T400 149V274H0Z', haze)}
   ${series(18, (i) => path('M' + (94 + ((i * 53) % 193)) + ' ' + (171 + i * 4) + 'h' + ((i % 4) * 12 + 6) + 'l-17 3Z', sun))}
   ${features[index]}
+  ${index ? `<g fill="${sun}" fill-rule="evenodd" opacity=".84" transform="translate(290 59) rotate(14) scale(.64)"><path d="${marks[realm(index)]}"/></g>` : ''}
   ${series(8, (i) => place(tree, i < 4 ? i * 21 : 402 - (i - 4) * 22, 182 + (i % 3) * 12, 0.63 + ((i * 7) % 4) * 0.25, i < 4 ? -9 : 9))}
   ${path('M0 0L41 0Q14 104 84 172L62 179L151 212Q195 204 240 217L361 161L353 144L400 88V274H0Z', ink)}
  </svg>`;
@@ -134,7 +137,7 @@ export function gate(step) {
 }
 export function company(step, lead = 0) {
   const { names } = destination(step);
-  return `<div class="company">${[1, 2, 3].map((n) => `<button type="button" data-go="meet:${n}" aria-label="Meet ${names[n]}" class="${lead === n ? 'front' : ''}">${keeper(step, n)}<b>${names[n]}</b></button>`).join('')}</div>`;
+  return `<div class="company">${(step % 3 === 2 ? [2, 1, 3] : [1, 2, 3]).map((n) => `<button type="button" data-go="meet:${n}" aria-label="Meet ${names[n]}" class="${lead === n ? 'front' : ''}">${keeper(step, n)}<b>${names[n]}</b></button>`).join('')}</div>`;
 }
 export function setWorld(step = null) {
   const bg = document.querySelector('.marsh');
@@ -152,7 +155,8 @@ export function setWorld(step = null) {
   for (const [k, v] of Object.entries({ deep, mid, light, sun, sky }))
     document.body.style.setProperty('--' + k, v);
   bg.querySelector('.land')?.remove();
-  if (index) bg.insertAdjacentHTML('afterbegin', `<div class="land">${print(index)}</div>`);
+  if (index)
+    bg.insertAdjacentHTML('afterbegin', `<div class="land">${print(index)}${wings(realm(index))}</div>`);
 }
 export function landscape(step) {
   return '<div class="postcard">' + print(step % 18) + '</div>';

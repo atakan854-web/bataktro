@@ -1,4 +1,5 @@
 // @ts-check
+import { limit } from './blinds.js';
 import { check } from './destem.js';
 import { SUITS } from './cards.js';
 import { leader, legalCards, resolveCard, suitOf } from './trick.js';
@@ -47,7 +48,7 @@ export function glassOpening(r, p) {
 }
 export function startEscape(r) {
   const s = r.round;
-  const plan = trail(r.step, r.quietTheft);
+  const plan = r.flight?.plan ?? trail(r.step, r.quietTheft);
   s.escape = { ...plan, hits: 0, changed: false };
   s.handsLeft = plan.pattern.length;
   if (plan.glass) {
@@ -68,7 +69,12 @@ export function startEscape(r) {
 export function glassTrump(r, suit) {
   const s = r.round;
   check(
-    r.phase === 'play' && s.escape?.glass && !s.handsPlayed && !s.table.length && SUITS.includes(suit),
+    r.phase === 'play' &&
+      s.escape?.glass &&
+      !s.handsPlayed &&
+      !s.table.length &&
+      s.allyAt == null &&
+      SUITS.includes(suit),
     'Set trump before the first trick.',
   );
   s.koz = suit;
@@ -107,6 +113,13 @@ export function shift(r) {
 export function judge(s, detail) {
   const e = s.escape;
   delete e.previous;
+  if (e.foe) {
+    if (s.handsLeft) return;
+    e.hits = Number(s.taken[0] > s.taken[e.foe]);
+    if (!e.hits) s.loss = 'rematch';
+    s.status = e.hits ? 'won' : 'lost';
+    return;
+  }
   if (e.exact) {
     e.hits = Number(s.taken[0] === e.exact);
     if (s.taken[0] > e.exact || (!s.handsLeft && !e.hits)) {
@@ -137,10 +150,12 @@ export function shadowCost(r) {
   if (!s.shadowUsed) return 0;
   // Only spend excess points. Preserve the score gate but put the boss reroll at risk.
   if (!r.step || s.escape || s.burned || s.sealSpent || s.gritSpent) return null;
+  const burn = Math.ceil((s.target * 3) / 10);
+  if (r.flight && s.score >= s.target + burn) return burn;
   if (s.score >= 2 * s.target) return s.target;
   // Last seat can see the loss. Spend accumulated Grit first, then fall back to an earned seal.
   if (
-    r.step < 17 &&
+    r.step < limit(r) - 1 &&
     (r.seals > 0 || s.misses >= 3) &&
     s.handsLeft === 1 &&
     s.hand.length === 1 &&

@@ -9,9 +9,9 @@ import { fresh } from '../src/core/destem.js';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 try {
   for (const [width, height] of [
-    [390, 844],
-    [375, 720],
-    [320, 568],
+    [844, 390],
+    [720, 375],
+    [568, 320],
   ]) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const errors = [];

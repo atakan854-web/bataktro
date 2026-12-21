@@ -23,7 +23,7 @@ const browser = await chromium.launch({
 try {
   for (const [width, height] of [
     [1366, 768],
-    [390, 844],
+    [844, 390],
   ]) {
     const p = await browser.newPage({ viewport: { width, height } });
     p.setDefaultTimeout(7000);

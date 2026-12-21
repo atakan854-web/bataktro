@@ -42,7 +42,7 @@ try {
     ['KOZ2554', ['H5', 'H4', 'D5', 'C5'], /Last 5 wins the tie/, 'last-five'],
     ['KOZ470', ['H5', 'C5', 'H9', 'S3'], /Highest trump wins/, 'trump-over-raise'],
   ]) {
-    const p = await open(390, 844, seed);
+    const p = await open(844, 390, seed);
     await click(p, 'solo');
     await click(p, 'bid:6');
     await buryCache(p, 'S');
@@ -61,7 +61,7 @@ try {
     await snap(p, file);
     await p.close();
   }
-  const d = await open(390, 844, 'KOZ786');
+  const d = await open(844, 390, 'KOZ786');
   const read = () => d.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')).run);
   const ready = () => d.waitForFunction(() => !document.querySelector('.playing:not([data-ready])'));
   await click(d, 'solo');
@@ -112,7 +112,7 @@ try {
   console.log('Defense complete', round.taken);
   await d.close();
   const a = await open(1280, 800),
-    b = await open(390, 844);
+    b = await open(844, 390);
   await snap(a, 'desktop');
   await snap(b, 'phone');
   await b.emulateMedia({ reducedMotion: 'no-preference' });
@@ -126,8 +126,7 @@ try {
   await buryCache(b, 'H');
   await b.waitForTimeout(750);
   await snap(b, 'play');
-  const space = await b.locator('#space').boundingBox();
-  await b.mouse.click(space.x + space.width * 0.095, space.y + space.height - 68);
+  await b.locator('#keys button:not(:disabled)').first().click();
   await b.waitForFunction(() => !document.querySelector('[data-go="play"]').disabled);
   await b.keyboard.press('8');
   assert.equal(await b.locator('#keys .chosen').count(), 1);

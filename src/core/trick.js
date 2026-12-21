@@ -63,7 +63,12 @@ export function obligation(hand, table, koz, locked = false) {
   const follow = hand.filter((c) => suitOf(c, koz) === led);
   const must = follow.length ? led : koz;
   const pool = follow.length ? follow : hand.filter((c) => suitOf(c, koz) === koz);
-  const same = hand.filter((c) => c.rank === top.rank && (!trumped || suitOf(c, koz) === koz));
+  // An off-suit rank match is allowed. A matching trump is still a cut.
+  const same = hand.filter((c) => {
+    if (c.rank !== top.rank) return false;
+    if (suitOf(c, koz) !== koz) return !trumped;
+    return must === koz;
+  });
   const higher = pool.filter((c) => c.rank > top.rank && (!trumped || must === koz));
   const cutting = !follow.length && pool.length && !trumped;
   const primary = cutting ? pool : higher;

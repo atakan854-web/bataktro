@@ -1,5 +1,5 @@
 // @ts-check
-import { hasSuit } from './cards.js';
+import { distinctSuits, hasSuit } from './cards.js';
 
 export const jokers = {
   cay: ['Spark', 3, 'Add 4 to your multiplier.'],
@@ -45,7 +45,7 @@ export function effects(ids, round) {
           case 'son':
             return round.handsLeft === 1 && { xmult: 3 };
           case 'gok':
-            return new Set(played.map((c) => c.suit)).size === 4 && { xmult: 3 };
+            return distinctSuits(played) === 4 && { xmult: 3 };
           case 'nazar':
             return koz && played.filter((c) => hasSuit(c, koz)).length >= 2 && { xmult: 2 };
           case 'simit':

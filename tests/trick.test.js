@@ -259,6 +259,20 @@ it('5♥ can be matched or raised. The latest 5 takes it, but Hearts still sets 
   expect(leader([...table, { seat: 3, card: raise }], 'S').seat).toBe(3);
   expect(leader([...table, { seat: 3, card: cut }], 'S').seat).toBe(3);
 });
+it('never cuts with an equal trump while still holding the opening suit', () => {
+  const table = [{ seat: 0, card: c(5, 'H') }];
+  const low = c(2, 'H'),
+    raise = c(9, 'H'),
+    trump = c(5, 'S'),
+    match = c(5, 'C');
+  expect(legalCards([trump, raise, low], table, 'S')).toEqual([raise]);
+  expect(legalCards([trump, low], table, 'S')).toEqual([low]);
+  expect(legalCards([trump, raise, match], table, 'S')).toEqual([raise, match]);
+  expect(legalCards([trump, match], table, 'S')).toEqual([trump, match]);
+  table.push({ seat: 1, card: trump });
+  expect(legalCards([trump, low], table, 'S')).toEqual([low]);
+  expect(legalCards([trump, match], table, 'S')).toEqual([trump]);
+});
 it('matches the live high rank and a non-trump never steals from trump', () => {
   const table = [
     { seat: 0, card: c(5, 'H') },

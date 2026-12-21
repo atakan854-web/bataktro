@@ -1,3 +1,4 @@
+import { limit } from '../core/flight.js';
 // @ts-check
 import './home.css';
 import { app, btn, esc, ib, muted, tone } from './common.js';
@@ -35,7 +36,7 @@ export function entrance(profile, run, table) {
    <h1 aria-label="Bataktro">${sign}</h1>
    <nav aria-label="Main menu">
      ${item('batak', 'Batak', table ? 'Deal ' + (table.step + 1) + '/4' : '4 × 12')}
-     ${item('solo', run ? 'Continue' : 'Solo Run', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + (run.phase === 'portal' ? 2 : 1)) + '/18') : 'New run')}
+     ${item('solo', run ? 'Continue' : 'Solo Run', run ? (run.flight ? (run.flight.letter ? 'Rematch' : 'Dawn') + ' · ' + Math.min(limit(run), run.step + (run.phase === 'portal' ? 2 : 1)) + '/' + limit(run) : run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + (run.phase === 'portal' ? 2 : 1)) + '/18') : 'Dawn Run')}
      ${item('masa', 'Multiplayer', /^[A-Z]{4}$/.test(room || '') ? 'Rejoin · ' + room : '2–6<span class="players-word"> players</span>')}
      ${item('deck', 'My deck', build(profile.changes).cards.length + ' cards')}
    </nav>

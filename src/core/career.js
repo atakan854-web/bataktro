@@ -1,3 +1,4 @@
+import { letterFor, limit } from './flight.js';
 // @ts-check
 import { HANDS } from './evaluate.js';
 import { hashSeed } from './rng.js';
@@ -42,6 +43,13 @@ export function record(p, r) {
   if (!r.daily && carriedCard(r)) p.openingCard = carriedCard(r);
   if (!r.daily && r.highlight?.handType && r.cleared > 0) p.echo = r.highlight.handType;
   const id = r.style || 'classic';
+  if (r.flight) {
+    const key = (r.flight.letter ? 'return' : 'flight') + r.flight.deck;
+    if (r.cleared || r.round.status === 'lost') p.letter = letterFor(r);
+    if (r.cleared === limit(r)) p.stamps[key] = Math.max(p.stamps[key] || 0, r.tier || 1);
+    for (const id of r.flight.links) p.stamps['link' + id] = 1;
+    return;
+  }
   if (r.endless) p.longest = Math.max(p.longest || 0, r.cleared - 18);
   if (r.cleared >= 18) p.stamps[id] = Math.max(p.stamps[id] || 0, r.tier || 1);
   if (r.daily && (!p.daily || p.daily.day <= r.daily))
@@ -59,6 +67,7 @@ export function collectCombo(p, run, trick) {
       score,
       handType,
       step: run.step,
+      stop: run.round?.stop ?? run.step,
       table: trick.table,
       side: trick.side,
       scoringIds,
@@ -77,7 +86,15 @@ export function collectCombo(p, run, trick) {
   const { events = [], chips, mult } = trick.result;
   const effects = events
     .filter((e) => e.jokerId && e.jokerId !== 'pot')
-    .map((e) => (e.jokerId === 'style' ? run.style : e.jokerId === 'boss' ? run.boss : e.jokerId));
+    .map((e) =>
+      e.jokerId === 'style'
+        ? run.style
+        : e.jokerId === 'boss'
+          ? run.boss
+          : e.jokerId === 'crew'
+            ? run.flight.deck
+            : e.jokerId,
+    );
   p.combos[handType] = {
     score,
     cards,

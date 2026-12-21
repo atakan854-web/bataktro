@@ -1,0 +1,462 @@
+#app:has(.outfit, .dawn-map) {
+  max-width: 850px;
+  gap: 10px;
+  padding-block: clamp(10px, 3dvh, 34px);
+}
+.outfit,
+.dawn-map {
+  width: 100%;
+  margin: auto;
+  display: grid;
+  gap: clamp(10px, 2.2dvh, 20px);
+}
+.dawn-cover,
+.manifest strong {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.dawn-cover {
+  justify-content: center;
+  text-align: left;
+}
+.dawn-cover .sun-gate {
+  width: clamp(80px, 15dvh, 148px);
+  flex-shrink: 0;
+  --sun: #ffcc5c;
+}
+.dawn-cover h1 {
+  font:
+    400 clamp(26px, 4.65vw, 46px)/1 Caprasimo,
+    serif;
+  margin: 0 0 6px;
+  color: var(--gold);
+}
+.rack {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+#app .rack button {
+  flex-direction: column;
+  text-align: center;
+  padding: 9px 4px;
+  gap: 3px;
+  font-size: 18px;
+  background: #133b32;
+  border: 2px solid #62816a;
+  color: #fff1cd;
+  box-shadow: 0 4px #061715;
+}
+#app .rack .chosen {
+  background: #ffd17b;
+  color: #201918;
+  box-shadow: 0 4px #a66337;
+  border-color: #fff0c8;
+  transform: translateY(-2px);
+}
+#app .rack small {
+  font:
+    400 13px/1.2 Rubik,
+    sans-serif;
+  color: inherit;
+}
+#app .rack svg,
+.manifest svg {
+  width: clamp(40px, 7.2dvh, 68px);
+  height: auto;
+  image-rendering: pixelated;
+}
+.manifest {
+  padding: 12px 0;
+  border-block: 1px dashed #c6c59277;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 20px;
+}
+.manifest strong {
+  font: var(--display);
+  font-size: 22px;
+  color: var(--gold);
+  grid-row: span 2;
+  gap: 8px;
+}
+.manifest small,
+.dawn-map p,
+.dawn-cover p,
+.manifest p,
+.route-note small {
+  margin: 0;
+  line-height: 1.4;
+}
+.manifest small b,
+.route-note b,
+.crew-strip b {
+  color: var(--gold);
+}
+.chart {
+  display: block;
+  width: min(100%, 490px);
+  justify-self: center;
+  margin: auto;
+}
+.chart polyline {
+  fill: none;
+  stroke: #708878;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.chart .traced {
+  stroke: var(--gold);
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+.chart circle {
+  stroke: #708878;
+  stroke-width: 2;
+  fill: #122e2a;
+}
+.chart text {
+  font:
+    bold 12px Rubik,
+    sans-serif;
+  fill: var(--ivory);
+  text-anchor: middle;
+}
+.chart .current circle {
+  stroke: #ffc26c;
+  fill: #772f25;
+}
+.chart .passed circle {
+  fill: #ffc26c;
+  stroke: #fff1be;
+}
+.chart .passed text {
+  fill: #203434;
+}
+.dawn-map p {
+  text-align: center;
+}
+.dawn-roads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+#app .path {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  background: linear-gradient(180deg, transparent, #0d2b25 70%);
+  box-shadow: none;
+  border: 1px solid var(--line);
+  padding: 14px;
+  align-items: start;
+  overflow: visible;
+  color: var(--ivory);
+  white-space: normal;
+}
+#app .path:hover,
+#app .path:focus-visible {
+  border-color: var(--gold);
+  background-color: #774c2b77;
+}
+.path .sun-gate {
+  width: min(23dvh, 180px);
+  --sun: #ffcf57;
+}
+.reef .sun-gate,
+.moon .sun-gate,
+.mirror .sun-gate {
+  --sun: #91ebfd;
+}
+.fire .sun-gate,
+.spark .sun-gate,
+.raid .sun-gate {
+  --sun: #ff8667;
+}
+.route-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font:
+    400 15px/1.35 Rubik,
+    sans-serif;
+}
+.route-note strong {
+  font: var(--display);
+  font-size: 26px;
+}
+.route-note small {
+  color: #bdd8cb;
+}
+.crew-strip {
+  padding: 6px 0;
+  border-block: 1px dashed var(--line);
+  text-align: left;
+}
+#app .power-row .ploy {
+  display: inline-flex;
+  background: #ffe295;
+  color: #292019;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  #app:has(.outfit, .dawn-map) {
+    padding-inline: 12px;
+  }
+  .rack {
+    gap: 10px 6px;
+  }
+  #app .rack button {
+    font-size: clamp(12px, 3.55vw, 16px);
+    padding: 8px 0;
+    min-width: 0;
+  }
+  #app .rack small {
+    display: none;
+  }
+  #app .rack svg {
+    width: min(14vw, 56px);
+  }
+  .manifest {
+    display: block;
+  }
+  .manifest strong {
+    margin-bottom: 4px;
+  }
+  .manifest svg {
+    display: none;
+  }
+  .dawn-roads {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  #app .path {
+    grid-template-rows: auto;
+    grid-template-columns: 26% 1fr;
+    padding: 10px;
+    align-items: center;
+  }
+  .path .sun-gate {
+    width: 100%;
+  }
+  .route-note {
+    gap: 5px;
+    font-size: 14px;
+    align-items: start;
+    text-align: left;
+  }
+  .route-note strong {
+    font-size: 22px;
+  }
+  .route-note small {
+    font-size: 12px;
+  }
+  .outfit > .line,
+  .dawn-map > .line {
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 3px;
+  }
+  .outfit > .line button,
+  .dawn-map > .line button {
+    font-size: 13px;
+  }
+  .dawn-cover {
+    gap: 10px;
+  }
+}
+#app .rack svg.companion,
+.manifest svg.companion {
+  aspect-ratio: 1;
+}
+.path.passing {
+  z-index: 3;
+  position: relative;
+}
+.path.passing .route-note {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rack .chosen svg {
+    animation: perk-hop 0.32s steps(4);
+  }
+  @keyframes perk-hop {
+    50% {
+      transform: translateY(-6px) rotate(-8deg);
+    }
+  }
+}
+@media (max-width: 380px) {
+  .outfit .dawn-cover .sun-gate {
+    width: 23vw;
+  }
+  .outfit .dawn-cover h1 {
+    font-size: 22px;
+  }
+  .dawn-map > .line button {
+    padding-inline: 3px;
+  }
+}
+@media (max-height: 490px), (max-width: 390px) and (max-height: 740px) {
+  #app.playing .power-row button.ploy {
+    font-size: 11px;
+    padding-inline: 5px;
+    min-height: 27px;
+  }
+  #app.playing .power-row:has(.ploy) .tag[data-go^='joker:'] {
+    font-size: 0;
+    gap: 0;
+    padding: 3px;
+    min-height: 27px;
+  }
+  #app.playing .power-row:has(.ploy) .tag[data-go^='joker:'] svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  #app.playing .power-row:has(.ploy) .perks-tag {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #app.playing .power-row:has(.ploy) {
+    justify-content: start;
+    gap: 2px;
+  }
+  #app.playing .power-row:has(.ploy) button.ploy {
+    font-size: 10px;
+    padding-inline: 2px;
+  }
+}
+.favor-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#app .power-row button[data-go='ally'] {
+  color: #331c07;
+  background: #ffbc65;
+}
+#app .mastery button > svg {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+#app button.invitation {
+  border: 2px solid #82dcce;
+  min-height: 76px;
+  gap: 12px;
+  background: #12403f;
+  color: var(--ivory);
+  text-align: left;
+  line-height: 1.15;
+  padding: 8px;
+}
+#app .invitation svg {
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
+}
+#app .invitation small {
+  display: block;
+  color: #d4eddf;
+  font-size: 13px;
+  margin: 4px 0;
+}
+#app .invitation strong {
+  color: var(--gold);
+  font-size: 15px;
+}
+#app .path .gatekeeper {
+  position: absolute;
+  right: 14%;
+  bottom: -3%;
+  width: min(11dvh, 26%);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 #0a181a85);
+}
+#app .path .gatekeeper svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.route-note .recruit {
+  color: #92e7cf;
+  font-weight: 600;
+}
+.path.passing .gatekeeper {
+  visibility: hidden;
+}
+@media (max-width: 620px) {
+  #app .path .gatekeeper {
+    right: 0;
+    bottom: -20%;
+    width: 55%;
+  }
+  .route-note {
+    gap: 4px;
+  }
+  .dawn-map {
+    gap: 10px;
+  }
+}
+@media (max-width: 380px) {
+  #app .dawn-map .path {
+    padding: 8px;
+  }
+  .route-note small {
+    font-size: 11.5px;
+  }
+}
+.next-chapter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-block: 1px solid #fff2;
+  padding: 10px 0;
+}
+.next-chapter > div:first-child,
+.next-chapter > div > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.next-chapter span {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  font: var(--display);
+  font-size: 16px;
+  color: var(--gold);
+}
+.next-chapter svg {
+  width: clamp(48px, 8vw, 86px);
+  height: auto;
+}
+.next-chapter small {
+  display: block;
+  font-size: 14px;
+  margin: 4px 0;
+  max-width: 48ch;
+}
+#app .next-chapter button {
+  font-size: clamp(12px, 1.9vw, 16px);
+  min-height: 36px;
+  padding: 5px 8px;
+}
+@media (max-width: 700px) {
+  .next-chapter {
+    gap: 8px;
+  }
+  .next-chapter > div > div {
+    gap: 4px;
+  }
+}

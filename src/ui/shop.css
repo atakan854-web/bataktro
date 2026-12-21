@@ -38,17 +38,6 @@
   color: #a2deb5;
   font-size: 14px;
 }
-.shop-foot {
-  position: relative;
-  padding: 10px 0 max(20px, env(safe-area-inset-bottom));
-  margin-bottom: -18px;
-}
-.shop-foot button {
-  padding-inline: 10px;
-}
-.shop-foot button:first-child {
-  white-space: nowrap;
-}
 .inventory .edits {
   flex-shrink: 0;
   max-width: 46%;
@@ -142,38 +131,6 @@ dialog:has(.catalog) select {
   height: 34px;
 }
 @media (max-width: 430px), (max-height: 760px) {
-  .shop h2 {
-    font-size: 31px;
-    margin: 4px 0;
-  }
-  .shop .money {
-    font-size: 25px;
-  }
-  .shop .receipt summary {
-    font-size: 15px;
-  }
-  .shop .grid {
-    gap: 9px;
-    margin: 10px 0;
-  }
-  .shop .item,
-  .shop .sold {
-    padding: 8px 6px;
-    gap: 4px;
-    min-height: 122px;
-  }
-  .shop .item strong {
-    font-size: 25px;
-  }
-  .shop .rule {
-    padding: 7px 0;
-  }
-  .shop .item small {
-    font-size: 11px;
-  }
-  .shop-foot button {
-    font-size: 14px;
-  }
   .profile .stats {
     margin: 8px 0;
   }
@@ -207,12 +164,6 @@ dialog:has(.catalog) select {
 .catalog .collection button {
   scroll-margin-block: 68px 24px;
 }
-.shop .tag,
-.shop .item,
-.shop .small {
-  scroll-margin-bottom: 88px;
-}
-
 .token,
 button .token {
   width: 23px;
@@ -225,71 +176,6 @@ button .token {
   margin: 0;
   width: 19px;
   height: 19px;
-}
-.shop .grid .token {
-  width: 40px;
-  height: 40px;
-  margin: 4px auto;
-  flex: none;
-}
-.shop .sold .token {
-  opacity: 0.82;
-}
-.shop .grid .item,
-.shop .grid .sold {
-  min-height: 160px;
-  gap: 5px;
-  padding: 12px;
-}
-.shop .item strong,
-.shop .sold strong {
-  font: var(--display);
-  font-size: 30px;
-}
-.shop .sold strong {
-  color: var(--ivory);
-}
-.shop .item span {
-  line-height: 1.3;
-}
-.shop .grid .item b {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.shop .item:disabled {
-  border-color: #759063;
-  color: #d4e0e1;
-}
-.shop .item small {
-  opacity: 0.92;
-}
-.shop-foot {
-  padding-bottom: 14px;
-  margin-bottom: -12px;
-}
-@media (max-height: 810px), (max-width: 440px) {
-  .shop .grid .item,
-  .shop .grid .sold {
-    min-height: 132px;
-    padding: 9px 4px;
-    gap: 3px;
-  }
-  .shop .item strong,
-  .shop .sold strong {
-    font-size: 25px;
-  }
-  .shop .grid .token {
-    width: 30px;
-    height: 30px;
-    margin: 1px auto;
-  }
-  .shop .item b {
-    font-size: 15px;
-  }
-  .shop .grid {
-    margin: 10px 0;
-  }
 }
 @media (max-width: 360px) {
   .tag .token {
@@ -308,44 +194,538 @@ button .token {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-@media (max-height: 900px), (max-width: 440px) {
-  .shop:has(.pin-drop) .grid :is(.item, .sold) {
-    min-height: 114px;
-    gap: 2px;
-    padding: 6px 4px;
-  }
-  .shop:has(.pin-drop) .grid .token {
-    width: 26px;
-    height: 26px;
-    margin: 0 auto;
-  }
-}
-@media (min-width: 850px) {
-  #app:has(.shop) {
-    max-width: min(976px, 95vw);
-    gap: 12px;
-    padding-block: clamp(14px, 3vh, 36px);
-  }
-  .shop .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin: 12px 0;
-  }
-  .shop .grid :is(.item, .sold) {
-    justify-content: center;
-    padding: 10px 6px;
-  }
-  .shop .grid :is(.item, .sold) strong {
-    font-size: 24px;
-  }
-  .shop .row.wrap {
-    justify-content: flex-start;
-    gap: 6px;
-  }
-}
 .showdown-prize {
   width: 100%;
   font-size: 15px;
   min-height: 42px;
   margin-block: 5px;
+}
+
+/* Two pages of the same ledger. The deck and portal stay within thumb reach. */
+#app:has(> .shop) {
+  width: 100%;
+  max-width: 1170px;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(2vw, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(2vw, env(safe-area-inset-left));
+  gap: clamp(6px, 1.6dvh, 20px);
+  justify-content: center;
+}
+#app:has(> .shop) header {
+  grid-template-columns: auto 1fr auto;
+  gap: 1.5vw;
+}
+#app:has(> .shop) header strong,
+.shop-victory,
+.shop-purse {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#app:has(> .shop) header strong {
+  max-width: none;
+  text-align: left;
+  justify-content: space-between;
+}
+.shop-victory {
+  font-size: clamp(24px, 3.2vw, 43px);
+  text-shadow: 0 3px #071c19;
+}
+.shop-victory .critter {
+  width: clamp(50px, 8vw, 94px);
+  height: auto;
+  filter: drop-shadow(0 4px 0 #0004);
+}
+.shop-victory small {
+  display: block;
+  margin-top: 5px;
+  color: #ceecb4;
+  font:
+    600 14px/1.2 Rubik,
+    sans-serif;
+}
+.shop-purse small {
+  display: none;
+}
+.shop-purse .money {
+  font-size: 1.25em;
+  white-space: nowrap;
+}
+.shop {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  min-height: 0;
+  gap: 1vw;
+  padding-block: 8px;
+  border-block: 1px dashed #ffe5a769;
+}
+.shop-ledger,
+.shop-stock {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 6px;
+  min-width: 0;
+}
+.shop-ledger {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 10px;
+}
+.shop-ledger > * {
+  flex: none;
+}
+.shop .duel-result {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.shop .duel-result b {
+  font: var(--display);
+  font-size: clamp(19px, 2.2vw, 27px);
+  color: #d5f395;
+}
+.shop .next-chapter {
+  flex-direction: column;
+  text-align: center;
+  gap: 6px;
+  background: #06182066;
+}
+.shop .next-chapter b {
+  font: var(--display);
+  font-size: 24px;
+}
+.shop .next-chapter small {
+  text-wrap: balance;
+  margin: 5px auto 10px;
+}
+.shop .shop-win {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.shop .receipt summary {
+  padding: 6px 0;
+}
+.shop .grid {
+  margin: 0;
+  gap: 12px;
+}
+.shop .grid :is(.item, .sold) {
+  border-radius: 13px 9px;
+  min-height: clamp(154px, 26dvh, 228px);
+  padding: 10px;
+  gap: 5px;
+}
+.shop .grid .item:enabled {
+  box-shadow:
+    inset 0 -5px var(--edge),
+    0 3px #091c20,
+    0 0 0 2px #091c20;
+}
+.shop .grid .token {
+  width: clamp(34px, 7dvh, 68px);
+  height: auto;
+  margin: 0;
+}
+.shop .grid strong {
+  font: var(--display);
+  font-size: clamp(21px, 2.1vw, 30px);
+}
+.shop .grid .item b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shop .row.wrap {
+  gap: 6px;
+  justify-content: start;
+}
+.shop .tag {
+  flex: 1;
+  padding: 6px 4px;
+  gap: 4px;
+}
+.shop .tag span span {
+  display: block;
+  font-weight: 400;
+}
+.shop-foot {
+  margin: 0;
+  gap: 2vw;
+}
+.shop-foot > button {
+  flex: none;
+  white-space: nowrap;
+}
+.shop-foot .crew-strip {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  max-height: 14dvh;
+}
+#app .shop-foot button.open-gate {
+  border-radius: 50px 14px 14px 50px;
+  font: var(--display);
+  font-size: clamp(19px, 2.1vw, 28px);
+  padding: 0 16px 0 0;
+}
+.shop-foot .open-gate .gate-icon {
+  width: clamp(58px, 10dvh, 94px);
+  margin: -3px 0 -3px -4px;
+}
+@media (max-height: 670px), (max-width: 840px) {
+  #app:has(> .shop) {
+    gap: 5px;
+    padding-block: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
+  }
+  .shop-victory .critter {
+    width: 48px;
+  }
+  .shop-victory small {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .shop-purse,
+  .shop-victory {
+    gap: 6px;
+  }
+  .shop {
+    padding-block: 0;
+    gap: 4px;
+  }
+  .shop-ledger {
+    gap: 3px;
+    padding-block: 3px;
+  }
+  .shop-purse small {
+    display: block;
+    font:
+      600 12px/1.2 Rubik,
+      sans-serif;
+    white-space: nowrap;
+  }
+  .shop-purse .money {
+    font-size: 1em;
+  }
+  .shop .duel-result {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .shop .duel-result b {
+    font-size: 17px;
+  }
+  .shop .next-chapter {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px;
+    padding: 4px 0;
+  }
+  .shop .next-chapter > div:last-child {
+    display: contents;
+  }
+  .shop .next-chapter > div > div,
+  .shop .next-chapter small {
+    grid-column: 1/-1;
+  }
+  .shop .next-chapter > div:first-child {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .shop .next-chapter span {
+    display: grid;
+    font-size: 13px;
+  }
+  .shop .next-chapter svg {
+    width: 36px;
+  }
+  .shop .next-chapter small {
+    font-size: 12px;
+    margin: 2px auto 5px;
+  }
+  .shop .next-chapter b {
+    font-size: 20px;
+    max-width: 12ch;
+    text-wrap: balance;
+  }
+  #app .shop .next-chapter button {
+    font-size: clamp(12px, 1.55vw, 14px);
+    padding: 4px;
+  }
+  .shop .receipt summary {
+    padding: 1px 0;
+    font-size: 14px;
+  }
+  .shop .grid {
+    gap: 7px;
+  }
+  .shop .grid :is(.item, .sold) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    align-items: center;
+    min-height: clamp(82px, 23dvh, 124px);
+    padding: 4px 5px 7px;
+    gap: 1px 5px;
+  }
+  .shop .grid .token {
+    grid-area: 1/1/3;
+    width: 32px;
+  }
+  .shop .grid strong {
+    grid-area: 2/2;
+    font-size: 19px;
+  }
+  .shop .grid small {
+    grid-area: 1/2;
+    font-size: 10px;
+  }
+  .shop .grid span {
+    grid-area: 3/1/4/-1;
+    font-size: 12px;
+    line-height: 1.13;
+  }
+  .shop .grid b {
+    grid-area: 4/1/5/-1;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .shop-stock {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 6px;
+    align-content: safe center;
+  }
+  .shop-stock .grid {
+    grid-column: 1/-1;
+  }
+  .shop-stock .row.wrap {
+    grid-row: 2;
+    gap: 4px;
+  }
+  .shop-stock .rule {
+    padding: 0;
+    border: none;
+  }
+  .shop-stock .rule b {
+    display: none;
+  }
+  .shop-stock .rule button {
+    min-height: 40px;
+    max-width: 108px;
+    font-size: 12px;
+  }
+  .shop-stock .tag .token {
+    display: none;
+  }
+  .shop-stock .tag {
+    min-height: 40px;
+  }
+  .shop .showdown-prize,
+  .shop .welcome-gift {
+    order: -1;
+  }
+  .shop .shop-win {
+    margin: 0;
+  }
+  .shop .shop-win button,
+  .shop .shop-win b {
+    font-size: 12px;
+  }
+  .shop .pin-drop {
+    font-size: 13px;
+    padding: 4px;
+    min-height: 0;
+    gap: 5px;
+  }
+  .shop .pin-drop .pin-face {
+    width: 30px;
+    height: 30px;
+  }
+  .shop .pin-drop small {
+    font-size: 12px;
+  }
+  .shop .rule {
+    font-size: 14px;
+  }
+  .shop .rule button {
+    padding: 4px 8px;
+  }
+  .shop .tag {
+    font-size: 12px;
+    padding-block: 3px 5px;
+  }
+  .shop-foot .crew-strip small {
+    font-size: 12px;
+    line-height: 1.14;
+  }
+  .shop-foot .crew-strip .line button {
+    padding: 3px 6px;
+  }
+  .shop-foot .crew-strip {
+    max-height: 56px;
+  }
+  .shop-foot .open-gate .gate-icon {
+    width: 54px;
+  }
+  .shop-foot > button:first-child {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 690px) {
+  .shop-victory {
+    font-size: 18px;
+  }
+  .shop-victory .critter,
+  .shop .tag .token {
+    display: none;
+  }
+  #app:has(> .shop) header strong {
+    font-size: 17px;
+  }
+  .shop .grid .token {
+    width: 21px;
+  }
+  .shop .grid strong {
+    font-size: 15px;
+  }
+  .shop .grid small {
+    font-size: 9px;
+  }
+  .shop .grid span {
+    font-size: 11px;
+  }
+  .shop .next-chapter b {
+    font-size: 16px;
+    max-width: 10ch;
+  }
+  .shop .next-chapter svg {
+    width: 28px;
+  }
+  .shop .next-chapter > div:first-child {
+    gap: 3px;
+  }
+  .shop .next-chapter span {
+    font-size: 11px;
+  }
+  #app .shop .next-chapter button {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  .shop-foot .crew-strip button {
+    font-size: 12px;
+  }
+  .shop-foot .crew-strip {
+    max-height: 64px;
+  }
+  .shop-foot .open-gate .gate-icon {
+    width: 45px;
+  }
+  #app .shop-foot button.open-gate {
+    font-size: 16px;
+    padding-right: 8px;
+  }
+  .shop-foot {
+    gap: 7px;
+  }
+}
+@media (max-height: 500px) and (min-width: 776px) {
+  .shop-stock .tag .token {
+    display: inline-block;
+    width: 21px;
+    height: 21px;
+    margin: 0;
+  }
+  .shop-stock .tag {
+    gap: 3px;
+    padding-inline: 3px;
+    line-height: 1.07;
+  }
+}
+dialog:has(.joker-market) {
+  width: min(950px, 96vw);
+}
+.joker-market {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(248px, 100%), 1fr));
+  gap: 9px;
+}
+.joker-market .offer-joker {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  grid-template-rows: auto 1fr;
+  gap: 4px 7px;
+  padding: 9px 11px 12px;
+  text-align: left;
+  align-items: center;
+}
+.offer-joker .token {
+  grid-row: 1/3;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+}
+.offer-joker em {
+  font: 600 15px Rubik;
+  color: var(--gold);
+}
+.offer-joker small {
+  grid-column: 2/-1;
+  font: 400 14px/1.23 Rubik;
+  align-self: start;
+}
+.offer-joker b {
+  font:
+    400 19px/1 'Bree Serif',
+    serif;
+}
+@media (max-height: 500px) {
+  .joker-market {
+    gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(min(214px, 100%), 1fr));
+  }
+  .joker-market .offer-joker {
+    padding: 7px 8px 10px;
+  }
+  .offer-joker small {
+    font-size: 13px;
+  }
+}
+.shop .shop-stock .tag {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--deep) 70%, transparent);
+  color: var(--ivory);
+  border: 1px solid #b4ddff4d;
+}
+.shop .shop-stock .tag:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.shop .shop-stock .tag span span {
+  color: var(--gold);
+  font-weight: 400;
+}
+dialog:has(.joker-market) {
+  max-width: min(950px, 96vw);
+}
+@media (max-height: 500px) {
+  .shop .shop-stock .tag span span {
+    display: none;
+  }
+  .shop .shop-stock .tag {
+    padding-inline: 2px;
+  }
+  .shop .shop-stock .row.wrap:has(.tag)::before {
+    content: 'Sell';
+    font: 600 12px Rubik;
+    opacity: 0.9;
+  }
+  .shop .shop-ledger .pin-drop {
+    background: none;
+    border: 0;
+  }
+  .shop .next-chapter {
+    background: linear-gradient(90deg, transparent, #081427a1 30%, #081427a1 70%, transparent);
+  }
 }

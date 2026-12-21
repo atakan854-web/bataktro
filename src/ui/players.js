@@ -20,6 +20,7 @@ const scarf = `<path fill="#f36a45" ${stroke} d="M25 83C28 104 85 117 102 98Q91 
 <path fill="#ffda80" d="M35 96l9-6 6 1-9 8zm17 6 12-10 7 1-13 11zm18 4 11-11 6 1-10 10z"/>`;
 const frog = (
   sad = false,
+  excited = false,
 ) => `<path ${stroke} fill="#75923b" d="M19 114C16 76 43 71 60 71S102 72 100 114Q61 122 19 114Z"/>
 <path fill="#f5cf78" d="M38 114q1-24 22-24t22 24q-19 5-44 0"/>
 ${scarf}
@@ -31,9 +32,13 @@ ${scarf}
 ${
   sad
     ? `<path fill="none" ${stroke} d="M18 41q12 5 24-5m36 0q12 10 24 5M29 75q28-15 62 0"/>`
-    : eye(31, 38, 15, ink, 3) +
-      eye(89, 37, 15, ink, -3) +
-      `<path fill="none" ${stroke} d="M14 68Q56 77 104 63m-4-2 7 5"/>`
+    : excited
+      ? `<path fill="none" ${stroke} d="M19 43Q30 19 44 41M77 41Q89 19 101 43"/>
+    <path fill="#541f32" ${stroke} d="M28 66Q60 72 94 65Q85 91 60 91Q39 90 28 66Z"/><path fill="#ff8675" d="M44 84Q59 71 79 83Q62 94 44 84Z"/>
+    <path fill="#ffe467" stroke="#402c20" stroke-width="2" d="M50 20L41 1L56 9L61 -2L68 10L83 2L73 21Z"/>`
+      : eye(31, 38, 15, ink, 3) +
+        eye(89, 37, 15, ink, -3) +
+        `<path fill="none" ${stroke} d="M14 68Q56 77 104 63m-4-2 7 5"/>`
 }
 <path fill="${ink}" d="M51 59l5 2-3 3-3-2zm14 2 5-3 1 4-4 2z"/>`;
 // A heron in a cravat. The beak always lands a little off centre.
@@ -68,5 +73,6 @@ ${eye(41, 53, 16, ink, 0)}${eye(79, 53, 16, ink, -1)}
 const portraits = [frog(), heron, newt, moth];
 export const face = (i) =>
   `<svg class="critter" viewBox="0 0 120 120" aria-hidden="true">${portraits[i]}</svg>`;
+export const cheeringFrog = `<svg class="critter cheering" viewBox="0 0 120 120" aria-hidden="true">${frog(false, true)}</svg>`;
 export const sadFrog = `<svg class="critter" viewBox="0 0 120 120" aria-hidden="true">${frog(true)}</svg>`;
 export const hostArt = portraits[0];

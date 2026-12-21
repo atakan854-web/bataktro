@@ -15,13 +15,13 @@ const browser = await chromium.launch({
 try {
   const sizes = process.env.NARROW
     ? [
-        [844, 390],
-        [320, 568],
+        [667, 375],
+        [568, 320],
       ]
     : [
         [1366, 800],
-        [390, 844],
-        [375, 720],
+        [844, 390],
+        [720, 375],
       ];
   for (const [width, height] of sizes) {
     const page = await browser.newPage({ viewport: { width, height } });
@@ -53,6 +53,7 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(process.env.BAT_URL || 'http://localhost:4173/');
     await click('solo');
+    await click('voyage');
     await click('start');
     await click('atlas');
     await click('close');
@@ -129,16 +130,16 @@ try {
     assert.ok(after.shadowUsed);
     assert.equal(after.history[0].winner, 0);
     assert.equal(after.history[0].shadow.id, 'D11');
-    const last = Object.assign(newRun('LAST6', []), { phase: 'portal', step: 1, seals: 1 });
+    const last = Object.assign(newRun('LAST12', []), { phase: 'portal', step: 1, seals: 1 });
     enterGate(last, 'next');
     bid(last, 0);
     last.round.discardsLeft = 0;
-    for (const id of ['C14', 'D3', 'S9', 'S3', 'C4', 'H9', 'S6']) play(last, [id], false, id === 'C14');
+    for (const id of ['S6', 'S12', 'C13', 'C12', 'S14', 'C4', 'C5']) play(last, [id], false, id === 'C12');
     await resume(last);
     await page.locator('.playing[data-ready]').waitFor();
     await shot('grit-shadow');
     assert.match(await page.locator('[data-go=shadow]').innerText(), /3 Grit/i);
-    assert.match(await page.locator('#hint').innerText(), /370/);
+    assert.match(await page.locator('#hint').innerText(), /770/);
     await click('shadow');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('bataktro.v1')).run.phase === 'trait');
     assert.equal((await read()).run.seals, 1);
@@ -198,7 +199,7 @@ try {
     await click('glassTrump:H');
     assert.equal((await read()).run.round.koz, 'H');
     assert.equal((await read()).run.round.escape.exact, 1);
-    if (width === 390) {
+    if (width === 844) {
       enterGate(alt, 'escape');
       for (const id of ['H4', 'C6', 'D2']) play(alt, [id]);
       await resume(alt);

@@ -62,7 +62,28 @@ const glyphs = {
     bead(36, 35, 14) +
     shape('M36 26L42 35 36 44 30 35Z', red),
   fincan: leaf + bead(16, 34, 9, paper) + bead(39, 35, 10, red) + bead(26, 16, 12),
-  level: shape('M4 35L28 8 53 35 38 32 38 50 18 50 18 32Z', green),
+  level:
+    shape('M5 12L31 7 39 47 13 52Z', red) +
+    shape('M16 9L45 11 43 51 14 49Z', paper) +
+    shape('M29 13L40 29 28 41 18 28Z', blue) +
+    shape('M22 30L29 22 35 30 31 29 31 36 26 35 26 29Z', green) +
+    shape('M44 1L47 9 55 12 47 15 44 23 41 15 34 12 41 9Z'),
+  suit:
+    shape('M6 11L36 5 44 44 13 51Z', paper) +
+    shape('M23 38Q4 26 14 20Q19 16 22 21Q24 13 30 17Q39 22 23 38', red) +
+    shape('M28 39L48 6Q54 1 54 8L35 41Z') +
+    shape('M35 41Q33 53 16 52Q22 47 22 42Q24 36 29 36Z', blue),
+  boost:
+    shape('M6 9L37 4 46 44 15 51Z', paper) +
+    '<g transform="translate(10 7) scale(.75)">' +
+    spark +
+    bead(29, 28, 7, red) +
+    '</g>',
+  copy:
+    shape('M2 12L27 3 40 39 15 48Z', blue) +
+    shape('M18 8L49 12 44 52 13 48Z', paper) +
+    shape('M31 17L40 31 28 42 20 28Z', red),
+  remove: shape('M9 6L40 9 39 46 6 43Z', paper) + shape('M5 23L52 29 48 37 4 31Z', red),
   usta: shape('M3 48L36 15 43 23 11 54Z', red) + shape('M19 12Q41 -3 53 19L46 32 34 21 30 24Z', paper),
 };
 const stamps = Object.fromEntries(

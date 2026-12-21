@@ -13,10 +13,14 @@ export function installLan({ httpServer, middlewares }) {
       .flat()
       .find(
         (a) =>
-          a.family === 'IPv4' && !a.internal && /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address),
+          a.family === 'IPv4' &&
+          !a.internal &&
+          /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address),
       );
     const share =
-      local && ['0.0.0.0', '::'].includes(addr.address) && /^(localhost|127\.0\.0\.1):/.test(req.headers.host);
+      local &&
+      ['0.0.0.0', '::'].includes(addr.address) &&
+      /^(localhost|127\.0\.0\.1):/.test(req.headers.host);
     res.setHeader('Content-Type', 'application/json');
     res.end(
       JSON.stringify({ version: 'BTK1', origin: share ? 'http://' + local.address + ':' + addr.port : null }),
@@ -25,7 +29,8 @@ export function installLan({ httpServer, middlewares }) {
   const ws = new WebSocketServer({ noServer: true, maxPayload: 16384 });
   httpServer.on('upgrade', (req, socket, head) => {
     if (req.url !== '/bataktro-room') return;
-    if (!['http://', 'https://'].some((s) => req.headers.origin === s + req.headers.host)) return socket.destroy();
+    if (!['http://', 'https://'].some((s) => req.headers.origin === s + req.headers.host))
+      return socket.destroy();
     ws.handleUpgrade(req, socket, head, (client) => ws.emit('connection', client));
   });
   const clock = setInterval(() => {
@@ -70,6 +75,7 @@ export function installLan({ httpServer, middlewares }) {
       if (!slot) return;
       const host = slot === room.seats[0];
       if (host && room.match.phase === 'lobby') {
+        clearTimeout(room.timer);
         rooms.delete(code);
         room.seats.slice(1).forEach((s) => s.send?.({ closed: true }));
       } else {
@@ -77,6 +83,7 @@ export function installLan({ httpServer, middlewares }) {
         if (host)
           room.expiry = setTimeout(() => {
             if (!slot.send && rooms.get(code) === room) {
+              clearTimeout(room.timer);
               rooms.delete(code);
               room.seats.forEach((s) => s.send?.({ closed: true }));
             }

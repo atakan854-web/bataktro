@@ -1,4 +1,20 @@
 // @ts-check
+import { circuit, bossStep, orderFrom, opener, freeze } from './blinds.js';
+import {
+  beginFlight,
+  finalCall,
+  flightTarget,
+  flightDeal,
+  flightEffects,
+  resolveFlight,
+  bossReady,
+  ployReply,
+  crews,
+  wardens,
+  limit,
+  setRoute,
+} from './flight.js';
+export const capacity = (r) => (r.flight ? 4 : 5);
 import { canEscape, startEscape, judge, shadow, shadowCost, perfect } from './escape.js';
 import { caught, hasSkill, announce, guard, capture, lockedLoss } from './rivalry.js';
 import { markRelic, grantRelic } from './fables.js';
@@ -13,6 +29,12 @@ import { mirrorSlot, layCache, takeBid, tableOffer, finishTableDeal } from './au
 import { leader, chooseBot, signature, legalCards, suitOf, resolveCard } from './trick.js';
 
 export const traits = {
+  rime: ['Rime', 'Win after a loss to double the score of that trick.'],
+  bram: ['Bram', 'Once per deal, paint a past rival card onto the Sidecard. Score it on this trick for ×2.'],
+  skiff: [
+    'Skiff',
+    'Once per deal when you lead, change trump for the rest of the deal. Win that trick for ×2.',
+  ],
   tray: ['Moon Dust', 'Get 20 extra chips for each trick you win.'],
   tea: ['Pulse', 'Score ×1.25 on every trick you win.'],
   cut: ['Trump Drive', 'Score ×1.5 when you win with a trump.'],
@@ -23,6 +45,7 @@ export const names = safeNames;
 export const stages = ['Small Blind', 'Big Blind', 'Boss Blind'];
 export const targets = [160, 1250, 4950, 9000, 16750, 30000];
 export const bosses = {
+  ...wardens,
   sessiz: ['Blackout', 'One swap. Score with the Sidecard to refill it.'],
   zor: ['The Pact', 'Make your bid or stop the rival bidder.'],
   sabir: ['Slow Burn', 'The first two tricks score half points. The next six score ×1.5.'],
@@ -74,9 +97,11 @@ function baseTarget(r, step) {
   return Math.round(tier * targets[Math.floor(step / 3)] * factor * gravity);
 }
 export const targetAt = (r, step = r.step, flare = r.flareAt === step) =>
-  step === r.showdown?.step
-    ? r.showdown.target
-    : Math.round(baseTarget(r, step) * (step === r.huntAt ? 1.5 : flare ? 1.2 : 1));
+  r.flight
+    ? flightTarget(r, step, step === r.showdown?.step)
+    : step === r.showdown?.step
+      ? r.showdown.target
+      : Math.round(baseTarget(r, step) * (step === r.huntAt ? 1.5 : flare ? 1.2 : 1));
 export function huntOffer(r) {
   const step = r.step + 1;
   if (
@@ -112,10 +137,11 @@ export function challengeOffer(r) {
 }
 export const inDuel = (r) => r.showdown?.step === r.step && !!r.showdown;
 // Already accepted Showdowns keep the rules that were offered.
-export const mustBid = (r) => binding(r) || r.boss === 'zor' || (inDuel(r) && !!r.showdown.binding);
+export const mustBid = (r) =>
+  (circuit(r) && !!r.boss) || binding(r) || r.boss === 'zor' || (inDuel(r) && !!r.showdown.binding);
 export const bossAt = (r, step = r.step) =>
-  step % 3 === 2 ? r.order[Math.floor(step / 3) % r.order.length] : '';
-export function newRun(seed, changes, dev = false, style = 'classic', tier = 1) {
+  bossStep(r, step) ? r.order[Math.floor(step / 3) % r.order.length] : '';
+export function newRun(seed, changes, dev = false, style = 'classic', tier = 1, crew = '') {
   const run = {
     seed,
     style,
@@ -147,10 +173,19 @@ export function newRun(seed, changes, dev = false, style = 'classic', tier = 1) 
     retry: tier >= 7 ? 0 : 1,
     format: 2,
   };
+  if (crew) beginFlight(run, crew);
   prepare(run);
   return run;
 }
 
+// The live edition adds a four-table blind rotation. Restored six-gate flights
+// retain their contracted routes, shop state and previously revealed cards.
+export function dawnRun(seed, changes, tier, deck) {
+  const r = newRun(seed, changes, false, 'classic', tier, deck);
+  r.flight.circuit = true;
+  prepare(r);
+  return r;
+}
 export function deckOf(run) {
   const deck = build(run.changes, false);
   if (run.dev) {
@@ -208,7 +243,7 @@ export function prepare(r, second = false) {
   const side = round.drawPile.shift();
   r.round = {
     ...round,
-    stop: r.step,
+    stop: r.flight?.place ?? r.step,
     hunt: r.huntAt === r.step,
     lab,
     others,
@@ -220,8 +255,17 @@ export function prepare(r, second = false) {
   };
   layCache(r.round, r.seed + ':' + r.step + (second ? ':again' : ''));
   // A rematch deals a new hand to the opponent named on the portal.
-  const rival = inDuel(r) && r.showdown.seat;
+  flightDeal(r);
+  if ((r.flight || r.seated) && r.round.stop % 3 === 2) r.round.clockwise = true;
+  if (r.flight && r.boss === 'ice') freeze(r.round);
+  const rival =
+    r.flight?.letter && !r.step
+      ? r.flight.letter.seat
+      : r.flight && r.boss
+        ? 1
+        : opener(r) || (inDuel(r) && r.showdown.seat);
   r.round.rival = rival ? offer(others[rival - 1], rival) : challenge(r.round);
+  if (r.flight && inDuel(r)) r.showdown.seat = r.round.rival.seat;
   r.bid = 0;
   r.lastHand = null;
   r.reward = null;
@@ -264,10 +308,17 @@ export function upgrade(r) {
 export function retry(r) {
   check(r.phase === 'bank' && r.retry && r.round.status === 'lost' && !finalPicks(r) && r.round.others);
   r.retry--;
+  if (r.flight) r.flight.wins += r.round.taken[0];
   prepare(r, true);
 }
 // The fourth perk rotates after each boss. The conditional boosts have a two-pick limit.
-export const perkOptions = (r) => ['tray', 'tea', 'cut', Math.floor(r.step / 3) % 2 ? 'chase' : 'link'];
+export const perkOptions = (r) => [
+  ...(r.flight ? [r.boss === 'wax' ? 'bram' : r.boss === 'ice' ? 'rime' : 'skiff'] : []),
+  'tray',
+  'tea',
+  'cut',
+  Math.floor(r.step / 3) % 2 ? 'chase' : 'link',
+];
 export const perkLimit = (id) => (['cut', 'link', 'chase'].includes(id) ? 2 : Infinity);
 export function pickTrait(r, id) {
   check(
@@ -289,7 +340,7 @@ export function bid(r, n) {
     takeBid(r, n ? 0 : s.rival.seat, n || s.rival.bid);
     if (n === 0 && r.step > 0) announce(s);
   }
-  if (r.phase === 'play' && s.contract > 0) for (let seat = s.contract; seat < 4; seat++) respond(s, seat);
+  if (r.phase === 'play' && s.contract > 0) openTrick(s, s.contract);
 }
 // Spend surplus coins before bidding to plan a combo with the actual reserve.
 export const scanCost = (r) => (hasSkill(r, 3) ? 0 : 10 + 2 * Math.floor(r.step / 3));
@@ -317,28 +368,34 @@ export function trump(r, koz) {
 export function scoreTrick(r, table) {
   const s = r.round;
   const held = deckOf(r).held;
-  const perks = r.traits.map((id) => ({
-    name: traits[id][0],
-    id,
-    hooks: {
-      onHandScored: ({ scoringIds }) =>
-        id === 'link'
-          ? scoringIds.includes(s.side.id)
-            ? { xmult: 1.6 }
-            : null
-          : id === 'chase'
-            ? table[0].seat !== 0
-              ? { xmult: 1.65 }
+  const perks = r.traits
+    .filter((id) => id !== 'bram' && id !== 'skiff')
+    .map((id) => ({
+      name: traits[id][0],
+      id,
+      hooks: {
+        onHandScored: ({ scoringIds }) =>
+          id === 'rime'
+            ? s.misses
+              ? { xmult: 2 }
               : null
-            : id === 'tray'
-              ? { chips: 20 }
-              : id === 'tea'
-                ? { xmult: 1.25 }
-                : suitOf(leader(table, s.koz).card, s.koz) === s.koz
-                  ? { xmult: 1.5 }
-                  : null,
-    },
-  }));
+            : id === 'link'
+              ? scoringIds.includes(s.side.id)
+                ? { xmult: 1.6 }
+                : null
+              : id === 'chase'
+                ? table[0].seat !== 0
+                  ? { xmult: 1.65 }
+                  : null
+                : id === 'tray'
+                  ? { chips: 20 }
+                  : id === 'tea'
+                    ? { xmult: 1.25 }
+                    : suitOf(leader(table, s.koz).card, s.koz) === s.koz
+                      ? { xmult: 1.5 }
+                      : null,
+      },
+    }));
   const base = { id: 'pot', name: 'Trick', hooks: { onHandScored: () => ({ chips: 20, mult: s.misses }) } };
   const style = {
     id: 'style',
@@ -357,7 +414,13 @@ export function scoreTrick(r, table) {
     id: 'boss',
     name: bosses[r.boss]?.[0],
     hooks: {
-      onHandScored: ({ scoringIds }) => {
+      onHandScored: ({ scoringIds, handType }) => {
+        if (
+          circuit(r) &&
+          r.boss === 'wax' &&
+          s.history.findLast((t) => !t.winner)?.result?.handType === handType
+        )
+          return { xmult: 0.5 };
         if (r.boss === 'agir') return { xmult: suitOf(leader(table, s.koz).card, s.koz) === s.koz ? 0.5 : 2 };
         if (r.boss === 'sabir') return { xmult: s.handsPlayed < 2 ? 0.5 : 1.5 };
         if (r.boss === 'yanci' && scoringIds.includes(s.side.id)) return { xmult: 2 };
@@ -368,7 +431,7 @@ export function scoreTrick(r, table) {
   return scoreHand([...table.map((t) => t.card), s.side], s.hand, {
     koz: s.koz,
     handLevels: r.levels,
-    jokers: [base, ...effects(held, s), ...perks, style, extra],
+    jokers: [base, ...flightEffects(r, table, held), ...effects(held, s), ...perks, style, extra],
   });
 }
 function throwToTable(s, seat, card) {
@@ -376,10 +439,16 @@ function throwToTable(s, seat, card) {
   if (s.trumpBroken === false && suitOf(played, s.koz) === s.koz) s.trumpBroken = true;
   s.table.push({ seat, card: played });
 }
+function openTrick(s, first) {
+  for (const seat of orderFrom(s, first)) {
+    if (seat === 0) break;
+    respond(s, seat);
+  }
+}
 function respond(s, seat) {
   const cards = s.others[seat - 1];
   const move = s.stop == null ? null : tell(s.stop, seat);
-  const guardCard = guard(s, seat);
+  const guardCard = ployReply(s, seat) ?? guard(s, seat);
   const special = move == null || guardCard ? null : signature(cards, s.table, s.koz, seat, move);
   const card =
     guardCard ??
@@ -405,7 +474,7 @@ export function canCounter(r) {
   return (
     r.phase === 'play' &&
     !s.trade &&
-    (defend(s) || hasSkill(r, 4)) &&
+    (defend(s) || hasSkill(r, 4) || r.flight?.deck === 'thief') &&
     s.table.length > 0 &&
     s.discardsLeft > 0 &&
     legalCards([...s.hand, s.side], s.table, s.koz).includes(s.side) &&
@@ -428,6 +497,7 @@ export function undoCounter(r) {
   delete s.trade;
 }
 function exchange(s, card, cost = 1) {
+  delete s.allyBefore;
   s.hand[s.hand.indexOf(card)] = s.side;
   s.side = card;
   s.discardsLeft -= cost;
@@ -459,6 +529,7 @@ export function rescue(r) {
   const s = r.round,
     next = rescueCard(r);
   check(next, 'No legal rescue is available.');
+  delete s.allyBefore;
   s.rescued = true;
   s.drawPile.splice(s.drawPile.indexOf(next), 1);
   s.drawPile.push(s.side);
@@ -469,6 +540,7 @@ export function turnSide(r) {
   const s = r.round;
   check(r.phase === 'play' && s.table.length && s.discardsLeft && s.drawPile.length);
   delete s.trade;
+  delete s.allyBefore;
   s.drawPile.push(s.side);
   s.side = s.drawPile.shift();
   s.discardsLeft--;
@@ -483,8 +555,16 @@ export function redeem(r) {
   r.seals -= 3;
 }
 export function minimum(r, raising = !defend(r.round), step = r.step) {
-  const base = r.echo || step >= 2 || (step === 1 && r.fireFloor) ? 2 : 1;
+  const base =
+    circuit(r) && step % 4 >= 2 ? 3 : r.flight || r.echo || step >= 2 || (step === 1 && r.fireFloor) ? 2 : 1;
   return raising && r.broken ? base + 1 : base;
+}
+// Before a lead, returning to an earlier Sidecard unwinds that part of
+// the exchange chain. It spends neither swaps nor bonus chips.
+export function refundSwaps(s, id) {
+  if (!s.leadSwaps || s.table.length || s.allyBefore) return 0;
+  const index = s.leadSwaps.indexOf(id);
+  return index < 0 ? 0 : s.leadSwaps.length - index;
 }
 export function play(r, ids, swap = false, copy = false) {
   check(r.phase === 'play' && ids.length === 1, 'Play one card on your turn.');
@@ -504,14 +584,27 @@ export function play(r, ids, swap = false, copy = false) {
   const index = s.hand.indexOf(card);
   if (swap) {
     check(!card.mirror, 'Play the Mirror Joker instead of trading it.');
+    const refund = refundSwaps(s, card.id);
+    if (refund) {
+      exchange(s, card, -refund);
+      s.leadSwaps.length -= refund;
+      return null;
+    }
     check(
       s.discardsLeft > 0 && !s.table.length,
       'You can only swap a card from your hand when you play first.',
     );
+    if (circuit(r)) {
+      if (s.allyBefore) delete s.leadSwaps;
+      (s.leadSwaps ??= []).push(s.side.id);
+    }
     exchange(s, card);
     return null;
   }
+  delete s.leadSwaps;
+  if (s.trade && r.flight) s.tradedCard = s.trade.incoming;
   delete s.trade;
+  delete s.allyBefore;
   const before = s.table.length;
   const cost = shadowCard ? shadowCost(r) : 0;
   s.hand.splice(index, 1);
@@ -530,7 +623,10 @@ export function play(r, ids, swap = false, copy = false) {
   }
   if (shadowCard) s.shadowUsed = true;
   throwToTable(s, 0, shadowCard || card);
-  for (let seat = 1; s.table.length < 4; seat++) respond(s, seat);
+  for (const seat of orderFrom(s, 0).slice(1)) {
+    if (s.table.length === 4) break;
+    respond(s, seat);
+  }
   const winner = leader(s.table, s.koz).seat;
   const result = winner === 0 && !r.classicTable ? scoreTrick(r, s.table) : null;
   const wasStopped = stopped(s);
@@ -538,7 +634,10 @@ export function play(r, ids, swap = false, copy = false) {
   s.taken[winner]++;
   s.score += points;
   s.misses = winner
-    ? Math.min(r.style === 'trader' ? 2 : Infinity, s.misses + (r.style === 'comeback' ? 2 : 1))
+    ? Math.min(
+        r.style === 'trader' ? 2 : Infinity,
+        s.misses + (r.style === 'comeback' || r.flight?.deck === 'moth' ? 2 : 1),
+      )
     : 0;
   s.handsPlayed++;
   s.handsLeft--;
@@ -583,7 +682,8 @@ export function play(r, ids, swap = false, copy = false) {
       s.discardsLeft++;
       detail.undertow = true;
     }
-    if (!inDuel(r) && !s.hunt && !s.escape) markRelic(r, detail);
+    if (r.flight) resolveFlight(r, detail, deckOf(r).held);
+    else if (!inDuel(r) && !s.hunt && !s.escape) markRelic(r, detail);
   }
   s.history.push(detail);
   r.lastHand = detail;
@@ -591,14 +691,14 @@ export function play(r, ids, swap = false, copy = false) {
   s.table = [];
   if (r.classicTable) {
     if (!s.handsLeft) finishTableDeal(r);
-    else if (winner) for (let seat = winner; seat < 4; seat++) respond(s, seat);
+    else if (winner) openTrick(s, winner);
     return detail;
   }
   if (s.escape) {
     judge(s, detail);
     if (s.status === 'won') settle(r, true);
     else if (s.status === 'lost') r.phase = 'bank';
-    else if (winner) for (let seat = winner; seat < 4; seat++) respond(s, seat);
+    else if (winner) openTrick(s, winner);
     return detail;
   }
   const hit = defend(s) ? stopped(s) : s.taken[0] >= r.bid;
@@ -607,16 +707,18 @@ export function play(r, ids, swap = false, copy = false) {
   const us = s.taken[0],
     them = s.taken[s.rival?.seat] ?? 0;
   const sealAlive = !!s.rival && us <= them && us + s.handsLeft > them;
-  const ahead = !inDuel(r) || us > them + s.handsLeft;
+  const ahead = !!duel || !(inDuel(r) || (circuit(r) && r.boss && defend(s))) || us > them + s.handsLeft;
   const hunting =
     s.hunt && s.marks?.some((m) => m.claimed === null) && (defend(s) || us + s.handsLeft >= r.bid);
-  const reached = !hunting && s.score >= s.target && ahead && (!duel || (!s.handsLeft && duel.won));
+  const reached =
+    bossReady(r) && !hunting && s.score >= s.target && ahead && (!duel || (!s.handsLeft && duel.won));
   if (r.press) {
     r.press.won = winner === 0;
     if (!winner) r.levels[r.press.id] = (r.levels[r.press.id] ?? 1) + 1;
     s.status = 'won';
     settle(r, true);
   } else if (
+    !r.flight &&
     !defend(s) &&
     reached &&
     s.taken[0] + s.handsLeft < r.bid &&
@@ -634,17 +736,18 @@ export function play(r, ids, swap = false, copy = false) {
     (hit || (!s.handsLeft && r.boss !== 'zor' && (defend(s) || !mustBid(r))))
   ) {
     s.status = 'won';
-    if (!winner && s.handsLeft && r.step !== 17) r.phase = 'claim';
+    if (!winner && s.handsLeft && r.step !== limit(r) - 1) r.phase = 'claim';
     else settle(r, hit);
   } else if (!s.handsLeft || decided) {
     if (decided) s.loss = decided;
+    else if (!bossReady(r) || (duel && !duel.won)) s.loss = 'warden';
     s.status = 'lost';
     // The contract settles even if the score target was missed. A retry keeps this balance.
     s.contractPay = payout(r, hit).wager;
     r.money += s.contractPay;
     r.phase = 'bank';
   } else if (winner !== 0) {
-    for (let seat = winner; seat < 4; seat++) respond(s, seat);
+    openTrick(s, winner);
   }
   return detail;
 }
@@ -659,7 +762,10 @@ export function exitOffer(r) {
     !s.handsLeft ||
     s.score < s.target ||
     s.taken[0] < minimum(r) ||
-    r.step === 17 ||
+    (circuit(r) && r.boss && s.taken[0] <= s.taken[s.contract] + s.handsLeft) ||
+    r.step === limit(r) - 1 ||
+    !bossReady(r) ||
+    s.ploy ||
     (r.boss === 'zor' && !stopped(s))
   )
     return;
@@ -719,18 +825,19 @@ export function payout(r, hit = true) {
   // A missed contract never qualifies for base pay, interest or fire.
   // The swap was already awarded at the table. Coins require a good contract.
   const missed = !defend(s) && !hit && r.bid > 0;
-  const blind = missed ? 0 : 3 + (r.step % 3);
+  const pot = circuit(r) && r.flight.log.at(-1) === 'purse' && hit ? 7 : 0;
+  const blind = missed ? 0 : 3 + (r.step % 3) + pot;
   const interest = missed ? 0 : Math.min(r.tier >= 5 ? 2 : 5, Math.max(0, Math.floor(r.money / 5)));
   const spare = !hit ? 0 : Math.floor((s.handsLeft + Number(!!r.press)) / 2);
   const stake = r.press?.won === false ? risk(r) : 0;
-  const gate = !missed && r.flareAt === r.step ? firePay(r.step) : 0;
+  const gate = !missed && r.flareAt === r.step && (!r.flight || r.step < limit(r) - 1) ? firePay(r.step) : 0;
   const pinPay = hit && !defend(s) && r.bid && hasSkill(r, 2) ? 3 : 0;
-  const bounty = !missed && s.mark?.claimed === 0 ? 3 : 0;
+  const bounty = !missed && (s.spy ? caught(s).length > 0 : s.mark?.claimed === 0) ? 3 : 0;
   const total = blind + spare + interest + wager - stake + gate + bounty + pinPay;
-  return { blind, wager, interest, spare, total, stake, gate, bounty, pinPay };
+  return { blind, wager, interest, spare, total, stake, gate, bounty, pinPay, pot };
 }
-export const openingGoal = (r) => (r.step === 0 && r.echo && !r.round.escape ? 2400 : 0);
-export const bonusGoal = (r) => openingGoal(r) || (r.boss && r.step < 17 ? r.round.target * 3 : 0);
+export const openingGoal = (r) => (!r.flight && r.step === 0 && r.echo && !r.round.escape ? 2400 : 0);
+export const bonusGoal = (r) => openingGoal(r) || (r.boss && r.step < limit(r) - 1 ? r.round.target * 3 : 0);
 export const freeRoll = (r) => !!r.reward?.over && !r.refresh;
 function settle(r, hit) {
   r.reward = payout(r, hit);
@@ -757,12 +864,13 @@ function settle(r, hit) {
     r.reward.hunt = caught(r.round).map((m) => m.combo);
     for (const id of r.reward.hunt) r.levels[id] = (r.levels[id] ?? 1) + 1;
   }
-  if (!r.broken) r.reward.relic = grantRelic(r);
+  if (!r.broken && !r.flight) r.reward.relic = grantRelic(r);
   const rival = r.round.rival?.seat;
   if (rival) {
     const [you, them] = [r.round.taken[0], r.round.taken[rival]];
     (r.duels ??= [])[r.step] = {
       rival,
+      ...(r.flight ? { stop: r.round.stop } : {}),
       you,
       them,
       broken: r.broken,
@@ -772,9 +880,15 @@ function settle(r, hit) {
     };
     if (you > them) r.seals = (r.seals ?? 0) + 1;
   }
-  if (!r.broken && r.step === 17 && r.flareAt === 17) r.fireVault = true;
+  if (!r.broken && r.step === limit(r) - 1 && r.flareAt === r.step) r.fireVault = true;
+  if (r.flight) {
+    const f = r.flight;
+    f.wins += r.round.taken[0];
+    if ((r.boss && r.step < limit(r) - 1 && !r.broken && r.flareAt === r.step) || f.log.at(-1) === 'mirror')
+      f.focus = Math.min(6, f.focus + 1);
+  }
   r.cleared++;
-  r.phase = r.cleared === 18 ? 'bank' : r.boss ? 'trait' : 'shop';
+  r.phase = r.cleared === limit(r) ? 'bank' : r.boss ? 'trait' : 'shop';
   r.refresh = 0;
   if (r.phase !== 'bank') dealShop(r);
   if (r.round.escape && r.step > 0) openPortal(r);
@@ -802,6 +916,12 @@ export function nextRound(r, flare = false, duel = false, hunt = false) {
   enterGate(r, flare ? 'flare' : duel ? 'showdown' : hunt ? 'hunt' : 'next');
 }
 export function enterGate(r, route) {
+  if (r.flight) {
+    setRoute(r, route);
+    r.step++;
+    prepare(r);
+    return;
+  }
   check(['next', 'flare', 'showdown', 'hunt', 'escape'].includes(route));
   check(r.phase === 'portal' || (r.phase === 'shop' && route === 'next'));
   const flare = route === 'flare';
@@ -840,13 +960,10 @@ function dealShop(r, request = '') {
   const { held } = deckOf(r);
   const ids = rng.shuffle(Object.keys(jokers).filter((id) => !held.includes(id)));
   const kind = rng.pick(Object.keys(services));
-  const hand = rng.pick([
-    ...new Set(
-      r.round.history?.map((t) => t.result?.handType).filter(Boolean) ?? [
-        r.lastHand?.handType || 'HIGH_CARD',
-      ],
-    ),
-  ]);
+  const combos = [...new Set(r.round.history?.map((t) => t.result?.handType).filter(Boolean))];
+  const hand = rng.pick(
+    combos.length ? combos : [r.lastHand?.result?.handType || r.lastHand?.handType || 'HIGH_CARD'],
+  );
   if (r.step === 0 && r.refresh === 0) {
     // A guaranteed choice between a swap / suit synergy and a combo build.
     const first = ids.find((id) => ['kibrit', 'aga', 'nazar', 'lale'].includes(id));
@@ -861,6 +978,11 @@ function dealShop(r, request = '') {
     const special = ids.filter((id) => ['son', 'merdiven', 'ihale', 'cay', 'yildiz'].includes(id));
     ids.splice(0, ids.length, ...special, ...ids.filter((id) => !special.includes(id)));
     r.reward.gift = true;
+  }
+  if (r.flight && !r.refresh) {
+    const link = crews[r.flight.deck][4];
+    if (r.step === 0 && ids.includes(link)) ids.unshift(...ids.splice(ids.indexOf(link), 1));
+    if (r.step === 0) r.reward.gift = true;
   }
   if (request) ids.unshift(...ids.splice(ids.indexOf(request), 1));
   r.purchased = [];
@@ -898,7 +1020,7 @@ export function sell(r, id) {
   r.money += Math.floor(price(id) / 2);
 }
 export function tradeIn(r, i, id) {
-  check(r.phase === 'shop' && r.offers[i]?.kind === 'joker' && deckOf(r).held.length === 5);
+  check(r.phase === 'shop' && r.offers[i]?.kind === 'joker' && deckOf(r).held.length === capacity(r));
   // Only commit after both operations succeed.
   const draft = { ...r, offers: [...r.offers], purchased: [...(r.purchased ?? [])] };
   sell(draft, id);
@@ -927,6 +1049,7 @@ export function buy(r, i, id = '', value = '') {
   if (o.kind === 'level') {
     r.levels[o.id] = (r.levels[o.id] ?? 1) + 1;
   } else if (o.kind === 'joker') {
+    check(deckOf(r).held.length < capacity(r), 'Trade a Joker first.');
     changes = apply(changes, { kind: 'joker', id: o.id });
   } else {
     const card = cards.find((c) => c.id === id);
@@ -976,9 +1099,10 @@ export const picks = (r) =>
   1 +
   (r.trophies || 0) +
   Number(!!r.openingPrize) +
+  Number(!!finalCall(r)?.won) +
   Math.min(3, Math.floor(r.cleared / 6)) +
-  Number(r.cleared >= 18) +
-  Number(!!r.fireVault && r.cleared >= 18) -
+  Number(r.cleared >= 18 || (!!r.flight?.letter && r.cleared === 3)) +
+  Number(!!r.fireVault && r.cleared >= limit(r)) -
   r.picked.length;
 export function options(r) {
   const same = (a, b) => a.id === b.id && a.kind === b.kind;
