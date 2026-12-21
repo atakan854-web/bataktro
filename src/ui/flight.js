@@ -4,9 +4,9 @@ const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const curve = 'cubic-bezier(.18,.76,.27,1)';
 const palettes = {
   trump: ['#ff7659', '#ffb640', '#fff7ca'],
-  mirror: ['#d894ff', '#ffb1df', '#affffa'],
-  match: ['#8d96ff', '#5ee6eb', '#f5f8ff'],
-  win: ['#ffaf41', '#fff9ac', '#78ffdc'],
+  mirror: ['#fa87ab', '#ffb1df', '#fff0be'],
+  match: ['#87c878', '#caeb77', '#f5f8ff'],
+  win: ['#ffaf41', '#fff9ac', '#d2ef74'],
   miss: ['#ff726c', '#ffab6b', '#ffde9b'],
 };
 const at = (x, y, r = 0, s = 1) => `translate3d(${x}px,${y}px,0) rotate(${r}deg) scale(${s})`;
@@ -92,15 +92,33 @@ export function cardFlight(slot, source, seat, kind, fast) {
     [
       { transform: 'scale(.92)', opacity: 0 },
       { transform: 'scale(1)', opacity: 1, offset: 0.21 },
-      { transform: 'scale(1.32)', opacity: 0 },
+      { transform: 'scale(1.48)', opacity: 0 },
     ],
-    { duration: 340 * t, delay: 144 * t, easing: curve, fill: 'both' },
+    { duration: 438 * t, delay: 144 * t, easing: curve, fill: 'both' },
   ).onfinish = () => ring.remove();
 }
 
 export function gather(row, winner, fast) {
+  row.querySelectorAll('.seat:not(.scooped) .role').forEach((role) => {
+    role.textContent = '';
+  });
   if (quiet.matches) return;
   const target = winner.getBoundingClientRect();
+  // The sticker becomes the player again, in exactly the spot the next seat occupies.
+  const player = winner.closest('.seat');
+  const portrait = player.querySelector('.champion');
+  if (portrait) {
+    const time = fast ? 0.5 : 1;
+    portrait.classList.add('resurface');
+    portrait.animate(
+      [
+        { transform: getComputedStyle(portrait).transform },
+        { transform: 'translate(0, -12%) scale(1.05) rotate(-5deg)', offset: 0.63 },
+        { transform: 'none' },
+      ],
+      { duration: 233 * time, delay: 162 * time, fill: 'both', easing: curve },
+    );
+  }
   row.querySelectorAll('.seat:not(.side) > div').forEach((slot, i) => {
     const box = slot.getBoundingClientRect();
     const x = target.left - box.left;

@@ -1,39 +1,9 @@
-/* The landing strip runs behind each pilot. All graphics are local. */
-.horizon {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  mask-image: linear-gradient(transparent, black 47%, black 88%, transparent);
-  pointer-events: none;
-}
-.horizon svg {
-  width: 100%;
-  height: 100%;
-}
-.horizon i {
-  position: absolute;
-  left: 10%;
-  bottom: 40%;
-  width: 4px;
-  height: 4px;
-  background: #fff0b4;
-  box-shadow:
-    -4px 3px var(--sky4),
-    -8px 6px var(--sky3),
-    -12px 9px var(--sky2);
-}
-.horizon i + i {
-  left: 82%;
-  bottom: 61%;
-}
 .docks,
 .podium {
   position: relative;
   width: 100%;
 }
-.docks .horizon {
-  inset: -5% 0 24%;
-}
+
 .docks .bid-seats {
   position: relative;
   margin-top: 8px;
@@ -44,35 +14,12 @@
   gap: 0;
   font-weight: 600;
 }
-.docks .bid-seats div:before {
-  content: '';
-  position: absolute;
-  top: 32%;
-  bottom: 0;
-  width: 94%;
-  max-width: 105px;
-  background: #191b40;
-  border-top: 3px solid #666bb4;
-  clip-path: var(--cut);
-  z-index: -1;
-}
 .docks .bid-seats .fold {
   opacity: 1;
-  color: #c1c1df;
+  color: #c2cca8;
 }
 .docks .fold b {
-  color: #b1afd3;
-}
-.docks .bid-seats .high:before {
-  border-color: var(--gold);
-  background: #472548;
-}
-.docks .bid-seats .you:before {
-  border-color: #6ce8ce;
-  background: #113347;
-}
-.docks .you b {
-  color: #8cffe3;
+  color: #c2cca8;
 }
 .docks .bid-seats .crown {
   position: absolute;
@@ -88,16 +35,9 @@
 .docks .sealed .cache-back {
   width: clamp(30px, 6.4dvh, 66px);
 }
-.batak-deal .sealed .cache-back,
-.closed-cache .cache-back {
-  box-shadow:
-    inset 0 0 0 2px #312369,
-    inset 0 0 0 3px #da8cb3,
-    0 4px 6px #06042288;
-}
 .batak-deal .cache-label,
 .bury-table .cache-label {
-  color: #d1d4ff;
+  color: #ccd4b5;
 }
 .batak-deal .table-fan,
 .bury-table .cache-pool:not(.fresh) {
@@ -118,7 +58,7 @@
   color: #ffe1ab;
 }
 .cache-pool .take .paper {
-  background: #c5ffdf;
+  background: #e2f3ac;
 }
 #app .cache-pool .cut .paper {
   filter: brightness(0.73);
@@ -152,7 +92,7 @@
   height: 22%;
 }
 #app .batak-deal .legend {
-  color: #bcc7f6;
+  color: #ccd4b5;
   font-size: 13px;
   padding: 3px 0;
 }
@@ -160,7 +100,7 @@
   text-align: left;
 }
 .round-score.me {
-  color: #84f9db;
+  color: #c9ec82;
 }
 .round-score.first strong {
   color: var(--gold);
@@ -184,13 +124,7 @@ body:has(.playing, .batak-deal, .bury-table),
 .bid-hand {
   display: contents;
 }
-.docks .horizon,
-.podium .horizon {
-  mask-image:
-    linear-gradient(transparent, black 48%, black 88%, transparent),
-    linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
-  mask-composite: intersect;
-}
+
 @media (min-width: 925px) and (min-height: 555px) {
   #app:has(.docks) {
     max-width: min(84vw, 1140px);
@@ -229,7 +163,7 @@ body:has(.playing, .batak-deal, .bury-table),
   }
   .batak-deal:has(.docks) > small {
     grid-area: 2/1;
-    color: #b7bfe3;
+    color: #ccd4b5;
     align-self: start;
   }
   .batak-deal:has(.docks) .table-fan {
@@ -247,9 +181,7 @@ body:has(.playing, .batak-deal, .bury-table),
   .docks .sealed .cache-back {
     width: clamp(48px, min(7vw, 11dvh), 88px);
   }
-  .docks .horizon {
-    inset: -19% -3% 16%;
-  }
+
   .bid-hand .choices button {
     min-height: 55px;
   }
@@ -284,13 +216,7 @@ body:has(.playing, .batak-deal, .bury-table),
     padding-block: 4px;
     gap: 4px;
   }
-  #app .docks .bid-seats div:before {
-    top: 0;
-    width: 100%;
-  }
-  .docks .horizon {
-    bottom: 31%;
-  }
+
   #app .batak-deal:has(.docks) > small {
     font-size: 11px;
   }
@@ -335,21 +261,13 @@ body:has(.playing, .batak-deal, .bury-table),
   position: relative;
   isolation: isolate;
 }
-.baize .horizon {
-  z-index: -1;
-  inset: 14% -3% 14%;
-  opacity: 0.82;
-  mask-image:
-    linear-gradient(transparent, black 54%, black 90%, transparent),
-    linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent);
-  mask-composite: intersect;
-}
+
 .baize .seat:not(.side) > span {
   display: flex;
   gap: 3px;
   align-items: center;
   justify-content: center;
-  text-shadow: 0 2px 3px #0a0a25;
+  text-shadow: 0 2px 3px #0a201a;
 }
 .baize .seat > span > svg {
   height: 1.24em;
@@ -360,44 +278,6 @@ body:has(.playing, .batak-deal, .bury-table),
 }
 .baize .seat:not(.side) > span {
   height: 1.24em;
-}
-.baize .seat .waiting {
-  isolation: isolate;
-  border: 0;
-  background: #222553;
-  clip-path: var(--cut);
-  box-shadow: none;
-}
-.baize .seat .waiting:before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  z-index: -1;
-  background: repeating-linear-gradient(#10132d 0 3px, #151938 3px 5px);
-  clip-path: var(--cut);
-}
-.baize .waiting:after {
-  content: '';
-  position: absolute;
-  left: 21%;
-  bottom: 12%;
-  width: 58%;
-  height: 5%;
-  background: #383769;
-  clip-path: var(--cut);
-}
-.baize .seat.on-turn .waiting {
-  background: #77f4d2;
-}
-.baize .on-turn .waiting:before {
-  background: repeating-linear-gradient(#17334b 0 3px, #173b50 3px 5px);
-}
-.baize .on-turn .waiting:after {
-  background: #8cffe3;
-}
-.baize .seat .waiting > svg {
-  width: 72%;
-  margin-top: -10%;
 }
 .baize .seat .role {
   text-shadow: 0 2px 4px #08031f;
@@ -415,10 +295,10 @@ body:has(.playing, .batak-deal, .bury-table),
   box-shadow: 0 6px 12px #41234088;
 }
 .baize .seat .takeover[data-move='mirror'] + .role {
-  background: #e1a4ff;
+  background: #ffacd2;
 }
 .baize .seat .takeover[data-move='match'] + .role {
-  background: #8bf2ff;
+  background: #c8ed77;
 }
 .baize .seat .takeover[data-move='trump'] + .role {
   background: #ffb86d;
@@ -428,7 +308,7 @@ body:has(.playing, .batak-deal, .bury-table),
 }
 .playing .tally {
   padding: 5px 12px;
-  background: #191d46;
+  background: #153c32;
   clip-path: var(--cut);
 }
 .playing .tally > div:nth-child(2) strong {
@@ -442,24 +322,24 @@ body:has(.playing, .batak-deal, .bury-table),
   mask-size: calc(100% / var(--segments)) 100%;
 }
 #app.playing progress::-webkit-progress-bar {
-  background: #343569;
+  background: #385b48;
 }
 #app.playing progress::-webkit-progress-value {
   background: #ffce64;
 }
 #app.playing .signal.success b {
-  color: #80ffd6;
+  color: #c9ec82;
 }
 #app.playing .signal.failure b {
   color: #ff9889;
 }
 #app.playing .fan:not(.assist) .chosen {
-  outline: 2px solid #86ffdb;
+  outline: 2px solid #c9ec82;
   outline-offset: 1px;
   z-index: 1;
 }
 #app.playing .fan:not(.assist) .chosen .paper {
-  background: #aaffe4;
+  background: #e2f3ac;
 }
 #app.playing .fan:not(.assist) button:disabled {
   opacity: 0.69;
@@ -475,9 +355,7 @@ body:has(.playing, .batak-deal, .bury-table),
   .baize .seat:not(.side) > span {
     font-size: clamp(11px, 3.3vw, 14px);
   }
-  .baize .horizon {
-    inset: 18% -4% 16%;
-  }
+
   .playing .tally {
     padding: 4px 7px;
   }
@@ -517,12 +395,21 @@ body:has(.playing, .batak-deal, .bury-table),
 }
 .orbit-wave {
   position: absolute;
-  inset: -3px;
-  border: 3px solid #ffb255;
+  inset: 71% -6% 6%;
+  border-radius: 50%;
+  color: #ffb255;
+  border: 2px solid currentColor;
   pointer-events: none;
 }
+.orbit-wave:before {
+  content: '';
+  position: absolute;
+  inset: 14% 8%;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
 .orbit-wave.match {
-  border-color: #80edff;
+  color: #c8ed77;
 }
 #floaters {
   position: fixed;
@@ -538,37 +425,16 @@ body:has(.playing, .batak-deal, .bury-table),
   pointer-events: none;
 }
 .orbit-flake.diamond {
-  width: 13px;
-  height: 13px;
-  clip-path: polygon(
-    40% 0,
-    60% 0,
-    60% 30%,
-    70% 30%,
-    70% 40%,
-    100% 40%,
-    100% 60%,
-    70% 60%,
-    70% 70%,
-    60% 70%,
-    60% 100%,
-    40% 100%,
-    40% 70%,
-    30% 70%,
-    30% 60%,
-    0 60%,
-    0 40%,
-    30% 40%,
-    30% 30%,
-    40% 30%
-  );
+  width: 11px;
+  height: 14px;
+  border-radius: 100% 0 100% 12%;
 }
 @media (prefers-reduced-motion: no-preference) {
   .baize .on-turn .waiting > svg {
-    animation: hover-pilot 2s steps(5) infinite alternate;
+    animation: float-pad 2s ease-in-out infinite alternate;
   }
   .docks .high > svg:not(.crown) {
-    animation: hover-pilot 1.4s steps(4) infinite alternate;
+    animation: float-pad 1.4s ease-in-out infinite alternate;
   }
   .baize .leading .crown,
   .podium > svg {
@@ -586,12 +452,7 @@ body:has(.playing, .batak-deal, .bury-table),
   .docks .cache-back:nth-child(4) {
     animation-delay: 165ms;
   }
-  .horizon i {
-    animation: meteor 8s ease-in infinite both;
-  }
-  .horizon i + i {
-    animation-delay: 4.5s;
-  }
+
   .signal:is(.success, .failure) b {
     animation: claim-seat 0.24s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -611,7 +472,7 @@ body:has(.playing, .batak-deal, .bury-table),
     animation-delay: 180ms;
   }
 }
-@keyframes hover-pilot {
+@keyframes float-pad {
   from {
     translate: 0 1px;
   }
@@ -645,21 +506,6 @@ body:has(.playing, .batak-deal, .bury-table),
     opacity: 0.4;
   }
 }
-@keyframes meteor {
-  0%,
-  88% {
-    translate: -22px 16px;
-    opacity: 0;
-  }
-  91% {
-    opacity: 1;
-  }
-  96%,
-  100% {
-    translate: 72px -54px;
-    opacity: 0;
-  }
-}
 #app.playing progress {
   min-height: 7px;
   flex-shrink: 0;
@@ -685,21 +531,18 @@ body:has(.playing, .batak-deal, .bury-table),
 #app .loss h1 {
   color: #ff9a89;
 }
-#app .loss .podium .horizon {
+#app .loss .podium .pond {
   opacity: 0.54;
 }
 #app .result-deal.loss > .podium > svg:not(.crown) {
   animation: none;
 }
 #app .victory h1 {
-  color: #82ffda;
+  color: #c9ec82;
 }
 @media (max-width: 920px) {
-  body:has(:is(.playing, .batak-deal, .bury-table))::before {
-    mask-image: linear-gradient(90deg, #0009, transparent 14%, transparent 86%, #0009);
-  }
   #app .result-deal .round-score {
-    background: #0a0d23;
+    background: #0a201a;
   }
 }
 @media (min-width: 521px) and (min-height: 491px) {

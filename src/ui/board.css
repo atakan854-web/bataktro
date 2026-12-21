@@ -25,7 +25,7 @@
 .tally small {
   font: 600 12px Rubik;
   letter-spacing: 1px;
-  color: #abb6e6;
+  color: #ccd4b5;
 }
 .tally strong {
   display: flex;
@@ -40,7 +40,7 @@
 }
 .playing .flow {
   font-size: 15px;
-  color: #c7cefa;
+  color: #ccd4b5;
 }
 .flow .text {
   font-size: inherit;
@@ -66,7 +66,7 @@
 }
 .baize {
   --space: clamp(5px, 1.6vw, 15px);
-  --turn: #a2ffe2;
+  --turn: #c9ec82;
   flex: 1;
   gap: var(--space);
 }
@@ -88,7 +88,7 @@
   display: block;
   font: 600 clamp(12px, 1.9dvh, 16px)/1.15 Rubik;
   height: 1.15em;
-  color: #b2b9e3;
+  color: #ccd4b5;
   white-space: nowrap;
 }
 .baize .position {
@@ -102,7 +102,7 @@
   translate: -50% -50%;
   width: 12px;
   height: 10px;
-  background: #8e9ad4;
+  background: #b2bd82;
   clip-path: polygon(0 40%, 50% 40%, 50% 0, 100% 50%, 50% 100%, 50% 60%, 0 60%);
 }
 .baize .role {
@@ -115,9 +115,9 @@
   color: var(--turn);
 }
 .baize .on-turn .waiting {
-  background: #123143;
+  background: #153c32;
   border: 2px solid var(--turn);
-  box-shadow: inset 0 -4px #225265;
+  box-shadow: inset 0 -4px #385b48;
 }
 .baize .on-turn .position::after {
   background: var(--turn);
@@ -137,7 +137,7 @@
   animation: takeover 0.44s steps(8) both;
 }
 .signal.comeback b {
-  color: #a2ffe2;
+  color: #c9ec82;
 }
 @keyframes takeover {
   35% {
@@ -151,7 +151,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: #123143;
+  background: #153c32;
 }
 .closed-cache .cache-back {
   flex: 0 0 62%;
@@ -176,13 +176,13 @@
   }
 }
 .baize .seat > span {
-  color: #e0e0ff;
+  color: #ccd4b5;
   font-size: clamp(13px, 2.1dvh, 18px);
   white-space: nowrap;
 }
 .baize .seat > span b {
   font-weight: 400;
-  color: #a2a7d1;
+  color: #ccd4b5;
 }
 .baize .seat > div {
   width: 100%;
@@ -195,13 +195,13 @@
   box-shadow: 0 5px 0 #01151b66;
 }
 .baize .waiting {
-  border: 2px dashed #8e9df487;
+  border: 2px dashed #75906387;
   display: grid;
   place-items: center;
-  background: #23285566;
+  background: #153c3266;
 }
 .baize .waiting .suit {
-  color: #b0a7ed60;
+  color: #ccd4b560;
   filter: none;
   font-size: clamp(24px, 6vw, 48px);
 }
@@ -251,7 +251,7 @@
 }
 .signal span {
   font-size: clamp(13px, 2.1dvh, 19px);
-  color: #d7defb;
+  color: #ccd4b5;
 }
 .playing #space {
   flex: 0 0 clamp(96px, 25dvh, 266px);
@@ -416,7 +416,7 @@
   top: calc(100% + 11px);
   left: 50%;
   translate: -50% 0;
-  color: #85f8ce;
+  color: #c9ec82;
   font-size: 14px;
 }
 .baize .seat .scored .paper {
@@ -429,13 +429,13 @@
   position: absolute;
   top: calc(100% + 5px);
   text-align: center;
-  color: #9fffd8;
+  color: #c9ec82;
   font-size: clamp(12px, 1.9dvh, 16px);
   text-wrap: balance;
 }
 .power-row .lit {
-  background: #80f8d8;
-  color: #0a1336;
+  background: #c9ec82;
+  color: #273021;
   animation: perk-pop 0.48s ease-out;
 }
 @keyframes perk-pop {
@@ -450,7 +450,7 @@
 @keyframes score-pop {
   30% {
     scale: 1.24;
-    color: #aeffd8;
+    color: #c9ec82;
   }
 }
 .playing .tally .suit svg {
@@ -549,7 +549,7 @@
   text-align: center;
   font-weight: 600;
   font-size: clamp(12px, 2dvh, 16px);
-  color: #a2ffe2;
+  color: #c9ec82;
 }
 #mission.missed {
   color: #ffa494;
@@ -652,10 +652,10 @@
 }
 
 .baize .side.counter > span {
-  color: #a2ffe2;
+  color: #c9ec82;
 }
 .baize .side.counter .paper {
-  outline: 3px solid #a2ffe2;
+  outline: 3px solid #c9ec82;
   outline-offset: 2px;
 }
 .classic-table .fan:not(.assist) {

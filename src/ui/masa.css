@@ -79,14 +79,14 @@
   aspect-ratio: 0.72;
   border: 1px dashed #93afa9a6;
   color: #b2cebd;
-  background: #19193240;
+  background: #0a201a40;
   font: var(--display);
   font-size: 26px;
 }
 .trick-order .current .empty-card {
   color: var(--gold);
   border: 2px solid;
-  background: #2e142d77;
+  background: #27302177;
 }
 .trick-order .current b,
 .trick-order :is(.leading, .current) > small:last-child {
@@ -282,7 +282,7 @@
   font-weight: 400;
 }
 .masa .seat-number {
-  color: #8cf1db;
+  color: #c9ec82;
   font-variant-numeric: tabular-nums;
 }
 .masa .hidden-cards {
@@ -302,7 +302,7 @@
 }
 .masa .mirror-note {
   margin-block: 6px;
-  color: #8cf1db;
+  color: #c9ec82;
   text-wrap: balance;
 }
 .masa .private-hand p {

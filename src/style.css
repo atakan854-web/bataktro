@@ -2,42 +2,21 @@
   box-sizing: border-box;
 }
 :root {
-  --ink: #110d26;
-  --felt: #0a0d23;
-  --ivory: #fff3d1;
-  --gold: #ffcb56;
-  --line: #929be563;
-  --red: #c23141;
-  --display: 400 1em/1 'Jersey 10', Rubik, sans-serif;
-  --cut: polygon(
-    0 7px,
-    4px 7px,
-    4px 4px,
-    7px 4px,
-    7px 0,
-    calc(100% - 7px) 0,
-    calc(100% - 7px) 4px,
-    calc(100% - 4px) 4px,
-    calc(100% - 4px) 7px,
-    100% 7px,
-    100% calc(100% - 7px),
-    calc(100% - 4px) calc(100% - 7px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 7px) calc(100% - 4px),
-    calc(100% - 7px) 100%,
-    7px 100%,
-    7px calc(100% - 4px),
-    4px calc(100% - 4px),
-    4px calc(100% - 7px),
-    0 calc(100% - 7px)
-  );
+  --ink: #10231e;
+  --felt: #091f1b;
+  --ivory: #fff0cc;
+  --gold: #ffd261;
+  --line: #bad69a66;
+  --red: #ba3c32;
+  --display: 400 1em/1 'Bree Serif', Georgia, serif;
+  --cut: none;
   color: var(--ivory);
   font:
     400 16px/1.4 Rubik,
     sans-serif;
   background: var(--felt);
   color-scheme: dark;
-  scrollbar-color: #cc9a50 #11132a;
+  scrollbar-color: #cc9a50 #0a201a;
   caret-color: var(--gold);
 }
 body {
@@ -47,15 +26,6 @@ body {
 ::selection {
   background: #ffca55;
   color: var(--ink);
-}
-/* The mat stays put behind both HTML screens and the transparent WebGL scene. */
-body:not(:has(.home))::before {
-  content: '';
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  background: #090d21 url('/flight.png') center / 100% 100% no-repeat;
-  image-rendering: pixelated;
 }
 button,
 input,
@@ -75,12 +45,13 @@ button {
   justify-content: center;
   align-items: center;
   min-height: 44px;
-  background: #32396c;
-  border-color: #737dbb;
+  border-radius: 12px 10px 13px 8px;
+  background: #284f40;
+  border-color: #729365;
   clip-path: var(--cut);
   box-shadow:
     inset 0 2px #fff2,
-    inset 0 -4px var(--edge, #17193c);
+    inset 0 -4px var(--edge, #143227);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -115,7 +86,7 @@ button svg {
 input,
 select,
 textarea {
-  background: #11162e;
+  background: #153c32;
   border-color: #e6dbb373;
   width: 100%;
   margin: 6px 0 10px;
@@ -246,10 +217,10 @@ h1 {
   margin: 12px auto 20px;
 }
 .goldbtn {
-  background: #77f5d7;
-  color: #2e142d;
-  border-color: #bdfff1;
-  --edge: #309f9b;
+  background: #ffd261;
+  color: #273021;
+  border-color: #ffdf85;
+  --edge: #a95a2d;
 }
 .vermilion {
   background: #ab3047;
@@ -359,7 +330,7 @@ header strong {
 .stats,
 .status,
 .formula {
-  background: #0a102cd9;
+  background: #0a201ad9;
   border: 1px solid var(--line);
   border-radius: 0;
   padding: 16px;
@@ -448,8 +419,8 @@ header strong {
 }
 .item3 {
   background: #93e4d2;
-  --edge: #479d9b;
-  border-color: #c4fff5;
+  --edge: #a95a2d;
+  border-color: #ffdf85;
 }
 .sold {
   display: grid;
@@ -479,7 +450,7 @@ dialog {
   max-width: min(510px, 94vw);
   width: 100%;
   max-height: 88dvh;
-  background: #101932;
+  background: #153c32;
   border: 2px solid #d5af69;
   border-radius: 3px;
   padding: 22px;
@@ -487,7 +458,7 @@ dialog {
   box-shadow: 0 12px 40px #0007;
 }
 dialog::backdrop {
-  background: #07071bce;
+  background: #0a201ace;
 }
 dialog[open] {
   animation: deal 0.2s;
@@ -563,7 +534,7 @@ progress {
   accent-color: var(--gold);
 }
 progress::-webkit-progress-bar {
-  background: #0c192b;
+  background: #0a201a;
   border-radius: 0;
 }
 progress::-webkit-progress-value {
@@ -623,7 +594,7 @@ progress::-webkit-progress-value {
 }
 .fan.assist:focus-within {
   opacity: 1;
-  background: #121633;
+  background: #153c32;
 }
 .fan.assist button {
   pointer-events: none;
@@ -658,7 +629,7 @@ progress::-webkit-progress-value {
 }
 .paper.red,
 .paper .red {
-  color: #b5233e;
+  color: #b62e23;
 }
 .paper small {
   font: 600 8px Rubik;
@@ -666,7 +637,7 @@ progress::-webkit-progress-value {
   letter-spacing: -0.5px;
 }
 .cilali {
-  outline: 3px solid #4a9ca4;
+  outline: 3px solid #a95a2d;
   outline-offset: -4px;
 }
 .kizil {
@@ -838,7 +809,7 @@ progress::-webkit-progress-value {
   position: sticky;
   top: -22px;
   padding-block: 10px;
-  background: #101932;
+  background: #153c32;
   z-index: 2;
 }
 .help-tabs button {
@@ -870,7 +841,7 @@ progress::-webkit-progress-value {
 button:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: -4px;
-  box-shadow: inset 0 0 0 6px #18102c;
+  box-shadow: inset 0 0 0 6px #0a201a;
 }
 button.text,
 .bare,
@@ -920,7 +891,7 @@ button.text:hover {
   color: #ff766c;
 }
 .paper .suit.red {
-  color: #ba2942;
+  color: #b62e23;
 }
 .kozum .suit {
   padding-inline: 4px;
@@ -932,8 +903,8 @@ button.text:hover {
   clip-path: var(--cut);
 }
 #app .formula {
-  background: #12152e;
-  border-color: #595788;
+  background: #153c32;
+  border-color: #759063;
 }
 #app.playing .status {
   padding: 9px 16px;
@@ -1050,11 +1021,6 @@ dialog .collection .paper {
     gap: 3px;
   }
 }
-@media (max-aspect-ratio: 5/4), (max-width: 920px) {
-  body:not(:has(.home))::before {
-    background-size: max(155vw, 178dvh) 111%;
-  }
-}
 @media (max-height: 740px) and (min-width: 921px) {
   #app.playing {
     padding-block: 4.5dvh;
@@ -1133,15 +1099,8 @@ textarea::placeholder {
   color: #a9b9c6;
   opacity: 1;
 }
-@media (max-aspect-ratio: 5/4), (max-width: 920px) {
-  body:not(:has(.home))::before {
-    background-image: url('/port.svg');
-    background-size: 100% 100%;
-    opacity: 0.5;
-  }
-}
 .rule .achieved {
-  color: #86f8d6;
+  color: #c9ec82;
   margin: 4px 0 6px;
   display: block;
 }
@@ -1195,7 +1154,7 @@ textarea::placeholder {
   display: block;
   font-size: 12px;
   font-weight: 400;
-  color: #c7cefa;
+  color: #ccd4b5;
 }
 .example-row .sample {
   flex-wrap: wrap;
@@ -1216,7 +1175,7 @@ textarea::placeholder {
 dialog > .line:first-child {
   position: sticky;
   top: -22px;
-  background: #101932;
+  background: #153c32;
   z-index: 4;
   min-height: 55px;
 }

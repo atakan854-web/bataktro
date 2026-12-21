@@ -12,7 +12,7 @@
 .lesson .result {
   font: var(--display);
   font-size: 30px;
-  color: #72ffdb;
+  color: #c9ec82;
   margin: 8px auto;
 }
 .lesson p {
@@ -46,10 +46,10 @@
 .demo-pick {
   width: min(23vw, 88px);
   padding: 5px;
-  border-color: #8af4e0;
+  border-color: #c9ec82;
 }
 .demo-pick:hover {
-  background: #61e5d3;
+  background: #c9ec82;
 }
 .lesson .text {
   margin-top: 8px;

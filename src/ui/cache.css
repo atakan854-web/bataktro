@@ -5,54 +5,9 @@
   position: relative;
   overflow: hidden;
   border: 2px solid #ffe9b8;
-  box-shadow:
-    inset 0 0 0 2px #33276c,
-    inset 0 0 0 3px #aa8ad7,
-    0 3px 0 #0d092e;
-  background:
-    repeating-linear-gradient(45deg, #56449455 0 3px, transparent 3px 7px),
-    repeating-linear-gradient(-45deg, #9489ff22 0 2px, transparent 2px 6px), #2f2876;
-}
-.cache-back:before,
-.cache-back:after {
-  content: '';
-  position: absolute;
-  inset: 22% 16%;
-  background: #ffd777;
-  clip-path: polygon(
-    43% 0,
-    57% 0,
-    57% 22%,
-    69% 22%,
-    69% 34%,
-    81% 34%,
-    81% 43%,
-    100% 43%,
-    100% 57%,
-    81% 57%,
-    81% 66%,
-    69% 66%,
-    69% 78%,
-    57% 78%,
-    57% 100%,
-    43% 100%,
-    43% 78%,
-    31% 78%,
-    31% 66%,
-    19% 66%,
-    19% 57%,
-    0 57%,
-    0 43%,
-    19% 43%,
-    19% 34%,
-    31% 34%,
-    31% 22%,
-    43% 22%
-  );
-}
-.cache-back:after {
-  inset: 33% 28%;
-  background: #271653;
+  background: #b53b28 url(/reed.svg) center/100% 100%;
+  border-radius:6%;
+  box-shadow:0 4px 5px #07171180;
 }
 .paper.mirror .face-art {
   display: block !important;
@@ -207,9 +162,9 @@
   background: #ffe3a1;
 }
 .cache-pool .take .paper {
-  outline: 3px solid #65f4c6;
+  outline: 3px solid #c9ec82;
   outline-offset: -2px;
-  background: #d7fff0;
+  background: #e2f3ac;
 }
 .cache-pool .take:after {
   content: '✓';
@@ -223,7 +178,7 @@
   padding: 2px 4px;
 }
 #app .take-label {
-  color: #86f9d4;
+  color: #c9ec82;
 }
 #app .give-label {
   color: #ffb49a;
@@ -297,7 +252,7 @@
   width: 100%;
   text-align: right;
   padding: 8px 0;
-  border-bottom: 1px solid #646284;
+  border-bottom: 1px solid #759063;
 }
 .round-score svg {
   width: 100%;
@@ -313,7 +268,7 @@
 .batak-deal .mirror-rule,
 .auction .mirror-rule {
   font-size: 13px;
-  color: #e9c0ff;
+  color: #ffb598;
   margin: 0;
 }
 @media (max-height: 730px) {

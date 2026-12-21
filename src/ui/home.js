@@ -1,7 +1,14 @@
 // @ts-check
 import './home.css';
 import { app, btn, esc, ib, muted, tone } from './common.js';
-import { icon, menuArt, sign, pip } from './pixels.js';
+import { icon } from './pixels.js';
+import { host } from './horizon.js';
+const sign = [...'Bataktro']
+  .map(
+    (letter, i) =>
+      `<span style="--angle:${[-12, -6, 3, -2, -7, 2, 6, 11][i]}deg;--lift:${[12, 5, -2, -6, -5, -3, 3, 10][i]}%">${letter}</span>`,
+  )
+  .join('');
 import { build } from '../core/destem.js';
 
 export function entrance(profile, run, table) {
@@ -15,18 +22,16 @@ export function entrance(profile, run, table) {
     play: 'Play',
     bid: 'Bid',
   }[run?.phase];
-  const item = (go, label, hint) =>
-    btn(go, `${menuArt(go)}<span>${label}</span><small>${hint}</small>${icon('arrow')}`, 'menu');
+  const item = (go, label, hint) => btn(go, `<span>${label}</span><small>${hint}</small>`, 'menu');
   const profileButton = btn(
     'profile',
     `<span style="color:${profile.color}">${icon('user')}</span><b>${esc(profile.name)}</b>`,
     'identity',
   );
-  app.innerHTML = `<div class="stage" aria-hidden="true"><i class="spark"></i><i class="spark ring"></i></div>
+  app.innerHTML = `<button class="stage" type="button" aria-label="Catch a firefly">${host}</button>
  <header>${profileButton}${ib('sound', muted ? 'mute' : 'sound', muted ? 'Enable sound' : 'Mute sound')}</header>
  <section class="splash">
    <h1 aria-label="Bataktro">${sign}</h1>
-   <div class="ornament" aria-hidden="true">${['S', 'H', 'C', 'D'].map(pip).join('')}</div>
    <nav aria-label="Main menu">
      ${item('batak', 'Batak', table ? 'Deal ' + (table.step + 1) + '/4' : '4 × 12')}
      ${item('solo', run ? 'Continue' : 'Solo Run', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + 1) + '/18') : 'New run')}
@@ -35,6 +40,33 @@ export function entrance(profile, run, table) {
    </nav>
    ${btn('help', icon('book') + 'How to play', 'text guide')}
  </section>`;
+  const stageArt = app.querySelector('.house');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stageButton = app.querySelector('.stage');
+  stageButton.addEventListener('click', () => {
+    if (stageArt.classList.contains('catching')) return;
+    stageArt.classList.add('catching');
+    tone(185, 0.09);
+    setTimeout(() => {
+      if (stageArt.isConnected) tone(92, 0.14);
+    }, 245);
+    setTimeout(() => stageArt.classList.remove('catching'), 1180);
+  });
+  if (!still) {
+    const look = (e) => {
+      if (!stageArt.isConnected) {
+        app.onpointermove = null;
+        return;
+      }
+      const box = stageArt.getBoundingClientRect();
+      const x = e.clientX - box.left - box.width / 2,
+        y = e.clientY - box.top - box.height * 0.32;
+      const dist = Math.max(70, Math.hypot(x, y));
+      app.style.setProperty('--gx', (2.25 * x) / dist + 'px');
+      app.style.setProperty('--gy', (1.7 * y) / dist + 'px');
+    };
+    app.onpointermove = look;
+  }
   const nav = app.querySelector('nav');
   const buttons = Array.from(nav.querySelectorAll('button'));
   const highlight = (button) => buttons.forEach((b) => b.classList.toggle('lit', b === button));

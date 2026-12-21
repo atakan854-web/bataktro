@@ -1,0 +1,556 @@
+.marsh {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.marsh svg,
+.pond svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.marsh i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff785;
+  box-shadow: 0 0 10px 3px #ffc53990;
+}
+body:not(:has(.home)) .marsh:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 55% 100%, #041e18ce 25%, #0519186b 83%, transparent);
+}
+body:after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5000;
+  background: url(/grain.svg);
+  opacity: 0.082;
+}
+.pond {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marsh i {
+    animation: bug 8s var(--delay) ease-in-out infinite;
+  }
+  .blink {
+    animation: blink 5.8s -2s infinite;
+  }
+  :nth-child(2) > .critter .blink {
+    animation-delay: -0.7s;
+  }
+  :nth-child(3) > .critter .blink {
+    animation-delay: -3.4s;
+  }
+  :nth-child(4) > .critter .blink {
+    animation-delay: -4.5s;
+  }
+}
+@keyframes bug {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  35% {
+    opacity: 1;
+    translate: -11px 17px;
+  }
+  75% {
+    opacity: 0.05;
+    translate: 10px -7px;
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  96%,
+  100% {
+    scale: 1;
+  }
+  94% {
+    scale: 1 0.05;
+  }
+}
+/* Felt, paper and hand painted signs */
+#app:not(.home) h1 {
+  font-family: Caprasimo, Georgia, serif;
+  letter-spacing: -0.025em;
+  font-weight: 400;
+  text-shadow:
+    0 0.06em #692e1f,
+    0 0.1em #081c18;
+}
+#app:not(.home) header strong {
+  font-family: Caprasimo, Georgia, serif;
+  font-size: clamp(15px, 4.6vw, 26px);
+}
+#app:not(.home) header button,
+#buttons .square {
+  border-radius: 50%;
+  background: #13382f;
+  border: 2px solid #8b9d5f;
+  color: #ffdf8c;
+  box-shadow: 0 2px #081b18;
+}
+#app .goldbtn,
+dialog .goldbtn {
+  background: #ffd261;
+  border-color: #ffe496;
+  color: #212b1b;
+  --edge: #cb712f;
+}
+#app .goldbtn:disabled {
+  filter: saturate(0.48);
+}
+#app .paper {
+  border-radius: 6% / 4%;
+  box-shadow:
+    inset 0 -3px #dbab7d,
+    0 3px 4px #081e1799;
+}
+#app .paper.red,
+#app .paper .red {
+  color: #bd332b;
+}
+#app .paper b {
+  font-weight: 400;
+}
+#app .choices button {
+  font: var(--display);
+  font-size: clamp(21px, 3.9dvh, 32px);
+  border-radius: 42% 47% 45% 38%;
+  padding: 0 0 4px;
+}
+#app .batak-deal .choices button {
+  max-width: 2.4em;
+}
+#app .batak-deal .choices {
+  justify-content: center;
+  gap: clamp(3px, 0.62vw, 12px);
+}
+#app .batak-deal .choices + button {
+  background: none;
+  color: #f9d589;
+  border: 1px solid #899660;
+  box-shadow: none;
+  border-radius: 24px;
+}
+#app .batak-deal .round-score {
+  background: #12362bd6;
+  border-bottom: 1px solid #7c9463;
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+#app .batak-deal .round-score.me {
+  background: #254936;
+}
+#app .batak-deal .legend {
+  background: none;
+  border: none;
+}
+#app .batak-deal .round-score strong {
+  font-size: clamp(19px, 6vw, 28px);
+}
+#app .batak-deal .podium .pond {
+  inset: 48% 5% -12%;
+  opacity: 1;
+  filter: none;
+}
+#app .batak-deal .podium > .critter {
+  height: 87%;
+}
+#app .result-deal h1 {
+  font-size: clamp(30px, min(11vw, 6.8dvh), 58px);
+}
+#app .docks .pond {
+  inset: 6% -4% 36%;
+}
+#app .docks .bid-seats .critter {
+  width: min(88%, 8.6dvh);
+  max-width: 94px;
+  filter: drop-shadow(0px 3px #081e17);
+}
+#app .docks .bid-seats .fold .critter {
+  rotate: -9deg;
+  filter: saturate(0.55);
+}
+#app .docks .bid-seats .high .critter {
+  filter: drop-shadow(0 2px #fcd459);
+}
+#app .docks .bid-seats .high .crown {
+  z-index: 1;
+  top: -9%;
+  width: 25%;
+}
+#app .docks .bid-seats .you b {
+  color: #daef85;
+}
+.docks .bid-seats div:before,
+.baize .seat .waiting:before,
+.baize .seat .waiting:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 54% 46% 53% 47%;
+  background: #446639;
+  box-shadow: 0 3px #143025;
+  border-top: 2px solid #9cad56;
+}
+#app .docks .bid-seats > div span {
+  color: var(--ivory);
+  font:
+    400 clamp(14px, 2.1dvh, 23px)/1.08 'Bree Serif',
+    serif;
+  margin-top: 4px;
+}
+#app .bid-scene h1 {
+  font-size: clamp(24px, min(4.7vw, 7.4dvh), 67px);
+}
+#app .bury-table h1 {
+  font-size: clamp(23px, min(7.9vw, 5.6dvh), 46px);
+}
+#app .cache-label {
+  color: #ecdfb9;
+}
+#app .take .paper {
+  border-color: #bde76a;
+}
+#app .take:after {
+  background: #42601f;
+  color: #f2ffca;
+}
+#app .cache-pool .cut:after {
+  background: #9a3829;
+}
+#app .cache-pool .cut .paper {
+  filter: brightness(0.77);
+}
+#app .trump-choice .goldbtn .suit.red {
+  color: #ad3224;
+}
+/* The water reacts under the player who owes the next card. */
+#app.playing .tally {
+  background: #103328b8;
+  border-block: 1px solid #789356;
+  align-items: center;
+}
+#app.playing .tally strong {
+  font-size: clamp(17px, 5.6vw, 30px);
+  font-variant-numeric: tabular-nums;
+}
+#app.playing .tally small {
+  color: #ccd5ad;
+  letter-spacing: 0.07em;
+}
+#app.playing .baize .pond {
+  inset: 31% -2% 4%;
+}
+#app .baize .seat .waiting {
+  isolation: isolate;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.baize .seat .waiting:before {
+  inset: 68% 0 9%;
+}
+.baize .seat .waiting:after {
+  inset: 65% -4% 4%;
+  border: 2px solid transparent;
+  background: none;
+  box-shadow: none;
+}
+.baize .seat .waiting > .critter {
+  width: 92%;
+  max-height: 100%;
+  margin-top: -6%;
+}
+.baize .seat.on-turn .waiting:before {
+  background: #9eaf3c;
+  border-color: #ffdb69;
+}
+.baize .seat.on-turn .waiting:after {
+  border-color: #fadb67;
+  box-shadow: 0 0 7px #ffb44c77;
+}
+.baize .seat.on-turn .critter {
+  filter: drop-shadow(0 2px 0 #fbd268);
+}
+#app .baize .seat.on-turn .role {
+  color: #ffdc76;
+}
+#app .baize .seat .role {
+  border-radius: 12px;
+}
+#app.playing .signal b {
+  font-size: clamp(20px, min(6.3vw, 4dvh), 37px);
+}
+#app.playing .signal span {
+  color: #f2dfb9;
+}
+#app.playing .signal.success b {
+  color: #caec7b;
+}
+#app.playing .fan:not(.assist) button:disabled .paper {
+  background: #c6cdb3;
+}
+#app.playing .fan:not(.assist) .chosen .paper {
+  background: #fff5a8;
+}
+#app.playing .fan:not(.assist) .chosen {
+  outline-color: #ffcc5b;
+}
+#app.playing #buttons button:not(.square) {
+  font-size: clamp(17px, min(5vw, 3.9dvh), 28px);
+}
+.orbit-flake.dust {
+  border-radius: 100% 0 100% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .baize .seat.on-turn .waiting:after {
+    animation: ripple 1.84s ease-out infinite;
+  }
+  .docks .fold .pupil {
+    translate: 0 2px;
+  }
+  .docks .you .critter {
+    transition: rotate 0.18s;
+  }
+  .batak-deal:has(.choices button:hover) .you .critter {
+    rotate: 7deg;
+  }
+}
+@keyframes ripple {
+  0% {
+    scale: 0.7;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    scale: 1.18 1.45;
+    opacity: 0;
+  }
+}
+@media (max-width: 924px) {
+  #app .bid-scene h1 {
+    font-size: clamp(24px, min(9vw, 5.6dvh), 52px);
+  }
+  #app .docks .bid-seats .critter {
+    width: clamp(30px, 6.35dvh, 70px);
+  }
+}
+@media (max-height: 720px) {
+  #app .docks .bid-seats .critter {
+    width: clamp(26px, 6.1dvh, 49px);
+  }
+  #app .docks .bid-seats > div span {
+    font-size: 13px;
+    margin: 0;
+  }
+  #app .docks .bid-seats b {
+    font-size: clamp(16px, 3.6dvh, 24px);
+  }
+}
+@media (max-height: 490px) {
+  #app .docks .bid-seats div:before {
+    display: none;
+  }
+  #app .docks .bid-seats .critter {
+    width: 28px;
+  }
+  #app .bid-scene h1,
+  #app .bury-table h1 {
+    font-size: 20px;
+  }
+  #app.playing .signal b {
+    font-size: 17px;
+  }
+  #app.playing .tally strong {
+    font-size: 17px;
+  }
+}
+#app .paper b + .suit {
+  margin-top: 0.12em;
+}
+#app .paper .suit svg {
+  width: 0.73em;
+  height: 0.73em;
+}
+#app .docks .bid-seats div:before {
+  align-self: start;
+  grid-area: 1/1;
+  width: 94%;
+  height: 19%;
+  top: calc(min(8.6dvh, 94px) * 0.72);
+}
+#app .docks .bid-seats .critter {
+  grid-area: 1/1;
+}
+@media (max-width: 924px) {
+  #app .docks .bid-seats div:before {
+    top: calc(clamp(30px, 6.35dvh, 70px) * 0.72);
+  }
+}
+@media (max-width: 550px) {
+  .bank-flower {
+    transform: translate(196px, 833px) scale(1.28, 0.58);
+  }
+  .marsh i {
+    width: 3px;
+    height: 3px;
+  }
+}
+@media (max-height: 720px) {
+  #app .docks .bid-seats div:before {
+    top: calc(clamp(26px, 6.1dvh, 49px) * 0.72);
+  }
+}
+@media (max-height: 645px) and (orientation: portrait) {
+  #app .docks .bid-seats div {
+    display: grid;
+    justify-content: stretch;
+    padding: 0;
+    gap: 0;
+  }
+  #app .docks .bid-seats svg {
+    display: block;
+  }
+  #app .docks .bid-seats .critter {
+    width: 31px;
+  }
+  #app .docks .bid-seats div:before {
+    top: 22px;
+    left: 16%;
+    width: 68%;
+  }
+  #app .docks .bid-seats .high .crown {
+    top: -3px;
+  }
+  #app .bid-scene h1 {
+    font-size: 25px;
+  }
+  #app .docks .bid-seats span {
+    line-height: 1;
+  }
+}
+.pond svg {
+  overflow: visible;
+}
+.pond[data-phase='1'] svg > path:first-of-type {
+  fill: #245940;
+}
+.pond[data-phase='2'] svg > path:first-of-type {
+  fill: #205655;
+}
+.pond[data-phase='3'] svg > path:first-of-type {
+  fill: #414d36;
+}
+@media (max-width: 550px) {
+  .bank-flower.letter {
+    transform: translate(206px, 848px) scale(1.75, 0.68);
+  }
+}
+#app .auction .contract h1 {
+  font-size: clamp(22px, 7.4vw, 34px);
+  overflow-wrap: normal;
+  text-align: left;
+}
+#app .auction .contract span {
+  font-size: clamp(12px, 3.15vw, 16px);
+  text-align: right;
+}
+#app .auction .contract {
+  gap: 4px;
+}
+@media (max-width: 550px) {
+  #app .auction .contract h1 {
+    white-space: normal;
+    flex-shrink: 0;
+    max-width: 58%;
+  }
+  #app .auction .route {
+    margin: 9px 0;
+  }
+}
+.baize .champion {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: 1;
+  width: 92%;
+  pointer-events: none;
+  transform: translate(-38%, 62%) scale(0.42);
+  z-index: 5;
+}
+.champion svg {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 1px #ffce69);
+}
+.baize .champion .crown {
+  display: none;
+  position: absolute;
+  top: -6%;
+  width: 34%;
+  right: 20%;
+  rotate: 13deg;
+}
+.baize .champion.resurface .crown {
+  display: block;
+}
+#app .baize .seat > .defending .crown {
+  display: block;
+  top: 8%;
+  width: 30%;
+  right: 21%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .baize .seat .pupil {
+    translate: var(--look, 0) 0;
+    transition: translate 0.14s;
+  }
+  .baize .champion:not(.resurface) {
+    animation: peek-out 0.26s cubic-bezier(0.22, 0.69, 0.39, 1.65);
+  }
+  .baize .champion.resurface .crown {
+    animation: claim-seat 0.24s 0.22s both;
+  }
+  #app .baize .seat > .defending .crown {
+    animation: float-pad 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes peek-out {
+  from {
+    transform: translate(-40%, 70%) scale(0.05) rotate(14deg);
+  }
+}
+@media (max-width: 550px) {
+  #app.playing:not(.classic-table) header strong {
+    font-size: clamp(13px, 3.85vw, 18px);
+  }
+}
+.baize .seat:has(.arriving) > span,
+.baize .seat:has(.arriving) > .position {
+  position: relative;
+  z-index: 2;
+  background: #103529;
+  border-radius: 12px;
+}
+.baize .seat:has(.arriving) > span {
+  box-shadow: 0 2px 0 #0a231d;
+}

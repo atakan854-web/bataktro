@@ -8,7 +8,9 @@ web
 Kullanıcı telefon ve masaüstünü birlikte önceliklendirdi. Mevcut oyunun kitlesi tek başına koşu oynayanlar ve aynı masada arkadaşlarıyla yarışanlar.
 
 ## Product Purpose
-Yalnız modunda kozla güçlenen kart kombinasyonları kur, ihaleyi tuttur ve 18 masayı geç. Dükkân ve Kasa üzerinden kalıcı desteni oluştur. Masa modunda aynı desteyle 2–6 oyunculu maçlara katıl.
+Batak modunda üç rakibe karşı dört dağıtımda en yüksek puanı al. İhaleyi kazanırsan ortadaki dört kartı gör ve istediğin kadarını elinden kartlarla değiştir. Kozu seçip ilk löveyi aç. Pas verdiğinde ihaleyi alanı batırmaya çalış.
+
+Solo Run modunda kozla güçlenen kart kombinasyonları kur, ihaleyi tuttur ve altı gecede 18 blind’ı geç. Shop ve Vault üzerinden kalıcı desteni oluştur. Multiplayer modunda aynı desteyle 2–6 oyunculu maçlara katıl.
 
 ## Constraints
-Türkçe. Dokunma, fare ve klavye. Three.js kartlar, HTML yedeği, yerel profil, BTK1 yedekleri ve aynı ağdaki masalar korunur. Oyunun adı Bataktro.
+Oyun dili İngilizce. Dokunma, fare ve klavye. Three.js kartlar, HTML yedeği, yerel profil, BTK1 yedekleri ve aynı ağdaki masalar korunur. Oyunun adı Bataktro.

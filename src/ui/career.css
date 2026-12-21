@@ -137,13 +137,13 @@
 }
 .best-trick .shines .paper {
   background: #caffef;
-  outline: 2px solid #71efda;
+  outline: 2px solid #c9ec82;
 }
 .best-trick .dim .paper {
   opacity: 0.55;
 }
 .best-trick .shines {
-  color: #71efda;
+  color: #c9ec82;
 }
 .best-trick > small {
   display: block;

@@ -11,7 +11,15 @@ const uri = (file) => {
   if (!mime) throw Error('Offline asset type ' + file);
   return 'data:' + mime + ';base64,' + readFileSync(join('dist', file)).toString('base64');
 };
-const html = read('index.html');
+// Ship the font notices in both the served and standalone editions.
+const licenses = ['caprasimo', 'bree-serif', 'rubik']
+  .map((name) => readFileSync(join('node_modules', '@fontsource', name, 'LICENSE'), 'utf8'))
+  .join('\n\n');
+const html = read('index.html').replace(
+  '</html>',
+  () => '</html>\n<!-- Local font notices\n' + licenses.replaceAll('-->', '-- >') + '\n-->',
+);
+writeFileSync('dist/index.html', html);
 const code = html.match(/<script type="module" crossorigin src="([^"]+)"/)[1];
 const sheet = html.match(/<link rel="stylesheet" crossorigin href="([^"]+)"/)[1];
 const css = read(sheet).replace(/url\(([^)]+)\)/g, (_, path) =>

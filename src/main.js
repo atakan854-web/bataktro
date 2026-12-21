@@ -1,5 +1,6 @@
 // @ts-check
-import '@fontsource/jersey-10/400.css';
+import '@fontsource/caprasimo/latin-400.css';
+import '@fontsource/bree-serif/latin-400.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import './style.css';
@@ -89,6 +90,8 @@ import { active, blocked, openDefense, board, clearBoard, handAction, ordered, a
 import { lobby, masaAction } from './ui/masa.js';
 import { dealIn, touchCard, flash } from './ui/flight.js';
 import './ui/orbit.css';
+import './ui/pond.css';
+import { marsh } from './ui/horizon.js';
 
 const storage = 'bataktro.v1';
 const tableKey = 'bataktro.table.v1';
@@ -143,6 +146,8 @@ function save() {
   }
 }
 const field = (id) => /** @type {HTMLInputElement} */ ($(id))?.value;
+document.body.insertAdjacentHTML('afterbegin', marsh);
+
 function home() {
   if (r?.classicTable) {
     r = savedRun;
@@ -152,6 +157,7 @@ function home() {
   modal.close();
   clearBoard();
   app.className = 'home';
+  app.onpointermove = null;
   window.scrollTo(0, 0);
   entrance(p, r, tableGame);
 }

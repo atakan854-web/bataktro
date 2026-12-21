@@ -62,22 +62,29 @@ export class TableView {
   }
 
   clear() {
-    for(const o of this.objects.values()) {
+    for (const o of this.objects.values()) {
       gsap.killTweensOf(o.position);
       gsap.killTweensOf(o.rotation);
       disposeCardObject(o);
     }
     this.objects.clear();
     this.selected.clear();
-    this.playedIds=[];
-    this.handIds=[];
-    this.hovered=null;
+    this.playedIds = [];
+    this.handIds = [];
+    this.hovered = null;
   }
 
   /** Layout numbers in CSS px. */
   metrics() {
     const a = this.getAnchors();
-    const cardPx = Math.max(46,Math.min(128,(a.colWidth - 24) / Math.max(4.4,this.handIds.length*.51), (a.bottom-a.top-38)/1.84));
+    const cardPx = Math.max(
+      46,
+      Math.min(
+        128,
+        (a.colWidth - 24) / Math.max(4.4, this.handIds.length * 0.51),
+        (a.bottom - a.top - 38) / 1.84,
+      ),
+    );
     const cardH = cardPx * CARD_ASPECT;
     const lift = cardPx * 0.3;
     // Leave room for the fan's arc (outer cards sit lower) and their rotation.
@@ -118,8 +125,8 @@ export class TableView {
   setHand(cards, newIds = []) {
     this.handIds = cards.map((c) => c.id);
     const m = this.metrics();
-    for(const [id,o] of this.objects) {
-      if(!this.handIds.includes(id) && !this.playedIds.includes(id)) {
+    for (const [id, o] of this.objects) {
+      if (!this.handIds.includes(id) && !this.playedIds.includes(id)) {
         gsap.killTweensOf(o.position);
         gsap.killTweensOf(o.rotation);
         disposeCardObject(o);
@@ -173,7 +180,11 @@ export class TableView {
     const chosen = this.handIds.findIndex((id) => this.selected.has(id));
     const spare = m.colWidth - 24 - m.cardPx;
     const base = n > 1 ? Math.min(m.cardPx * 1.04, spare / (n - 1)) : 0;
-    const spread = chosen >= 0 && chosen < n - 1 ? Math.max(0, m.cardPx * 1.03 - base) : 0;
+    // The gap is paid for by the n−2 other gaps. Leave room for the
+    // rim and the fan angle without moving the outside cards off screen.
+    const chosenGap = Math.min(spare, m.cardPx * 1.06);
+    const spread =
+      chosen >= 0 && chosen < n - 1 ? Math.max(0, chosenGap - base) * (n > 2 ? (n - 1) / (n - 2) : 1) : 0;
     const spacing = n > 2 ? base - spread / (n - 1) : base;
 
     this.handIds.forEach((id, i) => {
@@ -201,7 +212,8 @@ export class TableView {
         const o = this.objects.get(id);
         if (!o) return Promise.resolve();
         const off = i - (n - 1) / 2;
-        const y = Math.max(m.top + 25 + m.cardH / 2, m.playY) + (scoringIds.includes(id) ? 0 : m.cardPx * 0.12);
+        const y =
+          Math.max(m.top + 25 + m.cardH / 2, m.playY) + (scoringIds.includes(id) ? 0 : m.cardPx * 0.12);
         const pos = this.ctx.pxToWorld(m.cx + off * spacing, y);
         pos.z = 1 + i * 0.02;
         o.scale.setScalar(m.worldW);
@@ -261,7 +273,11 @@ export class TableView {
     if (!o) return;
     const { anim } = data(o);
     gsap.fromTo(anim, { pop: 1.25 }, { pop: 1, duration: 0.35, ease: 'back.out(3)' });
-    gsap.fromTo(anim, { wiggle: (Math.random() - 0.5) * 0.3 }, { wiggle: 0, duration: 0.4, ease: 'elastic.out(1, 0.4)' });
+    gsap.fromTo(
+      anim,
+      { wiggle: (Math.random() - 0.5) * 0.3 },
+      { wiggle: 0, duration: 0.4, ease: 'elastic.out(1, 0.4)' },
+    );
   }
 
   /**
@@ -295,7 +311,16 @@ export class TableView {
       return Promise.resolve();
     }
     return new Promise((resolve) => {
-      gsap.to(o.position, { x: pos.x, y: pos.y, z: pos.z, duration, delay, ease: 'power3.out', onComplete: resolve, onInterrupt: resolve });
+      gsap.to(o.position, {
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
+        duration,
+        delay,
+        ease: 'power3.out',
+        onComplete: resolve,
+        onInterrupt: resolve,
+      });
       gsap.to(o.rotation, { z: rotZ, duration, delay, ease: 'power3.out' });
     });
   }
@@ -303,9 +328,15 @@ export class TableView {
   /** @param {PointerEvent} e */
   pick(e) {
     const rect = this.ctx.canvas.getBoundingClientRect();
-    this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.pointer.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    );
     this.raycaster.setFromCamera(this.pointer, this.ctx.camera);
-    const faces = this.handIds.map((id) => this.objects.get(id)).filter(Boolean).map((o) => data(o).face);
+    const faces = this.handIds
+      .map((id) => this.objects.get(id))
+      .filter(Boolean)
+      .map((o) => data(o).face);
     const hit = this.raycaster.intersectObjects(faces, false)[0];
     return hit ? { id: /** @type {string} */ (hit.object.userData.cardId), uv: hit.uv } : null;
   }

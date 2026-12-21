@@ -442,7 +442,12 @@ function seatRow(s) {
 }
 function markTurns(pile) {
   const best = leader(pile, run.round.koz);
+  const highIndex = pile.indexOf(best);
   app.querySelectorAll('.baize .seat:not(.side)').forEach((seat, i) => {
+    /** @type {HTMLElement} */ (seat).style.setProperty(
+      '--look',
+      (highIndex < 0 ? 0 : Math.sign(highIndex - i) * 3) + 'px',
+    );
     const now = i === pile.length;
     const next = i === pile.length + 1;
     const high = best && pile[i] === best;
@@ -461,7 +466,7 @@ function markTurns(pile) {
 function throwCard(t, pile, animate = true) {
   const el = $('spot' + t.seat);
   el.innerHTML = card(t.card) + crown;
-  el.classList.remove('waiting');
+  el.classList.remove('waiting', 'defending');
   if (animate) el.classList.add('arriving');
   markTurns(pile);
 }
@@ -483,7 +488,7 @@ export function board(r, opening = false, restoredPick = '') {
   const legal = opening ? hand : legalMoves(s).cards;
   if (!opening && legal.length === 1 && (s.table.length || !s.discardsLeft)) selected = legal[0].id;
   app.className = r.classicTable ? 'playing classic-table' : 'playing';
-  app.innerHTML = `${top(r.classicTable ? 'Batak · Deal ' + (r.step + 1) + '/4' : (r.endless ? 'Endless ' + (r.step - 17) : 'Sector ' + (Math.floor(r.step / 3) + 1)) + ' · ' + (r.boss ? bosses[r.boss][0] : stages[r.step % 3]), 'pause')}
+  app.innerHTML = `${top(r.classicTable ? 'Batak · Deal ' + (r.step + 1) + '/4' : (r.endless ? 'Endless ' + (r.step - 17) : 'Night ' + (Math.floor(r.step / 3) + 1)) + ' · ' + (r.boss ? bosses[r.boss][0] : stages[r.step % 3]), 'pause')}
  <div class="tally"><div>${r.classicTable ? `<small>POINTS BANKED</small><strong id="wins">${runningPoints(s, 0)}</strong>` : `<small>${r.press ? 'BONUS TRICK' : 'SCORE TARGET'}</small><strong><span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}</strong>`}</div>
  <div><small>${defend(s) ? names[s.contract].toUpperCase() + "'S BID" : r.bid ? 'YOUR BID' : 'WINS'}</small><strong id="contract">${contractProgress(s)}</strong></div>
  <div><small id="trump-label">${r.classicTable && !opening && legalMoves(s).rule === 'locked' ? 'TRUMP LOCKED' : 'TRUMP'}</small><strong>${suit(s.koz)} ${suitNames[s.koz]}</strong></div></div>
@@ -683,6 +688,10 @@ export async function animate(ids, detail, total) {
 
     const winningSeat = $('spot' + winner).parentElement;
     winningSeat.classList.add('scooped');
+    winningSeat.insertAdjacentHTML(
+      'beforeend',
+      `<i aria-hidden="true" class="champion">${face(winner)}${crown}</i>`,
+    );
     flash($('spot' + winner), winner ? 'match' : 'win', fast);
     winningSeat.querySelector('.role').textContent = 'Wins';
     if (run.classicTable) {
@@ -817,6 +826,9 @@ export async function animate(ids, detail, total) {
       ]);
       row.innerHTML = seatRow(s);
       markTurns([]);
+      const opener = $('spot' + winner);
+      opener.insertAdjacentHTML('beforeend', crown);
+      opener.classList.add('defending');
       settleSeats(row, previous, fast);
       $('trick').textContent = trickCount(s);
       $('cue').textContent = winner ? names[winner] + ' won · Opens next' : 'You won · Lead again';

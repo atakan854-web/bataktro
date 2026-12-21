@@ -1,16 +1,16 @@
-# Bataktro · Orbit v1.8
+# Bataktro · Night Pond v1.9
 
 A four-seat trick-taking roguelike in English. Beat three rivals, build a deck and bring it to a private table with friends. No account or payment is required.
 
 ## Play
 
-Open [Bataktro in Chrome](http://localhost:4173/) or [the standalone game](renders/final/Bataktro.html). Open **Batak** to play a four-deal match. **How to play** explains the table rules and opens a short practice lesson. Choose **Solo Run → Pilot → Start** to build a deck.
+Open [Bataktro in Chrome](http://localhost:4173/) or [the standalone game](renders/final/Bataktro.html). Open **Batak** to play a four-deal match. **How to play** explains the table rules and opens a short practice lesson. Choose **Solo Run → Paddler → Start** to build a deck.
 
 The standalone HTML works from the first launch without a network connection. The localhost version caches assets after the first successful load. Browser profiles, the file, localhost and a LAN address all have separate save data. **Profile → Copy backup code** transfers your deck, collection and records. The active run stays on the original device. Clearing browser data erases local saves. An interrupted pre-trick game is backed up before its current blind is redealt under the new rules.
 
 ## Batak
 
-The crown follows the lead card. Blue sparks mark a matching rank, violet marks the Mirror Joker and orange marks a trump cut. Watch all four cards gather at the winner before the seats move into the next play order. Use ×1 or ×2 to set the pace. The system reduced-motion setting keeps the crown, turn labels and results visible with the moving effects off.
+The crown follows the lead card. Green ripples mark a matching rank, pink petals mark the Mirror Joker and orange ripples mark a trump cut. Watch all four cards gather at the winner before the seats move into the next play order. Use ×1 or ×2 to set the pace. The system reduced-motion setting keeps the crown, turn labels and results visible with the moving effects off.
 
 The opening table is a four-player version of Gömmeli Batak. It saves independently from Solo Run, so either game can be continued later. Each seat starts the auction once in a match. All four players get twelve cards. Four more stay face down until the auction ends.
 
@@ -26,7 +26,7 @@ Two house rules apply in all modes. The current high rank can be matched across 
 - **Match or raise.** Each player adds one card. With 5♥ leading, play another 5 or a higher Heart if possible. After 5♣, the Club leads. Play 5♦ and the Diamond leads. A 6♥ beats both because Hearts opened the trick. Always match the current high rank. If you can’t match or raise, follow the original suit. Out of that suit, cut with trump and overtrump if you can. If you have no legal match, follow or trump, discard anything. Highest trump beats everything else. The last equal card wins. Whoever wins takes all four cards and opens the next trick.
 - **Counter on defense.** Play all eight tricks. A Sidecard that can legally take the lead shows **Swap in**. Pick a playable card and tap the Sidecard to trade for one swap. **Undo** refunds it until you play or redraw. A separate **Redraw** replaces the Sidecard from the reserve.
 - **Build a combo.** The four cards you take join the Sidecard. Your best combo scores automatically. Each win adds 20 chips. Printed trump value scores twice. Losses build Grit for the next win. Swap a card with the Sidecard when leading or replace the Sidecard from the reserve while following. From sector two, spare coins can buy a choice of three reserve cards before bidding, except during Blackout.
-- **Win a run.** Reach the target in eight tricks. Beat 18 blinds across six sectors. Bosses require at least two wins. The Pact also requires you to make your bid or stop the rival. When a bid is impossible and the blind requirements are met, the blind settles immediately without unused-trick pay. A successful bidder who clears early gets a Bonus Trick to level up a combo at the risk of part of your payout. Pick perks after bosses, change cards in the shop and trade Jokers when all five run slots are full.
+- **Win a run.** Reach the target in eight tricks. Beat 18 blinds across six nights. Bosses require at least two wins. The Pact also requires you to make your bid or stop the rival. When a bid is impossible and the blind requirements are met, the blind settles immediately without unused-trick pay. A successful bidder who clears early gets a Bonus Trick to level up a combo at the risk of part of your payout. Pick perks after bosses, change cards in the shop and trade Jokers when all five run slots are full.
 - **Keep your favorite cards.** Lock in changes at the Vault. A full victory awards five picks. Permanent decks have 40–60 cards and a 30-point budget. Collect 14 Jokers and equip three. My deck also shows personal records and actual scoring cards for nine combos.
 - **Keep playing.** Collect 48 stamps across six styles and eight difficulty tiers. Daily Deal uses your device date and your own deck. Continue a victory in Endless before making a Vault pick. The first extra target starts at 70,000 and each subsequent target rises by 24% before tier and boss effects.
 
@@ -55,6 +55,7 @@ npm run simulate -- 300
 BAT_URL=http://localhost:4173/ npm run check:browser
 BAT_URL=http://localhost:4173/ node tools/screens.mjs
 BAT_URL=http://localhost:4173/ node tools/flight-check.mjs
+BAT_URL=http://localhost:4173/ node tools/pond-check.mjs
 node tools/offline-check.mjs
 node tools/defense-sim.mjs 500
 node tools/pvp-sim.mjs 2000

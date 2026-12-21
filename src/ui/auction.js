@@ -4,7 +4,7 @@ import { horizon, crown } from './horizon.js';
 import { swapSelection } from '../core/swap.js';
 import { swapView } from './swap.js';
 import { names } from '../core/run.js';
-import { face, sadPilot } from './players.js';
+import { face, sadFrog } from './players.js';
 import { btn, card, suit, top, suitNames, dialog, winReason } from './common.js';
 
 export const sealed = (label = '') =>
@@ -22,7 +22,7 @@ export function buryScreen(r) {
   const counts = SUITS.map((k) => kept.filter((c) => hasSuit(c, k)).length);
   const done = ids && s.koz;
   const stable = s.swapIds || s.koz || s.buryIds ? 'no-anim' : '';
-  return `${top(s.auction?.passed.length === 4 ? 'All passed · You take 4' : 'Your bid · ' + r.bid + ' of ' + s.hand.length, 'pause')}<section class="bury-table">
+  return `${top(s.auction?.passed.length === 4 ? 'All passed · You take 4' : 'Bid · ' + r.bid + ' of ' + s.hand.length, 'pause')}<section class="bury-table">
  <h1>Swap up to 4 cards</h1>
  <div class="cache-label"><span>Table · Private</span><span class="take-label">Take ${take}</span></div>
  <div class="cache-pool fresh ${stable}">${row(true)}</div>
@@ -113,10 +113,10 @@ export function classicResult(r) {
         ? 'victory'
         : 'neutral';
   return `${top(matchTitle(r))}<section class="batak-deal result-deal ${mood}">
- <div class="podium">${horizon(r.step)}${done && winners.length > 1 ? names.map((_, i) => (winners.includes(names[i]) ? face(i) : '')).join('') : mood === 'loss' && !done ? sadPilot : face(hero)}${done ? crown : ''}</div>
+ <div class="podium">${horizon(r.step)}${done && winners.length > 1 ? names.map((_, i) => (winners.includes(names[i]) ? face(i) : '')).join('') : mood === 'loss' && !done ? sadFrog : face(hero)}${done ? crown : ''}</div>
  <h1>${title}</h1>
  <p>${names[s.contract]} bid ${s.promise} and took ${s.taken[s.contract]} · ${suitNames[s.koz]} trump</p>
- <div class="round-score legend"><span></span><span>Pilot</span><span>Tricks</span><span>Points</span><span>Total</span></div>${scores(r)}
+ <div class="round-score legend"><span></span><span>Player</span><span>Tricks</span><span>Points</span><span>Total</span></div>${scores(r)}
  ${btn('history', 'Review 12 tricks ↗', 'text gold')}
  ${btn(done ? 'newTable' : 'deal', done ? 'Play again' : 'Deal next hand', 'goldbtn wide')}
  ${btn('home', 'Main menu', 'text')}</section>`;

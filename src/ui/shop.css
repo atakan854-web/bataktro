@@ -12,7 +12,7 @@
 .shop .item:disabled,
 .choice:disabled {
   opacity: 1;
-  background: #232750;
+  background: #153c32;
   color: var(--ivory);
   border-color: #ffffff29;
 }
@@ -261,7 +261,7 @@ button .token {
   align-items: center;
 }
 .shop .item:disabled {
-  border-color: #64699b;
+  border-color: #759063;
   color: #d4e0e1;
 }
 .shop .item small {

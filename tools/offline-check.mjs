@@ -51,7 +51,8 @@ try {
         ]),
       );
     }
-    const snap = (name) => page.screenshot({ path: 'renders/review/offline-' + name + '.png', fullPage: true });
+    const snap = (name) =>
+      page.screenshot({ path: 'renders/review/offline-' + name + '.png', fullPage: true });
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')));
     await go('help');
     assert.match(await page.locator('dialog').innerText(), /highest bidder sees/);
@@ -98,6 +99,20 @@ try {
     await go('solo');
     await snap('setup');
     await go('daily');
+    // Wait for both printed layers before bidding can replace the card backs.
+    for (const selector of ['.cache-back', 'body']) {
+      const decoded = await page
+        .locator(selector)
+        .first()
+        .evaluate(async (el) => {
+          const background = getComputedStyle(el, el === document.body ? '::after' : null).backgroundImage;
+          const asset = new Image();
+          asset.src = background.slice(5, -2);
+          await asset.decode();
+          return asset.naturalWidth > 0;
+        });
+      assert.ok(decoded, 'Offline art failed to decode for ' + selector);
+    }
     await page.locator('.offer-row button').first().click();
     await go('trump:H');
     await go('bury');

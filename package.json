@@ -1,6 +1,6 @@
 {
   "name": "bataktro",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
   "description": "Bataktro. Offline solo trick-taking roguelike and deck-based PvP.",
@@ -15,7 +15,8 @@
     "simulate": "node tools/simulate.js"
   },
   "dependencies": {
-    "@fontsource/jersey-10": "5.3.1",
+    "@fontsource/bree-serif": "^5.3.1",
+    "@fontsource/caprasimo": "^5.3.1",
     "@fontsource/rubik": "5.3.1",
     "gsap": "3.15.1",
     "peerjs": "1.5.5",

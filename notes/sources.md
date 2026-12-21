@@ -22,3 +22,8 @@ One transparent game menu emblem illustration. Wide landscape 3:2 tightly croppe
 
 ## Orbit · v1.8
 - Ufuk çizgisi, fırlatma kuleleri, taç, üzgün pilot ve görsel efektler proje içinde üretildi. Kaynaklar `src/ui/horizon.js`, `players.js`, `flight.js` ve `orbit.css`. Önceki Orbit arka planları ve kart çizimleri korundu. Yeni üçüncü taraf görsel, ses veya kütüphane eklenmedi.
+
+## Night Pond · v1.9
+
+- Açılış, sazlık, karakterler, kart yüzleri, lotus sırtı, simgeler ve SVG doku bu proje için kodla çizildi. Çizim dosyaları [DESIGN.md](../DESIGN.md) içinde. Önceki temanın arşiv görselleri `notes/orbit/` altında ve dağıtıma girmiyor.
+- Başlık [Caprasimo](https://github.com/docrepair-fonts/caprasimo-fonts), alt başlıklar Bree Serif (TypeTogether), açıklamalar Rubik. Fontsource paketleri `package-lock.json` içinde sürüm sabitli. Her pakette `LICENSE` altında SIL OFL 1.1 metni var. Yazı tipleri ilk açılışta ağ gerektirmiyor.

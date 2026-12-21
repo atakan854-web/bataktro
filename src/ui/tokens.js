@@ -1,312 +1,74 @@
 // @ts-check
-// 15 px arcade badges shared by the shop, hand, album and run log.
-import { mask } from './pixels.js';
-
-const inks = {
-  k: '#120f30',
-  v: '#45306d',
-  w: '#fff4cf',
-  y: '#ffd24c',
-  g: '#e87a21',
-  r: '#cb3157',
-  p: '#ff6653',
-  b: '#395cbb',
-  d: '#60cdff',
-  a: '#71ffd2',
-  t: '#189f9d',
-  m: '#9e49c9',
-  l: '#e79bff',
-};
-const goods = {
-  // Spark — a bolt through a broken plasma ring.
-  cay: [
-    '........kkk....',
-    '......kkyyk....',
-    '...ddkywwykd...',
-    '..dbkywwyk.bdd.',
-    '.db.kywyk...bd.',
-    '.d.kywyykkkk.d.',
-    'db.kyyyyyyyk.bd',
-    'db.kkkggyyk..bd',
-    'db...kyyyk...bd',
-    '.d..kyyyk....d.',
-    '.db.kyyk....bd.',
-    '..dkyyk....bd..',
-    '...kykddddd....',
-    '..kyk..........',
-  ],
-  // Fuse — a charged power cell.
-  kibrit: [
-    '.....kkkkk.....',
-    '.....kwwyk.....',
-    '...kkkgggkkk...',
-    '..kwwwwwwvvvk..',
-    '..kvkkkkkkkvk..',
-    '..kkpaaarrpkk..',
-    '..kkpwyyyygkk..',
-    '..kkprrrrrrkk..',
-    '..kkpwyyyygkk..',
-    '..kkprrrrrrkk..',
-    '..kkpwyyyygkk..',
-    '..kvkkkkkkkvk..',
-    '..kwwwwwwvvvk..',
-    '...kkkkkkkkk...',
-  ],
-  // Crew — a green pilot in a saucer.
-  dolmus: [
-    '....a.....a....',
-    '.....t...t.....',
-    '....kkkkkkk....',
-    '...kdwaaaadk...',
-    '..kdwaaaaaadk..',
-    '..kdaakakaadk..',
-    '..kdaaaaaaadk..',
-    '.kkbbbbbbbbbkk.',
-    'kwwwwwwwwwwwwvk',
-    'kygvygvygvygvgk',
-    '.kkvvvvvvvvvkk.',
-    '...kkkkkkkkk...',
-    '.....p.y.p.....',
-    '....y..w..y....',
-  ],
-  // Ladder — a climbing rocket.
-  merdiven: [
-    '...........kkk.',
-    '.........kkwwk.',
-    '.......kkwwwpk.',
-    '......kwwwwprk.',
-    '...kkkkwkkwrrk.',
-    '..kppkwkdakvk..',
-    '.krrkwwkdbkk...',
-    'kkkkwwwwkkk....',
-    '...krwwwkrk....',
-    '..yykrwkrpk....',
-    '.ywgkkkrpk.....',
-    '.ygg..krk......',
-    'pp....kk.......',
-    'g..............',
-  ],
-  // Twins — two stars in a binary system.
-  kale: [
-    '......kkkkk....',
-    '....kkdddbbk...',
-    '...kdwdddbbbk..',
-    '...kwdddbbbvk..',
-    '...kddbdbbvvk..',
-    '....kbbbbbvk...',
-    '.w...kkkkkk..w.',
-    '.....kkkkkk....',
-    '...kkwyyyygk...',
-    '..kywwwyyyggk..',
-    '..kywwyyygggk..',
-    '..kyyyyygggrk..',
-    '...kggggggrk...',
-    '....kkkkkkk....',
-  ],
-  // Crown — an orbital command crest.
-  aga: [
-    '.......k.......',
-    '......kyk......',
-    '.....kywyk.....',
-    '.kk...kyk...kk.',
-    'kyyk..kyk..kyyk',
-    'kwyykkwywkkwyyk',
-    '.kyyyyyyyyyyyk.',
-    '.kgyyykrkyyygk.',
-    '.kgaykrprkyagk.',
-    '..kgyykrkyygk..',
-    '..kgggggggggk..',
-    '..kwwyyyyyyyk..',
-    '..kyggggggggk..',
-    '...kkkkkkkkk...',
-  ],
-  // Eclipse — a dark moon crossing the sun.
-  son: [
-    '......ppp......',
-    '....pywwwyp....',
-    '..pywwyyyyygp..',
-    '..ywyggkkkkkg..',
-    '.pwyggkvvvvvkp.',
-    '.ywygkvkkkklkk.',
-    'pwyggkkkkkkkkkk',
-    'pwyggkkkkkkkkkk',
-    'pwyggkkkkkkkkkk',
-    '.ywygkkkkkkkkk.',
-    '.pyyggkkkkkkkp.',
-    '..gyyggkkkkkg..',
-    '...ggyyygggg...',
-    '....pgggggp....',
-    '......ppp......',
-  ],
-  // Prism — starlight splitting into three beams.
-  gok: [
-    '.......k.......',
-    '......kwk......',
-    '......kwk......',
-    '.....kwddk..ppp',
-    '.....kwddkppprr',
-    '....kwwadwprr..',
-    'wwwwwwaaadk....',
-    'ddddkwaddaayyyy',
-    '...kwwdddbkgggg',
-    '...kwdddbbbk...',
-    '..kwdddbbbvklll',
-    '..kdddbbbvvklmm',
-    '.kwwwwwwwwwwk..',
-    '.kkkkkkkkkkkk..',
-  ],
-  // Orbit — a gas giant and its tilted ring.
-  nazar: [
-    '.....kkkkk.....',
-    '...kkpppppk..yy',
-    '..kpwwwyyypkyyy',
-    '..kwwyyyyggky.g',
-    '.kpygggggpky.gg',
-    '.kppppppryy.gg.',
-    '.krpppwwykygg..',
-    '.krpwwyykggk...',
-    '.kywyykgprrk...',
-    '.ywyygrrrrvk...',
-    'ywykgprrrvk....',
-    'yyg.kkvvvk.....',
-    'yg....kkk......',
-    'gg.............',
-  ],
-  // Halo — a teal jump gate.
-  simit: [
-    '.....kkkkk.....',
-    '...kkdaaadkk...',
-    '..kdawwwaaabk..',
-    '.kdawaddtdaabk.',
-    '.kawdbkkkbtatk.',
-    'kdadbk...kbtatk',
-    'kawtk.....kdatk',
-    'kawtk..w..kdatk',
-    'katbk.....kdatk',
-    'kdatbk...kdtatk',
-    '.katdbkkkbtatk.',
-    '.kbataaddaatbk.',
-    '..kbaaaaattbk..',
-    '...kkbtttbkk...',
-    '.....kkkkk.....',
-  ],
-  // Royal — a winged ruby.
-  lale: [
-    '.......k.......',
-    '......kpk......',
-    '.....kwwpk.....',
-    'k...kwwwprk...k',
-    'kykkwwpprrrkkyk',
-    'kwykwpprrrmkywk',
-    'kgykppprrrmkygk',
-    '.kgkppprrmmkgk.',
-    '.kykprrrmmmkyk.',
-    '..kgkrrrmmkgk..',
-    '...kgkrmmkgk...',
-    '....kkkmkkk....',
-    '......kkk......',
-    '.......k.......',
-  ],
-  // Nova — an eight-point stellar flare.
-  yildiz: [
-    '.......r.......',
-    '......rpr......',
-    '..p..kryrk..p..',
-    '..kprgywygrpk..',
-    '...kpyyyyypk...',
-    '..kryywwwyyrk..',
-    '.vppywwwwwyppv.',
-    'rpwywwwwwwwywpr',
-    '.vppywwwwwyppv.',
-    '..kryywwwyyrk..',
-    '...kpyyyyypk...',
-    '..kprgywygrpk..',
-    '..p..kryrk..p..',
-    '......rpr......',
-    '.......r.......',
-  ],
-  // Broker — a hexagonal credit chip.
-  ihale: [
-    '.....kkkkk.....',
-    '...kkwwwwwkk...',
-    '.kkwwwyyyyggkk.',
-    '.kwygggggggggk.',
-    '.kwygkgkgkgygk.',
-    '.kwyggkykggygk.',
-    '.kwyggkykggygk.',
-    '.kyygkyyykgygk.',
-    '.kyyggkykggygk.',
-    '.kyyggkykggygk.',
-    '.kyggkgkgkgygk.',
-    '.kgyyyyyyyyggk.',
-    '.kkgggggggggkk.',
-    '...kkgggggkk...',
-    '.....kkkkk.....',
-  ],
-  // Trio — three satellites linked in a triangle.
-  fincan: [
-    '......kkk......',
-    '.....kwppk.....',
-    '....kwwpppk....',
-    '....kppprrk....',
-    '.....krrrk.....',
-    '....bdkkkdb....',
-    '...bd.....db...',
-    '...db.....bd...',
-    '..kkk.....kkk..',
-    '.kwaak...kwyyk.',
-    'kwaaaakkkwwyyyk',
-    'kaaaatdddyygggk',
-    '.ktttkkkkkgggk.',
-    '..kkk.....kkk..',
-  ],
-  // Upgrade and workshop.
-  level: [
-    '.......k.......',
-    '......kak......',
-    '.....kwaak.....',
-    '....kwaaaak....',
-    '...kwaaaaaak...',
-    '..kwaaakaaatk..',
-    '.kwaaak.kaaatk.',
-    '..kttk.a.kttk..',
-    '...kk.aaa.kk...',
-    '.....waaaa.....',
-    '....waaaaaa....',
-    '...waaa.aaat...',
-    '..waaa...aaat..',
-    '...tt.....tt...',
-  ],
-  usta: [
-    '.........kk....',
-    '........kwk....',
-    '.......kwwk..kk',
-    '.......kwwdkkwk',
-    '.......kdddwwbk',
-    '......kdbdddbbk',
-    '.....kdvvbdbbk.',
-    '....kdvbkkkkk..',
-    '...kdvbk.......',
-    '..kdvbk........',
-    '.kdvbk.........',
-    'kwdbk..........',
-    'kddk...........',
-    '.kk............',
-  ],
-};
-
-const sprites = Object.fromEntries(
-  Object.entries(goods).map(([id, rows]) => {
-    const art = Object.entries(inks)
-      .map(([key, value]) => {
-        const path = mask(rows.map((row) => [...row].map((c) => (c === key ? '1' : '0')).join('')));
-        return path ? `<path fill="${value}" d="${path}"/>` : '';
-      })
-      .join('');
-    return [
-      id,
-      `<svg class="token" viewBox="0 0 15 15" shape-rendering="crispEdges" aria-hidden="true">${art}</svg>`,
-    ];
-  }),
+// Small woodcuts for the run log, shop, album and table.
+const yellow = '#ffd362',
+  red = '#fc7050',
+  paper = '#fff0bc',
+  green = '#bcd54c',
+  ink = '#10231e',
+  blue = '#78b3a3';
+const shape = (d, fill = yellow) => `<path d="${d}" fill="${fill}"/>`;
+const bead = (cx, cy, r, fill = yellow) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
+const spark = shape(
+  'M30 2L34 17 43 13 41 23 56 27 41 32 45 42 34 39 30 54 25 39 12 44 17 32 2 27 18 22 14 12 25 17Z',
 );
-export const token = (id) => sprites[id] ?? sprites.usta;
+const minnow = (x, y, color) =>
+  `<g transform="translate(${x} ${y})">${shape('M13 5L28 0Q13 19 0 11Z', color)}${bead(4, 8, 8, color)}${bead(1, 7, 2, paper)}</g>`;
+const leaf = shape('M2 40Q4 25 26 27L21 38 34 27Q61 30 52 43Q30 57 7 47Z', green);
+const glyphs = {
+  cay:
+    shape('M25 28C-15 16 17 -8 25 28M31 28C69 13 37 -8 31 28', paper) +
+    bead(28, 37, 14) +
+    bead(28, 23, 7, ink) +
+    bead(24, 35, 3, paper),
+  kibrit:
+    shape('M9 16L38 9 49 44 21 51Z', red) +
+    shape('M11 12L42 5 44 13 12 20ZM19 47L50 39 52 47 22 55Z') +
+    shape('M27 40Q19 35 30 21Q30 29 38 31Q40 39 27 40', paper),
+  dolmus:
+    leaf +
+    bead(16, 25, 11, blue) +
+    bead(39, 26, 11, red) +
+    bead(28, 31, 12) +
+    bead(13, 24, 3, paper) +
+    bead(41, 24, 3, paper) +
+    bead(27, 31, 3, paper),
+  merdiven:
+    shape('M10 50L19 6 26 5 18 52ZM33 51L40 5 46 4 40 50Z', red) +
+    shape('M15 14L45 11 45 17 14 20ZM12 28L43 24 43 30 12 34ZM10 40L41 36 41 42 9 46Z'),
+  kale: minnow(10, 10, yellow) + minnow(19, 31, red),
+  aga:
+    shape('M8 40L3 10 18 23 28 4 39 24 53 10 48 40ZM9 41H47L45 49H11Z') +
+    shape('M28 22L34 30 28 38 22 30Z', red),
+  son: bead(29, 28, 23, red) + bead(23, 23, 17, ink) + bead(39, 14, 6, paper),
+  gok:
+    shape('M28 3L52 25 28 53 3 23Z', blue) +
+    shape('M28 3V53L15 23Z', paper) +
+    shape('M28 3L42 23 28 53Z', red) +
+    shape('M3 23L28 3 15 23Z'),
+  nazar:
+    bead(27, 27, 18, blue) +
+    shape('M5 29Q-3 52 40 30Q53 22 49 14Q66 28 28 41Q-7 52 5 29') +
+    bead(42, 12, 7) +
+    bead(22, 18, 4, paper),
+  simit: bead(27, 28, 22) + bead(27, 28, 13, ink) + shape('M20 7L27 18 31 9 43 13 40 3Z', paper),
+  lale:
+    leaf +
+    shape('M27 44Q8 44 3 17L17 24 14 10 22 16 28 4 36 16 47 10 42 23 54 18Q49 44 27 44Z', red) +
+    shape('M28 39L17 24 24 26 28 15 33 26 41 24Z', paper),
+  yildiz: spark + bead(29, 28, 10, red) + bead(29, 28, 4, paper),
+  ihale:
+    shape('M6 17L42 4 51 35 14 50Z', paper) +
+    shape('M10 12L32 7 38 31 16 37Z', green) +
+    bead(36, 35, 14) +
+    shape('M36 26L42 35 36 44 30 35Z', red),
+  fincan: leaf + bead(16, 34, 9, paper) + bead(39, 35, 10, red) + bead(26, 16, 12),
+  level: shape('M4 35L28 8 53 35 38 32 38 50 18 50 18 32Z', green),
+  usta: shape('M3 48L36 15 43 23 11 54Z', red) + shape('M19 12Q41 -3 53 19L46 32 34 21 30 24Z', paper),
+};
+const stamps = Object.fromEntries(
+  Object.entries(glyphs).map(([id, art]) => [
+    id,
+    `<svg class="token" viewBox="-1 -1 58 58" aria-hidden="true" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round">${art}</svg>`,
+  ]),
+);
+export const token = (id) => stamps[id] ?? stamps.usta;

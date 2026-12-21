@@ -57,7 +57,7 @@ const tricks = (n) => n + (n === 1 ? ' trick' : ' tricks');
 export const title = (r) =>
   r.endless && r.step >= 18
     ? 'Endless · Blind ' + Math.max(1, r.step - 17)
-    : `Sector ${1 + Math.floor(r.step / 3)}/6 · ${stages[r.step % 3]}`;
+    : `Night ${1 + Math.floor(r.step / 3)}/6 · ${stages[r.step % 3]}`;
 export function bidding(r) {
   const { round: s } = r;
   const { held } = deckOf(r);
@@ -452,7 +452,7 @@ export function profilePage(p, r = null) {
   return `${top('Profile')}<section class="profile"><h2>${avatar(p)} ${esc(p.name)}</h2>
     <small>Endless best · ${p.longest || 0} cleared</small><div class="stats">${[
       'Runs',
-      'Best sector',
+      'Best night',
       'Wins',
       'PvP wins',
     ]

@@ -1,40 +1,10 @@
 // @ts-check
-// Each row is a strip of pixels. These same suit patterns go to WebGL and the DOM.
+// One nine-unit drawing per suit, shared by paper, canvas and labels.
 export const pips = {
-  H: ['011101110', '111111111', '111111111', '111111111', '011111110', '001111100', '000111000', '000010000'],
-  D: [
-    '000010000',
-    '000111000',
-    '001111100',
-    '011111110',
-    '111111111',
-    '011111110',
-    '001111100',
-    '000111000',
-    '000010000',
-  ],
-  C: [
-    '000111000',
-    '001111100',
-    '001111100',
-    '000111000',
-    '011101110',
-    '111111111',
-    '111111111',
-    '011101110',
-    '000111000',
-  ],
-  S: [
-    '000010000',
-    '000111000',
-    '001111100',
-    '011111110',
-    '111111111',
-    '111111111',
-    '111111111',
-    '011101110',
-    '000111000',
-  ],
+  H: 'M4.5 8.8C3 6.9 0 5.4 0 2.7C0 .1 3 -.8 4.5 1.9C6 -.8 9 .1 9 2.7C9 5.4 6 6.9 4.5 8.8Z',
+  D: 'M4.5 0Q6 2.6 8.5 4.5Q6 6.4 4.5 9Q3 6.4 .5 4.5Q3 2.6 4.5 0Z',
+  S: 'M4.5 0C6 2 9 3.2 9 5.4C9 7.4 6.5 8.5 5 6.2L6 9H3L4 6.2C2.5 8.5 0 7.4 0 5.4C0 3.2 3 2 4.5 0Z',
+  C: 'M3.1 3.9C1.4 2.6 2.2 0 4.5 0S7.6 2.6 5.9 3.9C8.3 2.7 10.4 6.1 8 7.5Q6.1 8.6 5 6.4L6 9H3L4 6.4Q2.9 8.6 1 7.5C-1.4 6.1 .7 2.7 3.1 3.9Z',
 };
 export function mask(rows) {
   return rows
@@ -44,115 +14,8 @@ export function mask(rows) {
     .join('');
 }
 export const pip = (key) =>
-  `<svg aria-hidden="true" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="currentColor" d="${mask(pips[key])}"/></svg>`;
+  `<svg aria-hidden="true" viewBox="0 0 9 9"><path fill="currentColor" d="${pips[key]}"/></svg>`;
 
-// Hand lettering for the sign. Top highlights, carved facets and a lacquered lower edge.
-const letters = {
-  B: [
-    '111111110',
-    '111111111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111111110',
-    '111111110',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111111111',
-    '111111110',
-  ],
-  A: [
-    '001111100',
-    '011111110',
-    '111101111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111111111',
-    '111111111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-  ],
-  T: [
-    '111111111',
-    '111111111',
-    '111111111',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-    '000111000',
-  ],
-  K: [
-    '111000111',
-    '111000111',
-    '111001111',
-    '111001110',
-    '111011100',
-    '111111100',
-    '111111000',
-    '111111100',
-    '111011100',
-    '111001110',
-    '111001111',
-    '111000111',
-    '111000111',
-  ],
-  R: [
-    '111111110',
-    '111111111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111111111',
-    '111111110',
-    '111011100',
-    '111001110',
-    '111001111',
-    '111000111',
-    '111000111',
-  ],
-  O: [
-    '011111110',
-    '111111111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111000111',
-    '111111111',
-    '011111110',
-  ],
-};
-function wordmark() {
-  const rows = letters.B.map((_, i) => [...'BATAKTRO'].map((k) => letters[k][i]).join('0'));
-  const silhouette = mask(rows);
-  const paint = (d, color, shift = 0) => `<path transform="translate(0 ${shift})" d="${d}" fill="${color}"/>`;
-  const edge = rows.map((row, y) =>
-    [...row].map((c, x) => (c === '1' && rows[y - 1]?.[x] !== '1' ? '1' : '0')).join(''),
-  );
-  return `<svg viewBox="-3 -3 85 22" shape-rendering="crispEdges" aria-hidden="true">
- ${[3, 0].map((y) => `<path transform="translate(0 ${y})" d="${silhouette}" stroke-width="3" stroke="#0c071e"/>`).join('')}
- ${paint(silhouette, '#812240', 3)}${paint(silhouette, '#d64631', 2)}${paint(silhouette, '#ff863d', 1)}
- ${paint(silhouette, '#ffbd3d')}${paint(mask(rows.slice(0, 7)), '#ffdb65')}${paint(mask(edge), '#fff5bd')}
- <path fill="#fff9d7" d="M1 1h1v3H1zM22 1h2v1h-2zM51 1h2v1h-2zM71 2h1v2h-1z"/></svg>`;
-}
-export const sign = wordmark();
 const paths = {
   sound:
     'M1 6H4V5H6V3H8V2H9V14H8V13H6V11H4V10H1Z M11 5H12V6H13V10H12V11H11ZM13 3H14V4H15V6H16V10H15V12H14V13H13V11H14V5H13Z',
@@ -167,11 +30,3 @@ const paths = {
 };
 export const icon = (k) =>
   `<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${paths[k]}"/></svg>`;
-const art = {
-  solo: `<path fill="#c6855d" d="M4 2h13v18H4z"/><path fill="#fff3ca" d="M3 1h13v17H3z"/><path fill="#df334c" transform="translate(5 6)" d="${mask(pips.H)}"/><path fill="#d63d45" d="M4 2h2v2H4zm9 13h2v2h-2z"/>`,
-  batak: `<path fill="#7943a5" d="M1 3h12v16H1z"/><path fill="#edb150" d="M4 1h15v18H4z"/><path fill="#fff5d4" d="M4 0h15v17H4z"/><path fill="#352045" transform="translate(7 4)" d="${mask(pips.S)}"/><path fill="#e14853" d="M0 8h4v2h2v3H4v2H2v-2H0z"/>`,
-  masa: `<path fill="#6ebccc" d="M12 4h5v1h1v5h-1v1h-5v-1h-1V5h1zM14 12h4v1h2v5h-5v-5h-1z"/><path fill="#fab740" d="M4 2h5v1h1v6H9v1H4V9H3V3h1zM3 11h7v1h2v2h1v5H0v-5h1v-2h2z"/><path fill="#ffe8a6" d="M4 3h4v1H5v3H4zM1 14h2v-2h5v1H4v2H1z"/>`,
-  deck: `<path fill="#db9577" d="M1 5h14v15H1z"/><path fill="#fff4c9" d="M1 4h14v14H1zM5 0h14v16H5z"/><path fill="#764987" d="M6 1h12v14H6z"/><path fill="#fee391" transform="translate(7.5 3.5)" d="${mask(pips.S)}"/>`,
-};
-export const menuArt = (k) =>
-  `<svg viewBox="-1 -1 22 22" aria-hidden="true" shape-rendering="crispEdges">${art[k]}</svg>`;

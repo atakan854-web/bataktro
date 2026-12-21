@@ -103,7 +103,7 @@ dialog .first-hand {
   font-size: 14px;
 }
 .auction .gain {
-  color: #acffce;
+  color: #c9ec82;
 }
 .auction .loss {
   color: #ffb7a2;
@@ -378,7 +378,7 @@ dialog .first-hand {
   padding: 4px 0 0;
 }
 .claim .trick-log small {
-  color: #86e6c7;
+  color: #c9ec82;
 }
 .claim h1 {
   color: var(--gold);
@@ -599,10 +599,10 @@ dialog .first-hand .paper small {
 .offer-row button {
   flex: 1;
   padding-inline: 0;
-  border-color: #64699b;
+  border-color: #759063;
 }
 .offer-row button.goldbtn {
-  border-color: #baffed;
+  border-color: #ffdf85;
 }
 .offer-row strong,
 .pass-bid strong {
@@ -614,7 +614,7 @@ dialog .first-hand .paper small {
   color: inherit;
 }
 .offer-row button:not(.goldbtn) small:first-of-type {
-  color: #a9ffda;
+  color: #c9ec82;
 }
 .offer-row button:not(.goldbtn) small:last-child {
   color: #ffb19b;

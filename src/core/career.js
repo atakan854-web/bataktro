@@ -1,10 +1,10 @@
 // @ts-check
 import { hashSeed } from './rng.js';
 export const styles = {
-  classic: ['Pilot', 'A balanced start with two swaps per blind.', 'cay'],
-  pair: ['Gemini', 'Pair and Two Pair start at level 3. High Card scores half points.', 'kale'],
+  classic: ['Paddler', 'A balanced start with two swaps per blind.', 'cay'],
+  pair: ['Tadpoles', 'Pair and Two Pair start at level 3. High Card scores half points.', 'kale'],
   trader: ['Trader', 'Get two extra swaps. Grit caps at +2.', 'dolmus'],
-  comeback: ['Phoenix', 'Gain Grit twice as fast. After a win, the next trick scores half points.', 'kibrit'],
+  comeback: ['Newt', 'Gain Grit twice as fast. After a win, the next trick scores half points.', 'kibrit'],
   plain: ['Drifter', 'Score ×2 if you win without a trump, ×0.75 if you win with one.', 'simit'],
   opening: ['Scout', 'Win a trick you started for ×2. Win one a rival started for ×0.75.', 'yildiz'],
 };
@@ -12,7 +12,7 @@ export const locks = {
   classic: ['', () => true],
   pair: ['Finish a run', (p) => p.stats.runs > 0],
   trader: ['Collect 2 Jokers', (p) => p.album.length >= 2],
-  comeback: ['Reach Sector 3', (p) => p.stats.best >= 3],
+  comeback: ['Reach Night 3', (p) => p.stats.best >= 3],
   plain: ['Collect 8 Jokers', (p) => p.album.length >= 8],
   opening: ['Win with 2 styles', (p) => Object.keys(styles).filter((id) => p.stamps[id] > 0).length >= 2],
 };
