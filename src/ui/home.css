@@ -1,8 +1,8 @@
 body:has(.home) {
-  background: #0b0420;
+  background: #0a0b25;
 }
 #app.home {
-  --axis: 21%;
+  --axis: 24%;
   max-width: none;
   padding: 0;
   overflow: hidden;
@@ -21,17 +21,16 @@ body:has(.home) {
   transform: translate(-50%, -50%);
   width: clamp(100%, 173dvh, 117%);
   height: clamp(100%, 56.28vw, 121%);
-  background: url('/ikindi.png') center / 100% 100% no-repeat;
+  background: url('/orbit.png') center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
 .stage::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #0b04202e 32%, transparent 48%);
+  background: linear-gradient(90deg, #0a0b252e 32%, transparent 48%);
 }
-.spark,
-.steam {
+.spark {
   position: absolute;
   display: block;
   pointer-events: none;
@@ -82,72 +81,6 @@ body:has(.home) {
     transform: scale(1.35);
   }
 }
-.steam {
-  left: 48.3%;
-  top: 65%;
-  width: 1.1%;
-  height: 7%;
-}
-.steam:before,
-.steam:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #ffe0ae;
-  clip-path: polygon(
-    0 0,
-    22% 0,
-    22% 15%,
-    48% 15%,
-    48% 25%,
-    72% 25%,
-    72% 44%,
-    52% 44%,
-    52% 54%,
-    37% 54%,
-    37% 66%,
-    18% 66%,
-    18% 80%,
-    35% 80%,
-    35% 90%,
-    60% 90%,
-    60% 100%,
-    15% 100%,
-    15% 90%,
-    0 90%,
-    0 65%,
-    14% 65%,
-    14% 53%,
-    32% 53%,
-    32% 43%,
-    47% 43%,
-    47% 26%,
-    24% 26%,
-    24% 18%,
-    0 18%
-  );
-  animation: steam 3s steps(14) infinite;
-}
-.steam:after {
-  left: 95%;
-  right: -75%;
-  animation-delay: -1.5s;
-}
-@keyframes steam {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  0% {
-    transform: translateY(30%);
-  }
-  35% {
-    opacity: 0.55;
-  }
-  100% {
-    transform: translate(-45%, -65%);
-  }
-}
 .home header {
   position: absolute;
   inset: max(env(safe-area-inset-top), 3.7dvh) 2.6vw auto;
@@ -177,7 +110,7 @@ body:has(.home) {
   position: relative;
   left: var(--axis);
   transform: translateX(-50%);
-  width: min(38%, 77dvh, 700px);
+  width: min(40%, 77dvh, 700px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -248,21 +181,21 @@ body:has(.home) {
   gap: clamp(10px, 1.7dvh, 20px);
 }
 .home .menu {
-  --bevel: #241535;
+  --bevel: #131434;
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   min-height: clamp(60px, 8.9dvh, 91px);
   padding: 8px clamp(14px, 1.4vw, 28px) 11px;
   gap: clamp(9px, 1.05vw, 18px);
-  background: #2c1d47;
-  border-color: #80547b;
+  background: #262653;
+  border-color: #62669d;
   color: #fff2cd;
   text-align: left;
   box-shadow:
     inset 0 -5px var(--bevel),
     inset 0 2px #ffffff13;
 }
-.menu span {
+.menu > span {
   font: var(--display);
   font-size: clamp(31px, 3.1vw, 52px);
   white-space: nowrap;
@@ -282,13 +215,13 @@ body:has(.home) {
   color: #d69498;
 }
 .home .menu.lit {
-  --bevel: #e38532;
+  --bevel: #279ba4;
   color: #331632;
-  background: #ffca50;
-  border-color: #ffde82;
+  background: #68f0d1;
+  border-color: #baffed;
   box-shadow:
     inset 0 -5px var(--bevel),
-    inset 0 3px #ffeaa0;
+    inset 0 3px #c8fff6;
 }
 .menu.lit small,
 .menu.lit svg:last-child {
@@ -365,7 +298,7 @@ body:has(.home) {
     padding: 4px 11px 7px;
     gap: 7px;
   }
-  .menu span {
+  .menu > span {
     font-size: clamp(24px, 5.8dvh, 32px);
   }
   .menu small {
@@ -390,8 +323,8 @@ body:has(.home) {
     inset: max(12px, env(safe-area-inset-top)) 16px auto;
   }
   .home .stage {
-    width: min(205vw, 118dvh);
-    min-width: 163vw;
+    width: min(193vw, 99dvh);
+    min-width: 133vw;
     height: auto;
     aspect-ratio: 1672/941;
     top: 0;
@@ -421,7 +354,7 @@ body:has(.home) {
     min-height: clamp(52px, 7.55dvh, 76px);
     gap: 13px;
   }
-  .menu span {
+  .menu > span {
     font-size: clamp(30px, 4.35dvh, 40px);
   }
   .menu small {
@@ -467,5 +400,32 @@ body:has(.home) {
 @media (max-width: 350px) {
   .home .stage {
     mask-image: linear-gradient(#000 57%, transparent 91%);
+  }
+}
+body:has(.home) #toast {
+  bottom: max(2dvh, env(safe-area-inset-bottom));
+  padding: 8px 12px;
+}
+.menu small {
+  white-space: nowrap;
+}
+@media (max-width: 430px), (min-width: 761px) and (max-width: 1100px) {
+  .players-word {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .home .menu {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .home .menu > span {
+    font-size: 27px;
+  }
+  .home .menu svg:first-child {
+    width: 25px;
+  }
+  .home .menu svg:last-child {
+    width: 11px;
   }
 }

@@ -15,7 +15,7 @@
 .route i {
   flex: 1;
   height: 5px;
-  background: #325863;
+  background: var(--line);
   box-shadow: 0 1px #ffffff22;
   border-radius: 0;
 }
@@ -51,7 +51,8 @@
 .deal-label small {
   font-weight: 400;
 }
-.auction .first-hand {
+.auction .first-hand,
+dialog .first-hand {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: clamp(3px, 0.6vw, 7px);
@@ -211,7 +212,7 @@
 }
 
 .contract span {
-  color: #efc684;
+  color: var(--ivory);
   font-size: 14px;
 }
 .auction .contract h1 {
@@ -259,4 +260,301 @@
     min-height: 50px;
     padding: 3px;
   }
+}
+.road,
+.trump-choice {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.road > div {
+  border-bottom: 3px solid var(--line);
+  padding: 6px 0;
+  color: var(--ivory);
+}
+.road .here {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+}
+.road small {
+  color: inherit;
+  font-size: clamp(11px, 3vw, 15px);
+}
+.road strong {
+  display: block;
+  font: var(--display);
+  font-size: clamp(26px, 4.4dvh, 44px);
+}
+.trump-choice {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 12px;
+}
+.trump-choice button {
+  font-size: clamp(12px, 3.2vw, 16px);
+  padding: 4px 2px;
+  gap: 4px;
+}
+@media (max-width: 440px) {
+  .trump-choice button {
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1;
+    min-height: 46px;
+    padding-bottom: 8px;
+  }
+}
+.auction .quick-rules {
+  max-width: 54ch;
+  margin: 10px auto;
+  line-height: 1.35;
+  text-wrap: pretty;
+  font-size: clamp(14px, 2dvh, 16px);
+}
+.auction .quick-rules b {
+  color: var(--gold);
+}
+.auction .contract span {
+  text-align: right;
+}
+.auction .contract h1 {
+  text-align: left;
+}
+.trump-choice .suit {
+  font-size: 1.25em;
+}
+.side-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: left;
+  margin: 10px 0;
+  font-size: clamp(13px, 3vw, 16px);
+}
+.side-intro button {
+  flex: 0 0 42px;
+}
+.side-intro > span {
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+.mastery button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.mastery svg {
+  width: 42px;
+}
+.auction .grid.bids.force {
+  grid-template-columns: repeat(2, 1fr);
+}
+.auction .grid.bids.force button {
+  padding: 6px 2px;
+}
+@media (max-height: 820px) {
+  #app:has(.auction) {
+    gap: 8px;
+    padding-block: 3.5dvh;
+  }
+  .auction .route,
+  .auction .deal-label,
+  .auction h2,
+  .auction .risk,
+  .auction .side-intro {
+    margin-block: 8px;
+  }
+  .auction .grid.bids button {
+    padding: 6px 2px;
+    min-height: 56px;
+  }
+}
+.claim {
+  margin: auto;
+  text-align: center;
+  max-width: 500px;
+}
+.claim .trick-log {
+  padding: 4px 0 0;
+}
+.claim .trick-log small {
+  color: #86e6c7;
+}
+.claim h1 {
+  color: var(--gold);
+  margin: 6px 0;
+}
+.claim h2 {
+  margin: 16px auto 4px;
+}
+.claim p {
+  margin: 6px auto 12px;
+  max-width: 40ch;
+  text-wrap: pretty;
+  font-size: 15px;
+}
+.claim .leftovers {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.claim .leftovers > span {
+  width: min(12%, 6.7dvh);
+}
+.claim .leftovers .paper {
+  font-size: clamp(20px, 3.5dvh, 32px);
+}
+.claim .wide {
+  margin-top: 9px;
+}
+.shop-win {
+  font-size: 14px;
+}
+.shop-win button {
+  padding: 4px;
+  min-height: 30px;
+  font-size: inherit;
+}
+.shop .press-award {
+  margin: 2px 0;
+  color: var(--gold);
+  font-weight: 600;
+}
+@media (max-height: 730px) {
+  .claim .trick-log > div {
+    max-width: 300px;
+    margin: auto;
+  }
+  .claim h2 {
+    margin-top: 8px;
+  }
+}
+.auction .goldbtn .gain {
+  color: #17412c;
+}
+.auction .goldbtn .loss {
+  color: #7a1826;
+}
+#app:has(.claim) {
+  padding-block: 3.8dvh 6dvh;
+  gap: 6px;
+}
+.claim .trick-log > div {
+  max-width: min(100%, 48dvh);
+  margin: auto;
+}
+.claim .bill {
+  display: block;
+  font-size: clamp(12px, 1.8dvh, 15px);
+  color: var(--ivory);
+  text-wrap: balance;
+}
+.claim .text {
+  min-height: 32px;
+  padding: 4px;
+}
+.claim .wide {
+  margin: 7px auto 0;
+}
+.claim h2 {
+  margin-top: 10px;
+}
+.claim h1 {
+  font-size: clamp(28px, 4.6dvh, 40px);
+}
+.claim .leftovers > span {
+  width: min(12%, 5.8dvh);
+}
+.claim .trick-log .paper {
+  font-size: clamp(21px, 3.2dvh, 31px);
+}
+@media (max-height: 810px) {
+  .claim .wide {
+    min-height: 44px;
+    padding: 7px;
+  }
+  .claim .trick-log > div {
+    max-width: 40dvh;
+  }
+  .claim p {
+    margin: 4px 0 8px;
+    font-size: 14px;
+    max-width: none;
+  }
+  .claim .leftovers {
+    margin-bottom: 7px;
+  }
+}
+.shop-win {
+  gap: 6px;
+  font-size: clamp(12px, 3.2vw, 14px);
+}
+.shop-win b {
+  white-space: nowrap;
+}
+@media (max-height: 780px) and (max-width: 530px) {
+  #app:has(.auction) {
+    gap: 6px;
+    padding-block: 12px;
+  }
+  .auction .grid.bids button {
+    min-height: 51px;
+  }
+  .auction .road > div {
+    padding-top: 0;
+  }
+  .auction .risk {
+    font-size: 13px;
+  }
+  .auction .side-intro {
+    margin: 5px 0;
+  }
+  .auction .grid.bids {
+    margin-block: 7px;
+  }
+  .auction .contract h1 {
+    font-size: 30px;
+  }
+  .auction .first-hand {
+    margin-bottom: 8px;
+  }
+  .auction h2 {
+    font-size: 26px;
+  }
+}
+.edits {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: end;
+}
+.edits button {
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .trick-log > div {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .auction .contract h1 {
+    font-size: 25px;
+  }
+  .auction .contract span {
+    font-size: 12px;
+  }
+  .auction h2 {
+    font-size: 24px;
+  }
+}
+dialog .first-hand {
+  gap: 3px;
+}
+dialog .first-hand .paper {
+  font-size: clamp(16px, 5vw, 26px);
+}
+dialog .first-hand .paper small {
+  display: none;
 }

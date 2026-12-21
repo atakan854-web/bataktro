@@ -1,37 +1,68 @@
 // @ts-check
 import { createRng } from './rng.js';
 import { ENHANCEMENTS, SUITS } from './cards.js';
-import { HANDS } from './evaluate.js';
 import { jokers, price, effects } from './jokers.js';
-import { apply, build, check } from './destem.js';
-import { createRound, playCards, discardCards } from './round.js';
+import { canEquip, apply, build, check } from './destem.js';
+import { createRound } from './round.js';
+import { scoreHand } from './scoring.js';
+import { leader, chooseBot, legalCards, suitOf } from './trick.js';
 
-const targets = [300, 800, 1600, 3000, 5200, 8000];
-export const stages = ['Açılış', 'Büyük oyun', 'Usta masası'];
-export const bosses = {
-  sessiz: ['Sessiz masa', 'Kart değiştiremezsin.'],
-  zor: ['Zorunlu ihale', 'En fazla iki el için teklif ver.'],
-  agir: ['Ağır masa', 'Hedef %50 daha yüksek. Bir el fazladan oynarsın.'],
+export const traits = {
+  tray: ['Moon Dust', 'Get 20 extra chips for each trick you win.'],
+  tea: ['Pulse', 'Score ×1.25 on every trick you win.'],
+  cut: ['Trump Drive', 'Score ×1.5 when you win with a trump.'],
+  link: ['Satellite', 'Score ×1.6 when the Sidecard scores.'],
+  chase: ['Pursuit', 'Score ×1.65 when you win a trick a rival started.'],
 };
-export const bids = ['Pas', '1 el', '2 el', '3 el'];
-export const bonus = [0, 7, 4, 2],
-  penalty = [0, 3, 2, 1];
-export const services = { boost: 'Güçlendir', copy: 'Kopyala', remove: 'Çıkar', suit: 'Simgeyi değiştir' };
-
-export function newRun(seed, changes, dev = false) {
+export const names = ['You', 'Max', 'Luna', 'Kai'];
+export const stages = ['Small Blind', 'Big Blind', 'Boss Blind'];
+export const targets = [160, 600, 1850, 5500, 14000, 30000];
+export const bosses = {
+  sessiz: ['Blackout', 'The Sidecard is locked. No swaps.'],
+  zor: ['The Pact', 'You must meet your bid even if you beat the target.'],
+  sabir: ['Slow Burn', 'The first two tricks score half points. The next six score ×1.5.'],
+  yanci: ['Twin Suns', 'Double your score when the Sidecard scores.'],
+  final: ['Supernova', 'Win with a trump to score ×1.5.'],
+  agir: ['Gravity', 'The Boss target is 25% higher than usual.'],
+};
+export const bids = ['Pass', '1 trick', '2 tricks', '3 tricks'];
+export const bonus = [0, 1, 3, 6],
+  penalty = [0, 1, 2, 3];
+export const services = { boost: 'Enhance', copy: 'Copy', remove: 'Remove', suit: 'Change suit' };
+export const targetAt = (r, step = r.step) =>
+  step >= 18
+    ? Math.round(
+        70000 *
+          1.24 ** (step - 18) *
+          (r.tier >= 8 ? 1.5 : r.tier >= 2 ? 1.15 : 1) *
+          (bossAt(r, step) === 'agir' ? 1.25 : 1),
+      )
+    : Math.round(
+        (r.tier >= 8 ? 1.5 : r.tier >= 2 ? 1.15 : 1) *
+          targets[Math.floor(step / 3)] *
+          (step % 3 === 2 && r.order[Math.floor(step / 3) % r.order.length] === 'agir'
+            ? 2.5
+            : [1, 1.5, 2][step % 3]),
+      );
+export const bossAt = (r, step = r.step) => (step % 3 === 2 ? r.order[Math.floor(step / 3) % r.order.length] : '');
+export function newRun(seed, changes, dev = false, style = 'classic', tier = 1) {
   const run = {
     seed,
+    style,
+    tier,
+    owned: [],
+    daily: '',
     changes: [...changes],
     initial: [...changes],
     dev,
     step: 0,
     cleared: 0,
-    money: 4,
-    levels: {},
+    money: tier >= 3 ? 1 : 4,
+    levels: style === 'pair' ? { PAIR: 3, TWO_PAIR: 3 } : {},
     picked: [],
     offers: [],
     refresh: 0,
-    order: createRng(seed).shuffle(Object.keys(bosses)),
+    order: createRng(seed).shuffle(['sessiz', 'zor', 'agir']).concat(['sabir', 'yanci', 'final']),
     phase: '',
     round: null,
     bid: 0,
@@ -39,10 +70,14 @@ export function newRun(seed, changes, dev = false) {
     reward: null,
     lastHand: null,
     purchased: [],
+    traits: [],
+    retry: tier >= 7 ? 0 : 1,
+    format: 2,
   };
   prepare(run);
   return run;
 }
+
 export function deckOf(run) {
   const deck = build(run.changes, false);
   if (run.dev) {
@@ -56,50 +91,256 @@ export function deckOf(run) {
   }
   return deck;
 }
-function prepare(r) {
-  const ante = Math.floor(r.step / 3),
-    phase = r.step % 3;
-  r.boss = phase === 2 ? r.order[ante % 3] : '';
-  const heavy = r.boss === 'agir';
-  r.round = createRound({
-    seed: r.seed + ':' + r.step,
+export function prepare(r, second = false) {
+  if (r.round?.status === 'won') r.previousScore = r.round.score;
+  r.press = null;
+  r.boss = bossAt(r);
+  const round = createRound({
+    seed: r.seed + ':' + r.step + (second ? ':again' : ''),
     deck: deckOf(r).cards,
-    target: targets[ante] * (heavy ? 3 : [1, 1.5, 2][phase]),
-    hands: heavy ? 5 : 4,
-    discards: r.boss === 'sessiz' ? 0 : 3,
+    target: targetAt(r),
+    hands: 8,
+    discards: r.boss === 'sessiz' ? 0 : (r.style === 'trader' ? 4 : 2) - (r.tier >= 4 ? 1 : 0),
   });
+  const value = (k) => round.hand.reduce((n, c) => n + (suitOf(c, k) === k ? 16 + c.rank : 0), 0);
+  round.koz = [...SUITS].sort((a, b) => value(b) - value(a))[0];
+  const others = [1, 2, 3].map(() => round.drawPile.splice(0, 8));
+  const side = round.drawPile.shift();
+  r.round = { ...round, others, side, table: [], taken: [0, 0, 0, 0], misses: 0, history: [] };
+  r.bid = 0;
   r.lastHand = null;
+  r.reward = null;
   r.phase = 'bid';
 }
+// v1.2 has no opponent cards. Preserve the opening hand and inventory;
+// only an interrupted poker table needs to be dealt again.
+export function upgrade(r) {
+  if (!r) return false;
+  r.style ??= 'classic';
+  r.tier ??= 1;
+  if (r.order?.length === 3) r.order.push('sabir', 'yanci', 'final');
+  if (r.format === 2) return false;
+  r.format = 2;
+  r.traits = [];
+  r.retry = 1;
+  if (r.phase === 'bid' || r.phase === 'play') prepare(r);
+  return true;
+}
+export function retry(r) {
+  check(r.phase === 'bank' && r.retry && r.round.status === 'lost' && !r.picked.length && r.round.others);
+  r.retry--;
+  prepare(r, true);
+}
+// The fourth perk rotates after each boss. The conditional boosts have a two-pick limit.
+export const perkOptions = (r) => ['tray', 'tea', 'cut', Math.floor(r.step / 3) % 2 ? 'chase' : 'link'];
+export const perkLimit = (id) => (['cut', 'link', 'chase'].includes(id) ? 2 : Infinity);
+export function pickTrait(r, id) {
+  check(
+    r.phase === 'trait' && perkOptions(r).includes(id) && r.traits.filter((t) => t === id).length < perkLimit(id),
+  );
+  r.traits.push(id);
+  r.phase = 'shop';
+}
 export function bid(r, n) {
-  check(r.phase === 'bid' && [0, 1, 2, 3].includes(n) && (r.boss !== 'zor' || [1, 2].includes(n)));
+  check(r.phase === 'bid' && [0, 1, 2, 3].includes(n) && (!r.boss || n >= 2));
   r.bid = n;
   r.phase = 'play';
 }
+// Spend surplus coins before bidding to plan a combo with the actual reserve.
+export const scanCost = (r) => 10 + 2 * Math.floor(r.step / 3);
+export const canScan = (r) => r.phase === 'bid' && r.step >= 3 && r.boss !== 'sessiz' && !r.round.scanned;
+export function chooseSide(r, index) {
+  const s = r.round;
+  check(
+    canScan(r) &&
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < 3 &&
+      s.drawPile[index] &&
+      r.money >= scanCost(r),
+  );
+  [s.side, s.drawPile[index]] = [s.drawPile[index], s.side];
+  s.scanned = true;
+  r.money -= scanCost(r);
+}
+export function trump(r, koz) {
+  check(r.phase === 'bid' && SUITS.includes(koz));
+  r.round.koz = koz;
+}
 
-export function play(r, ids, discard = false) {
-  check(r.phase === 'play');
-  if (discard) {
-    r.round = discardCards(r.round, ids).state;
-    return;
+export function scoreTrick(r, table) {
+  const s = r.round;
+  const held = deckOf(r).held;
+  const perks = r.traits.map((id) => ({
+    name: traits[id][0],
+    id,
+    hooks: {
+      onHandScored: ({ scoringIds }) =>
+        id === 'link'
+          ? scoringIds.includes(s.side.id)
+            ? { xmult: 1.6 }
+            : null
+          : id === 'chase'
+            ? table[0].seat !== 0
+              ? { xmult: 1.65 }
+              : null
+            : id === 'tray'
+              ? { chips: 20 }
+              : id === 'tea'
+                ? { xmult: 1.25 }
+                : suitOf(leader(table, s.koz).card, s.koz) === s.koz
+                  ? { xmult: 1.5 }
+                  : null,
+    },
+  }));
+  const base = { id: 'pot', name: 'Trick', hooks: { onHandScored: () => ({ chips: 20, mult: s.misses }) } };
+  const style = {
+    id: 'style',
+    name: 'Style',
+    hooks: {
+      onHandScored: ({ handType }) => {
+        if (r.style === 'pair' && handType === 'HIGH_CARD') return { xmult: 0.5 };
+        if (r.style === 'comeback' && s.history.at(-1)?.winner === 0) return { xmult: 0.5 };
+        if (r.style === 'plain') return { xmult: suitOf(leader(table, s.koz).card, s.koz) === s.koz ? 0.75 : 2 };
+        if (r.style === 'opening') return { xmult: table[0].seat === 0 ? 2 : 0.75 };
+      },
+    },
+  };
+  const extra = {
+    id: 'boss',
+    name: bosses[r.boss]?.[0],
+    hooks: {
+      onHandScored: ({ scoringIds }) => {
+        if (r.boss === 'sabir') return { xmult: s.handsPlayed < 2 ? 0.5 : 1.5 };
+        if (r.boss === 'yanci' && scoringIds.includes(s.side.id)) return { xmult: 2 };
+        if (r.boss === 'final' && suitOf(leader(table, s.koz).card, s.koz) === s.koz) return { xmult: 1.5 };
+      },
+    },
+  };
+  return scoreHand([...table.map((t) => t.card), s.side], s.hand, {
+    koz: s.koz,
+    handLevels: r.levels,
+    jokers: [base, ...effects(held, s), ...perks, style, extra],
+  });
+}
+function respond(s, seat) {
+  const cards = s.others[seat - 1];
+  const card = chooseBot(cards, s.table, s.koz, seat);
+  s.table.push({ seat, card });
+  cards.splice(cards.indexOf(card), 1);
+}
+// When following, spend one swap on the scoring card, never on the lead or your legal cards.
+export function turnSide(r) {
+  const s = r.round;
+  check(r.phase === 'play' && s.table.length && s.discardsLeft && s.drawPile.length);
+  s.drawPile.push(s.side);
+  s.side = s.drawPile.shift();
+  s.discardsLeft--;
+  s.discardsUsed++;
+}
+export function play(r, ids, swap = false) {
+  check(r.phase === 'play' && ids.length === 1, 'Play one card on your turn.');
+  const s = r.round;
+  const card = legalCards(s.hand, s.table, s.koz).find((c) => c.id === ids[0]);
+  check(card, 'Follow the first suit if you can. Play a higher card if possible.');
+  const index = s.hand.indexOf(card);
+  if (swap) {
+    check(s.discardsLeft > 0 && !s.table.length, 'You can only swap a card from your hand when you play first.');
+    s.hand[index] = s.side;
+    s.side = card;
+    s.discardsLeft--;
+    s.discardsUsed++;
+    return null;
   }
-  const { held } = deckOf(r);
-  const { state, result } = playCards(r.round, ids, { jokers: effects(held, r.round), handLevels: r.levels });
-  r.lastHand = { name: result.handName, score: result.score, cards: state.usedPile.slice(-ids.length) };
-  r.round = state;
-  if (state.status === 'lost') r.phase = 'bank';
-  if (state.status === 'won') {
-    const wager = state.handsPlayed <= r.bid ? bonus[r.bid] * (held.includes('ihale') ? 2 : 1) : -penalty[r.bid];
-    const interest = Math.min(5, Math.floor(r.money / 5));
-    const total = 3 + (r.step % 3) + state.handsLeft + interest + wager;
-    r.reward = { wager, interest, total };
-    r.money += total;
-    r.cleared++;
-    r.phase = r.cleared === 18 ? 'bank' : 'shop';
-    r.refresh = 0;
-    if (r.phase === 'shop') dealShop(r);
+  const before = s.table.length;
+  s.hand.splice(index, 1);
+  s.table.push({ seat: 0, card });
+  for (let seat = 1; s.table.length < 4; seat++) respond(s, seat);
+  const winner = leader(s.table, s.koz).seat;
+  const result = winner === 0 ? scoreTrick(r, s.table) : null;
+  const points = result?.score ?? 0;
+  s.taken[winner]++;
+  s.score += points;
+  s.misses = winner
+    ? Math.min(r.style === 'trader' ? 2 : Infinity, s.misses + (r.style === 'comeback' ? 2 : 1))
+    : 0;
+  s.handsPlayed++;
+  s.handsLeft--;
+  const detail = {
+    winner,
+    table: s.table,
+    side: s.side,
+    score: points,
+    name: result?.handName ?? '',
+    result,
+    before,
+    hirs: winner ? 0 : result.events.find((e) => e.jokerId === 'pot')?.addMult || 0,
+  };
+  s.history.push(detail);
+  r.lastHand = detail;
+  s.usedPile.push(...s.table.map((t) => t.card));
+  s.table = [];
+  const hit = s.taken[0] >= r.bid;
+  const reached = s.score >= s.target;
+  if (r.press) {
+    r.press.won = winner === 0;
+    if (!winner) r.levels[r.press.id] = (r.levels[r.press.id] ?? 1) + 1;
+    s.status = 'won';
+    settle(r, true);
+  } else if (reached && (!r.boss || s.taken[0] >= 2) && (hit || (!s.handsLeft && r.boss !== 'zor'))) {
+    s.status = 'won';
+    if (s.handsLeft && r.step !== 17) r.phase = 'claim';
+    else settle(r, hit);
+  } else if (!s.handsLeft) {
+    s.status = 'lost';
+    r.phase = 'bank';
+  } else if (winner !== 0) {
+    for (let seat = winner; seat < 4; seat++) respond(s, seat);
   }
-  return result;
+  return detail;
+}
+// A cleared blind is safe. Risk part of the payout on a single extra lead.
+export function claim(r, press = false) {
+  check(r.phase === 'claim' && r.round.handsLeft > 0);
+  if (!press) return settle(r, true);
+  r.press = { id: r.lastHand.result.handType, won: null, level: r.levels[r.lastHand.result.handType] ?? 1 };
+  r.round.status = 'playing';
+  r.phase = 'play';
+}
+export const risk = (r) =>
+  Math.min(
+    3 + Math.floor(r.step / 3) * 2,
+    3 + (r.step % 3) + bonus[r.bid] + Math.min(r.tier >= 5 ? 2 : 5, Math.floor(r.money / 5)),
+  );
+export function payout(r, hit = true) {
+  const s = r.round;
+  const wager = hit ? bonus[r.bid] * (deckOf(r).held.includes('ihale') ? 2 : 1) : -penalty[r.bid];
+  const interest = Math.min(r.tier >= 5 ? 2 : 5, Math.floor(r.money / 5));
+  const spare = Math.floor((s.handsLeft + Number(!!r.press)) / 2);
+  const stake = r.press?.won === false ? risk(r) : 0;
+  const total = 3 + (r.step % 3) + spare + interest + wager - stake;
+  return { wager, interest, spare, total, stake };
+}
+function settle(r, hit) {
+  r.reward = payout(r, hit);
+  r.money += r.reward.total;
+  r.cleared++;
+  r.phase = r.cleared === 18 ? 'bank' : r.boss ? 'trait' : 'shop';
+  r.refresh = 0;
+  if (r.phase !== 'bank') dealShop(r);
+}
+export function afterHours(r) {
+  check(
+    r.phase === 'bank' &&
+      r.cleared === 18 &&
+      r.step === 17 &&
+      !r.endless &&
+      !r.picked.length &&
+      r.round.status === 'won',
+  );
+  r.endless = true;
+  r.phase = 'trait';
+  dealShop(r);
 }
 export function nextRound(r) {
   check(r.phase === 'shop');
@@ -112,13 +353,22 @@ function dealShop(r) {
   const { held } = deckOf(r);
   const ids = rng.shuffle(Object.keys(jokers).filter((id) => !held.includes(id)));
   const kind = rng.pick(Object.keys(services));
-  const hand = rng.pick(Object.keys(HANDS));
+  const hand = rng.pick([
+    ...new Set(
+      r.round.history?.map((t) => t.result?.handType).filter(Boolean) ?? [r.lastHand?.handType || 'HIGH_CARD'],
+    ),
+  ]);
   r.purchased = [];
   r.offers = [
-    ...ids.slice(0, 2).map((id) => ({ kind: 'joker', id, price: price(id) })),
-    { kind: 'level', id: hand, price: 3 },
+    ...ids.slice(0, 2).map((id) => ({ kind: 'joker', id, price: price(id) + Math.floor(held.length / 2) })),
+    { kind: 'level', id: hand, price: 2 + (r.levels[hand] || 1) },
     { kind, price: { remove: 4, copy: 6, suit: 4, boost: 5 }[kind] },
   ];
+  if (r.tier >= 6) r.offers.forEach((o) => o.price++);
+  if (r.endless) {
+    const nights = Math.max(0, r.step - 17);
+    for (const o of r.offers) o.price += o.kind === 'level' ? 12 + nights : 5 + Math.floor(nights / 2);
+  }
 }
 export function reroll(r) {
   check(r.phase === 'shop' && r.money >= 5 + r.refresh);
@@ -129,6 +379,16 @@ export function sell(r, id) {
   check(r.phase === 'shop' && deckOf(r).held.includes(id));
   r.changes = r.changes.filter((c) => c.kind !== 'joker' || c.id !== id);
   r.money += Math.floor(price(id) / 2);
+}
+export function tradeIn(r, i, id) {
+  check(r.phase === 'shop' && r.offers[i]?.kind === 'joker' && deckOf(r).held.length === 5);
+  // Only commit after both operations succeed.
+  const draft = { ...r, offers: [...r.offers], purchased: [...(r.purchased ?? [])] };
+  sell(draft, id);
+  buy(draft, i);
+  draft.purchased[i].traded = id;
+  draft.purchased[i].price = r.money - draft.money;
+  Object.assign(r, draft);
 }
 export function buy(r, i, id = '', value = '') {
   const o = r.offers[i];
@@ -152,8 +412,9 @@ export function buy(r, i, id = '', value = '') {
       if (card.enhancement) changes = apply(changes, { kind: 'boost', id: copy, value: card.enhancement });
     } else {
       if (o.kind === 'boost')
-        check(value !== card.enhancement && Object.hasOwn(ENHANCEMENTS, value), 'Başka bir güç seç');
-      if (o.kind === 'suit') check(value !== card.suit && SUITS.some((s) => s === value), 'Başka bir simge seç');
+        check(value !== card.enhancement && Object.hasOwn(ENHANCEMENTS, value), 'Choose a different enhancement.');
+      if (o.kind === 'suit')
+        check(value !== card.suit && SUITS.some((s) => s === value), 'Choose a different suit.');
       changes = apply(changes, { kind: o.kind, id, value });
     }
   }
@@ -165,10 +426,14 @@ export function buy(r, i, id = '', value = '') {
   r.offers[i] = null;
 }
 
-export const picks = (r) => 1 + Math.floor(r.cleared / 6) + Number(r.cleared === 18) - r.picked.length;
+export const picks = (r) => 1 + Math.min(3, Math.floor(r.cleared / 6)) + Number(r.cleared >= 18) - r.picked.length;
 export function options(r) {
   const same = (a, b) => a.id === b.id && a.kind === b.kind;
-  const out = r.changes.filter((c) => !r.initial.some((x) => same(c, x) && x.value === c.value));
+  const out = r.changes.filter(
+    (c) =>
+      !(c.kind === 'joker' && r.owned?.includes(c.id)) &&
+      !r.initial.some((x) => same(c, x) && x.value === c.value),
+  );
   for (const c of r.initial) {
     if (c.kind === 'copy' && !r.changes.some((x) => same(x, c))) out.push({ kind: 'drop', id: c.id });
     if (c.kind === 'suit' && !r.changes.some((x) => same(x, c)) && deckOf(r).cards.some((x) => x.id === c.id))
@@ -180,10 +445,13 @@ export function bank(r, profile, index) {
   const c = options(r)[index];
   check(r.phase === 'bank' && picks(r) > 0 && c);
   const before = profile.changes.filter((x) => affected(c, x));
-  const next = apply(profile.changes, c);
+  const stored = c.kind === 'joker' && !canEquip(profile, c.id);
+  const next = stored ? profile.changes : apply(profile.changes, c);
   build(next);
   profile.changes = next;
-  r.picked.push({ ...c, previous: before });
+  const unlocked = c.kind === 'joker' && !profile.album.includes(c.id);
+  if (unlocked) profile.album.push(c.id);
+  r.picked.push({ ...c, previous: before, unlocked, stored });
 }
 
 // Store only the edits displaced by each pick. Undoing one pick must preserve
@@ -199,5 +467,6 @@ export function unbank(run, profile, index) {
   const next = [...profile.changes.filter((c) => !affected(pick, c)), ...previous];
   build(next);
   profile.changes = next;
+  if (pick.unlocked) profile.album = profile.album.filter((id) => id !== pick.id);
   run.picked = run.picked.filter((c) => !affected(pick, c));
 }

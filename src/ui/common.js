@@ -5,12 +5,15 @@ import { icon, pip } from './pixels.js';
 export { icon };
 import { rankLabel, SUIT_SYMBOL, ENHANCEMENTS, isRedSuit } from '../core/cards.js';
 import { jokers } from '../core/jokers.js';
+import { traits, bosses } from '../core/run.js';
+import { styles } from '../core/career.js';
 import { HANDS } from '../core/evaluate.js';
 
 export const $ = (id) => document.getElementById(id);
 export const app = $('app');
 export const modal = /** @type {HTMLDialogElement} */ ($('dialog'));
-export const fmt = (n) => n.toLocaleString('tr-TR');
+const displayNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 10 });
+export const fmt = (n) => displayNumber.format(n);
 export const esc = (v) =>
   String(v).replace(
     /[&<>"']/g,
@@ -21,21 +24,21 @@ export const btn = (go, label, cls = '', off = false, title = '') =>
 export const ib = (a, s, t) => btn(a, icon(s), 'square', false, t);
 export const suit = (s) =>
   `<span class="suit ${isRedSuit(s) ? 'red' : ''}">${pip(s)}<span class="sr">${SUIT_SYMBOL[s]}︎</span></span>`;
-export const suitNames = { H: 'Kupa', S: 'Maça', D: 'Karo', C: 'Sinek' };
+export const suitNames = { H: 'Hearts', S: 'Spades', D: 'Diamonds', C: 'Clubs' };
 export const enh = {
-  kizil: '+4 çarpan',
-  cilali: '+30 fiş',
-  cifte: 'İki kez puan verir',
-  wild: 'Her simgeye uyar',
+  kizil: '+4 multiplier',
+  cilali: '+30 chips',
+  cifte: 'Scores twice',
+  wild: 'Trump in play, any suit when scoring',
 };
 export const card = (c) =>
   `<span class="paper ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
 export const jokerList = (ids) => ids.map((id) => btn('joker:' + id, token(id) + jokers[id][0], 'tag')).join('');
 export const avatar = (p) =>
-  `<span class="avatar" style="background:${p.color}">${esc([...p.name][0].toLocaleUpperCase('tr'))}</span>`;
+  `<span class="avatar" style="background:${p.color}">${esc([...p.name][0].toLocaleUpperCase('en'))}</span>`;
 export function dialog(title, body) {
   if ($('toast')) document.body.append($('toast'));
-  modal.innerHTML = `<div class="line"><h2>${title}</h2>${ib('close', 'close', 'Kapat')}</div>${body}`;
+  modal.innerHTML = `<div class="line"><h2>${title}</h2>${ib('close', 'close', 'Close')}</div>${body}`;
   modal.showModal();
   modal.scrollTop = 0;
 }
@@ -55,9 +58,9 @@ modal.addEventListener('close', () => {
 export async function copy(value) {
   try {
     await navigator.clipboard.writeText(value);
-    toast('Kopyalandı');
+    toast('Copied');
   } catch {
-    dialog('Kopyala', `<textarea readonly>${esc(value)}</textarea>`);
+    dialog('Copy', `<textarea readonly>${esc(value)}</textarea>`);
     modal.querySelector('textarea').select();
   }
 }
@@ -72,46 +75,70 @@ const examples = [
   '8♠ 8♥ 8♦ 8♣',
   '5♣ 6♣ 7♣ 8♣ 9♣',
 ];
-export function help(levels = {}, section = 'solo') {
-  const tabs = { solo: 'Yalnız', table: 'Masa', hands: 'Eller' };
+export function multiplierLine(label, value) {
+  if (label.includes(' · ')) return esc(label) + ' = ' + fmt(value);
+  const amount = fmt(value);
+  return esc(label.endsWith(' ' + amount) ? label.slice(0, -amount.length) : label + ' ') + '×' + amount;
+}
+function recipe(best) {
+  if (!best?.chips) return '';
+  const names = Array.from(new Set(best.effects), (id) => {
+    const name = (jokers[id] || traits[id] || bosses[id] || styles[id])?.[0];
+    const n = best.effects.filter((x) => x === id).length;
+    return name ? esc(name) + (n > 1 ? ' ×' + n : '') : '';
+  }).filter(Boolean);
+  return `<details class="recipe"><summary>Score breakdown</summary>
+ <small>${fmt(best.chips)} × ${fmt(best.mult)} → ${fmt(best.score)}</small>
+ ${best.chipLine && best.multLine ? `<small>Chips · ${esc(best.chipLine)} = ${fmt(best.chips)}</small><small>Multiplier · ${multiplierLine(best.multLine, best.mult)}</small>` : names.length ? `<small>${names.join(' · ')}</small>` : ''}
+ ${best.previous ? `<small>+${fmt(best.score - best.previous)} over your last best</small>` : ''}</details>`;
+}
+export function help(levels = {}, section = 'solo', records = {}) {
+  const tabs = { solo: 'Solo', table: 'Multiplayer', hands: 'Combos' };
   const bar = `<div class="help-tabs">${Object.entries(tabs)
     .map(([id, name]) => btn('guide:' + id, name, id === section ? 'goldbtn' : ''))
     .join('')}</div>`;
   const hands = Object.entries(HANDS)
     .map(([id, h], i) => {
       const n = (levels[id] || 1) - 1;
+      const best = records[id];
       const sample = examples[i]
         .split(' ')
         .map((x) => `<span class="${/[♥♦]/.test(x) ? 'red' : ''}">${x}︎</span>`)
         .join(' ');
-      return `<div class="line rule"><div><b>${h.name}${n ? ' · Sv. ' + (n + 1) : ''}</b><small class="sample">${sample}</small></div><b class="gold">${h.chips + n * h.levelChips} × ${h.mult + n * h.levelMult}</b></div>`;
+      return `<div class="line rule example-row"><div><b>${h.name}${n ? ' · Lv. ' + (n + 1) : ''}</b><small class="sample">Example ${sample}</small>${best ? `<small class="achieved">Your best · ${fmt(best.score)} · ${fmt(best.wins)} ${best.wins === 1 ? 'win' : 'wins'}</small><div class="specimen">${best.cards.map((c) => card(c)).join('')}</div>${recipe(best)}` : ''}</div><b class="gold"><small>Base score</small>${h.chips + n * h.levelChips} × ${h.mult + n * h.levelMult}</b></div>`;
     })
     .join('');
   const guide = {
-    solo: `<h3>Hedefe ulaş</h3><p>Altı bölümün her birinde üç masa var. Puanın her masada sıfırlanır. Normalde dört elin ve üç değişim hakkın var.</p>
-    <h3>İhale ver</h3><p>İlk sekiz kartına bak. İki el dersen ilk iki elde hedefe ulaşmak 4 ₺ kazandırır. Daha geç bitirirsen ödülünden 2 ₺ düşer. Pas geçersen bu risk yok.</p>
-    <h3>Kart seç</h3><p>1–5 kart seç. Oyna ile puan kazanırsın. Değiştir ile seçtiklerinin yerine yeni kart çekersin ve el hakkın kalır. Kullanılmayan her el tur sonunda 1 ₺ getirir.</p>
-    <h3>Desteni geliştir</h3><p>Dükkânda joker al, Fal ile bir elin seviyesini yükselt veya Usta ile kartını düzenle. Fal yalnızca koşu boyunca geçerli.</p>
-    <p>Kaybetsen de Kasa’da kalıcı bir seçim yaparsın. İki bölümde bir ek hak, son zaferle toplam beş hak kazanırsın. Kalıcı desten en fazla üç joker ve 30 puanlık değişiklik taşıyabilir.</p>`,
-    table: `<h3>Arkadaşlarınla veya botla oyna</h3><p>Masa kurup daveti paylaş ya da bot ekle. Herkes kendi kalıcı destesiyle oynar. Bir maç üç el, her el beş lövedir.</p>
-    <h3>Teklifini gizlice ver</h3><p>Kaç löve alacağını söyle. En yüksek teklifi veren kozu seçer. Eşitlikte önce oturan oyuncu öndedir.</p>
-    <h3>Löveyi al</h3><p>1–5 kart seçip kilitle. Herkes kilitlediğinde kartlar açılır. En yüksek puanlı kombinasyon löveyi kazanır. Her el üç kez kart değiştirebilirsin.</p>
-    <h3>El hesabı</h3><p>Teklifini tutturursan söz verdiğin her löve +10, fazlası +1. Tutmazsa teklifinin 10 katını kaybedersin. Kozu seçenin sonucu iki katına çıkar.</p>
-    <p>Örneğin iki dedin ve üç aldın. 21 puan kazanırsın. Kozu sen seçtiysen 42 puan alırsın. Üç elin toplamında en yüksek puan kazanır.</p>`,
-    hands: `<h3>Fiş × çarpan</h3><p>Başlangıç değerlerine puan veren kartları ekle. As 11, resimli kartlar 10, diğerleri üzerlerindeki sayı kadar fiş verir. Kozun kart değeri iki kez eklenir.</p>
-    ${hands}<p>Örnek · Koz maça ise 9♠ ve 9♥ ile birinci seviye per (10 + 18 + 9) × 2 = 74 puan eder. Beşli kentte as hem en küçük hem en büyük kart olabilir.</p>
-    <h3>Güçlendirmeler</h3>${Object.keys(enh)
+    solo: `${btn('lesson:0', 'Learn in 3 moves', 'goldbtn wide')}
+    <h3>Win a trick</h3><p>You and three rivals each play one card. Those four cards are a trick. You play first. Tap a bright card twice or pick it and press Play.</p>
+    <p>Match the first symbol (the suit). Beat the highest card if you can. A beats K, Q, J, then 10 down to 2. Out of that suit? Play your power suit (trump) and beat any trump you can. Out of both? Play anything.</p>
+    <p>Highest trump wins. Without trump, the highest card of the first suit wins. Ties go to the earlier card. The winner leads next. Wild cards count as trump in play.</p>
+    <h3>Turn wins into points</h3><p>Win and the four cards join the Sidecard. Your best combo scores automatically, plus 20 chips per win. After each loss you gain 1 Grit. Each Grit adds 1 to your next winning multiplier, then resets.</p>
+    <p>When leading, swap a card from your hand with the Sidecard. When following, swap the Sidecard for the next card shown instead.</p>
+    <h3>Beat the blind</h3><p>Each stage is a blind. Reach the target within eight tricks. Your bid is how many you promise to win. Meet both goals to finish early. Miss the bid and pay the penalty after eight tricks. Every boss needs two wins. The Pact also requires your bid.</p>
+    <p>Every two unused tricks earn 1 ¤. You earn 1 ¤ interest per 5 ¤ saved, up to 5 ¤. Bonus Trick risks some reward on one more trick to upgrade the combo that cleared the blind.</p>
+    <h3>Build your deck</h3><p>Buy jokers, change cards and level up combos in the shop. After the first boss you can spend spare coins before bidding to choose a new Sidecard from three reserves. Pick a perk after each boss. You can retry one lost blind per run.</p>
+    <p>Even after a loss, save a change in the Vault. Earn extra picks every two sectors, up to five on victory. Collect 14 jokers and equip three. Your permanent deck has a 30-point budget.</p>
+    <h3>Keep exploring</h3><p>Clear 18 blinds to win and unlock Endless for that run. Try six styles with eight tiers each. Daily Deal follows your device clock. Solo works offline.</p>`,
+    table: `<h3>Play with friends or bots</h3><p>Host a room and share the invite or add bots. Bring your own deck. Each match lasts three rounds of five tricks.</p>
+    <h3>Bid in secret</h3><p>Predict how many tricks you will win. The highest bidder picks trump and plays first. The earlier seat breaks a tie.</p>
+    <h3>Play one card each</h3><p>Follow the first suit and beat the top card if you can. If you have none, play trump and beat any trump you can. Otherwise play anything. Highest trump wins, or highest of the first suit if no trump appears. Earlier cards win ties. The winner leads next.</p>
+    <h3>Make your bid</h3><p>Score 10 per promised win and 1 per extra win. Fall short and lose 10 times your bid instead. The trump picker doubles that result. Bid two and take three for 21 points, or 42 if you picked trump. Highest total wins.</p>
+    <h3>Deck bonus</h3><p>Prioritize four points of Solo changes in My deck and bring your active jokers. Tap a joker for its once-per-round effect. Win with an enhanced card for +1. Wild counts as trump instead. Make your bid to collect up to 4 bonus points after doubling.</p>`,
+    hands: `<h3>Combo collection · ${Object.keys(records).length}/9</h3>
+    <p>Win with each combo to collect it. Your highest scoring cards stay here, even after a loss.</p><h3>Chips × multiplier</h3><p>Only cards in your best combo add chips. Aces give 11, faces 10 and numbers their printed value. Trump adds its value twice. Each win adds 20 chips. Final points round down.</p>
+    ${hands}<p>With Spades as trump, a level 1 Pair of 9♠ and 9♥ earns (10 + 20 + 18 + 9) × 2 = 114 points. Aces can start or end a Straight.</p>
+    <h3>Enhancements</h3>${Object.keys(enh)
       .map((k) => `<div class="line rule"><b>${ENHANCEMENTS[k].name}</b>${enh[k]}</div>`)
       .join('')}`,
   };
   dialog(
-    'Nasıl oynanır?',
+    'How to play',
     bar +
       guide[section] +
-      '<p class="shortcuts">1–8 kart seçer · Enter oynar · D değiştirir · S sıralar · Esc seçimi temizler</p>',
+      (section === 'solo' ? '<p class="shortcuts">1–8 pick · Enter play · D swap · S sort · Esc clear</p>' : ''),
   );
 }
-
 let audio;
 export let muted = localStorage.getItem('bataktro.mute') === '1';
 export function toggleSound() {
@@ -132,7 +159,23 @@ export function tone(freq = 360, duration = 0.075) {
   osc.start();
   osc.stop(audio.currentTime + duration);
 }
+// Short paper transient under each throw. Reuse the existing mute and volume controls.
+export function flick() {
+  if (muted || !audio || audio.state !== 'running') return;
+  const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.082), audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
+  const source = audio.createBufferSource(),
+    filter = audio.createBiquadFilter(),
+    gain = audio.createGain();
+  filter.type = 'bandpass';
+  filter.frequency.value = 1650;
+  gain.gain.value = 0.105;
+  source.buffer = buffer;
+  source.connect(filter).connect(gain).connect(audio.destination);
+  source.start();
+}
 export const controls = () =>
-  ib('sound', muted ? 'mute' : 'sound', muted ? 'Sesi aç' : 'Sesi kapat') + ib('help', 'help', 'Nasıl oynanır?');
+  ib('sound', muted ? 'mute' : 'sound', muted ? 'Enable sound' : 'Mute sound') + ib('help', 'help', 'How to play');
 export const top = (title, back = 'home') =>
-  `<header>${ib(back, 'back', 'Geri')}<strong>${title}</strong><div class="row">${controls()}</div></header>`;
+  `<header>${ib(back, 'back', 'Back')}<strong>${title}</strong><div class="row">${controls()}</div></header>`;

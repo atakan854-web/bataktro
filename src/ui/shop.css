@@ -12,8 +12,8 @@
 .shop .item:disabled,
 .choice:disabled {
   opacity: 1;
-  background: #162d42;
-  color: #c4d9ce;
+  background: #232750;
+  color: var(--ivory);
   border-color: #ffffff29;
 }
 .shop .item em {
@@ -27,7 +27,7 @@
   justify-content: center;
   text-align: center;
   flex-direction: column;
-  color: #c4d9ce;
+  color: var(--ivory);
   gap: 6px;
   line-height: 1.15;
 }
@@ -44,10 +44,31 @@
   bottom: 0;
   padding: 10px 0 max(20px, env(safe-area-inset-bottom));
   margin-bottom: -18px;
-  background: linear-gradient(transparent, #032831 32%);
+  background: linear-gradient(transparent, var(--felt) 32%);
 }
 .shop-foot button {
   padding-inline: 10px;
+}
+.shop-foot button:first-child {
+  white-space: nowrap;
+}
+.inventory .edits {
+  flex-shrink: 0;
+  max-width: 46%;
+}
+.inventory .edits button {
+  white-space: normal;
+}
+.profile .stats > div {
+  min-width: 0;
+}
+.profile .stats small {
+  white-space: normal;
+  text-wrap: balance;
+}
+.vault .choice b {
+  max-width: 10ch;
+  text-align: right;
 }
 .vault .choice {
   text-align: left;
@@ -151,7 +172,7 @@ dialog:has(.catalog) select {
     padding: 7px 0;
   }
   .shop .item small {
-    font-size: 10px;
+    font-size: 11px;
   }
   .shop-foot button {
     font-size: 14px;
@@ -240,7 +261,7 @@ button .token {
   align-items: center;
 }
 .shop .item:disabled {
-  border-color: #527086;
+  border-color: #64699b;
   color: #d4e0e1;
 }
 .shop .item small {
@@ -277,4 +298,16 @@ button .token {
   .tag .token {
     display: none;
   }
+}
+.exchange {
+  margin-top: 5px;
+}
+.exchange .token {
+  width: 24px;
+  height: 24px;
+}
+.shop .item:enabled em {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

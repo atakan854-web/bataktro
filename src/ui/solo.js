@@ -1,19 +1,61 @@
 // @ts-check
 import './ihale.css';
+import { styles } from '../core/career.js';
 import './shop.css';
 import { token } from './tokens.js';
-import { hasSuit, SUITS, ENHANCEMENTS, rankLabel, sortCards } from '../core/cards.js';
+import { SUIT_SYMBOL, hasSuit, SUITS, ENHANCEMENTS, rankLabel, sortCards } from '../core/cards.js';
 import { HANDS } from '../core/evaluate.js';
 import { jokers, price } from '../core/jokers.js';
-import { apply, build, points } from '../core/destem.js';
-import { bonus, penalty, bids, bosses, deckOf, stages, services, options, picks } from '../core/run.js';
-import { btn, card, dialog, enh, esc, fmt, jokerList, suit, suitNames, top, avatar } from './common.js';
+import { loadout, craftLimit, pvpText } from '../core/pvp.js';
+import { canEquip, apply, build, points } from '../core/destem.js';
+import {
+  payout,
+  canScan,
+  scanCost,
+  risk,
+  traits,
+  perkOptions,
+  perkLimit,
+  names,
+  targetAt,
+  bossAt,
+  bonus,
+  penalty,
+  bids,
+  bosses,
+  deckOf,
+  stages,
+  services,
+  options,
+  picks,
+} from '../core/run.js';
+import {
+  btn,
+  card,
+  multiplierLine,
+  dialog,
+  enh,
+  esc,
+  fmt,
+  jokerList,
+  suit,
+  suitNames,
+  top,
+  avatar,
+} from './common.js';
 
-export const title = (r) => `Bölüm ${1 + Math.floor(r.step / 3)} / 6 · ${stages[r.step % 3]}`;
+const swaps = (s) => s.discardsLeft + (s.discardsLeft === 1 ? ' swap' : ' swaps');
+const tricks = (n) => n + (n === 1 ? ' trick' : ' tricks');
+
+export const title = (r) =>
+  r.endless && r.step >= 18
+    ? 'Endless · Blind ' + Math.max(1, r.step - 17)
+    : `Sector ${1 + Math.floor(r.step / 3)}/6 · ${stages[r.step % 3]}`;
 export function bidding(r) {
   const { round: s } = r;
   const { held } = deckOf(r);
-  const force = r.boss === 'zor';
+  const force = !!r.boss;
+  const opening = r.step === 0;
   const trumps = s.hand.filter((c) => hasSuit(c, s.koz)).length;
   const path = Array.from(
     { length: 6 },
@@ -21,34 +63,55 @@ export function bidding(r) {
       `<span>${[0, 1, 2].map((j) => `<i class="${b * 3 + j === r.step ? 'now' : b * 3 + j < r.step ? 'done' : ''}"></i>`).join('')}</span>`,
   ).join('');
   const upgrades = Object.entries(r.levels)
-    .map(([id, n]) => btn('hands', HANDS[id].name + ' · Sv. ' + n, 'tag fal'))
+    .map(([id, n]) => btn('hands', HANDS[id].name + ' · Lv. ' + n, 'tag fal'))
     .join('');
-  const first = sortCards(s.hand)
+  const first = sortCards(s.hand, 'suit')
     .map((c, i) => `<span class="${hasSuit(c, s.koz) ? 'trump' : ''}" style="--i:${i}">${card(c)}</span>`)
     .join('');
-  const choices = (force ? [1, 2] : [1, 2, 3, 0])
+  const choices = (force ? [2, 3] : [1, 2, 3, 0])
     .map((n) => {
       const gain = bonus[n] * (held.includes('ihale') ? 2 : 1);
       const amount = n
-        ? `<span class="gain">+${gain} ₺</span><span class="loss">−${penalty[n]} ₺</span>`
-        : 'Risksiz';
-      return btn('bid:' + n, `<strong>${bids[n]}</strong><small>${amount}</small>`, n ? '' : 'goldbtn');
+        ? `<span class="gain">+${gain} ¤</span><span class="loss">−${penalty[n]} ¤</span>`
+        : 'No risk';
+      return btn('bid:' + n, `<strong>${bids[n]}</strong><small>${amount}</small>`, n === 2 ? 'goldbtn' : '');
     })
     .join('');
-  return `${top('Yalnız')}<section class="auction">
-    <div class="line contract"><h1>${r.boss ? bosses[r.boss][0] : 'İhale'}</h1><span>${title(r)}</span></div>
-    <div class="route" aria-label="${r.step + 1}. masa, toplam 18">${path}</div>
-    ${r.boss ? `<p class="gold risk">${bosses[r.boss][1]}</p>` : ''}
-    <div class="offer"><div><small>HEDEF</small><strong>${fmt(s.target)}</strong></div><div><small>KOZ · ×2 FİŞ</small><strong>${suit(s.koz)}${suitNames[s.koz]}</strong></div></div>
-    <div class="line deal-label"><span>İlk elin · <b class="gold">${trumps} koz</b></span><small>${s.handsLeft} el · ${s.discardsLeft} değişim</small></div>
+  return `${top((r.daily ? 'Daily · ' : '') + styles[r.style][0] + ' · Tier ' + r.tier)}<section class="auction">
+    <div class="line contract"><h1>${r.boss ? bosses[r.boss][0] : opening ? 'Score ' + fmt(s.target) : 'Bid'}</h1><span>${title(r)}</span></div>
+    ${r.endless ? '' : `<div class="route" aria-label="Blind ${r.step + 1} of 18">${path}</div>`}
+    ${r.boss ? `<p class="gold risk">Win at least 2 tricks. ${bosses[r.boss][1]}</p>` : ''}
+    ${r.style !== 'classic' ? `<small>${styles[r.style][1]}</small>` : ''}
+    ${
+      opening
+        ? `<p class="quick-rules">Four players, one card each. That’s a <b>trick</b>.<br>Highest <b>trump</b> wins. If none are played, the highest card of the first suit wins.</p>`
+        : `<div class="road">${stages
+            .map((label, i) => {
+              const step = r.step - (r.step % 3) + i;
+              return `<div class="${step === r.step ? 'here' : ''}"><small>${i === 2 ? bosses[bossAt(r, step)][0] : label}</small><strong>${step < r.step ? '✓' : fmt(targetAt(r, step))}</strong></div>`;
+            })
+            .join('')}</div>`
+    }
+    <div class="line deal-label"><span>Choose trump · <b class="gold">${trumps} in hand</b></span><small>8 tricks · ${swaps(s)}</small></div>
+    <div class="trump-choice">${SUITS.map((k) =>
+      btn(
+        'trump:' + k,
+        suit(k) + suitNames[k],
+        k === s.koz ? 'goldbtn' : '',
+        false,
+        suitNames[k] + (k === s.koz ? ' · Selected trump' : ''),
+      ),
+    ).join('')}</div>
     <div class="first-hand">${first}</div>
     <div class="perks">${jokerList(held)}${upgrades}</div>
-    <h2>Hedefi kaç elde geçersin?</h2>
+    <div class="side-intro">${btn('sideInfo', card(s.side), 'bare', false, 'How does the Sidecard work?')}<span>Win a trick to combine its four cards with this <b class="gold">Sidecard</b>. Match its ${rankLabel(s.side.rank)} for a Pair.</span></div>
+    ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + scanCost(r) + ' ¤', 'text gold', r.money < scanCost(r)) : ''}
+    <h2>How many tricks can you win?</h2>
     <div class="grid bids ${force ? 'force' : ''}">${choices}</div>
-    <p class="risk">Zamanında bitirirsen <b>ödül</b> alırsın. Gecikirsen oyun sürer, kazancından ceza düşer.</p>
-    ${btn('hands', 'Hangi el kaç puan?', 'text gold')}
+    <p class="risk">${opening ? '' : `Score <b>${fmt(s.target)} points</b> to advance. `}${r.boss === 'zor' ? 'You must also win at least as many tricks as you bid.' : 'Win at least as many tricks as you bid to earn coins (¤). Fall short and lose coins.'}</p>
+    ${btn('hands', 'How scoring works', 'text gold')}
     </section>
-    <div class="foot">${btn('quit', 'Koşuyu sonlandır', 'text')}<span>${esc(r.seed)} · ${r.money} ₺</span></div>`;
+    <div class="foot">${btn('quit', 'End run', 'text')}<span>${esc(r.seed)} · ${r.money} ¤</span></div>`;
 }
 
 function cardLabel(id) {
@@ -56,14 +119,14 @@ function cardLabel(id) {
   return (
     suit(base[0]) +
     rankLabel(/** @type {import('../core/cards.js').Rank} */ (Number(base.slice(1)))) +
-    (copy ? ' · Kopya ' + esc(copy) : '')
+    (copy ? ' · Copy ' + esc(copy) : '')
   );
 }
 
 function product(r, i, full, size) {
   const current = r.offers[i];
   const o = current || r.purchased?.[i];
-  if (!o) return '<div class="sold">Alındı ✓</div>';
+  if (!o) return '<div class="sold">Bought ✓</div>';
   const h = HANDS[o.id];
   const level = (r.levels[o.id] || 1) + Number(!!current);
   const crafted = o.kind === 'boost' ? ENHANCEMENTS[o.value]?.name : o.kind === 'suit' ? suitNames[o.value] : '';
@@ -71,81 +134,136 @@ function product(r, i, full, size) {
     o.kind === 'joker'
       ? [jokers[o.id][0], jokers[o.id][2]]
       : h
-        ? [h.name, 'Sv. ' + level + ' · +' + h.levelChips + ' fiş · +' + h.levelMult + ' çarpan']
+        ? [h.name, 'Lv. ' + level + ' · +' + h.levelChips + ' chips · +' + h.levelMult + ' multiplier']
         : [
             services[o.kind],
-            o.cardId ? cardLabel(o.cardId) + (crafted ? ' → ' + crafted : '') : 'Destenden bir kart seç.',
+            o.cardId ? cardLabel(o.cardId) + (crafted ? ' → ' + crafted : '') : 'Choose a card from your deck.',
           ];
   const art = token(o.kind === 'joker' ? o.id : o.kind);
   if (!current) {
     const sold = o.kind === 'joker' && !deckOf(r).held.includes(o.id);
-    return `<div class="sold">${art}<strong>${name}</strong><span>${desc}</span><b>${sold ? 'Satıldı' : '✓ Alındı'} · ${o.price} ₺</b></div>`;
+    return `<div class="sold">${art}<strong>${name}</strong><span>${desc}</span><b>${sold ? 'Sold' : o.traded ? '✓ Traded' : '✓ Bought'} · ${o.price} ¤</b></div>`;
   }
   let reason = '';
-  if (o.kind === 'joker' && full) reason = 'Önce joker sat';
-  else if (o.kind === 'remove' && size <= 40) reason = 'En az 40 kart';
-  else if (o.kind === 'copy' && size >= 60) reason = 'En fazla 60 kart';
-  else if (r.money < o.price) reason = o.price - r.money + ' ₺ eksik';
+  const replace = o.kind === 'joker' && full;
+  if (replace) reason = 'Replace…';
+  else if (o.kind === 'remove' && size <= 40) reason = 'Keep at least 40 cards';
+  else if (o.kind === 'copy' && size >= 60) reason = '60 cards max';
+  else if (r.money < o.price) reason = o.price - r.money + ' ¤ short';
   return btn(
     'buy:' + i,
-    `<small>${['Joker', 'Joker', 'Fal · Bu koşu', 'Usta'][i]}</small>
+    `<small>${['Joker', 'Joker', 'Upgrade · This run', 'Card Lab'][i]}</small>
     ${art}<strong>${name}</strong><span>${desc}</span>
-    <b>${o.price} ₺${reason ? '<em>' + reason + '</em>' : ''}</b>`,
+    <b>${o.price} ¤${reason ? '<em>' + reason + '</em>' : ''}</b>`,
     'item item' + i,
-    !!reason,
+    !!reason && !replace,
   );
 }
 
+export function inspectOffer(r, i) {
+  const o = r.offers[i];
+  const hand = HANDS[o.id];
+  const held = deckOf(r).held;
+  const full = !hand && held.length === 5;
+  const next = r.levels[o.id] || 1;
+  const example =
+    jokers[o.id] &&
+    {
+      cay: 'A multiplier of 2 becomes 6.',
+      kibrit: 'Spend both starting swaps to add 40 chips.',
+      dolmus: 'Five cards in a row all score. A single pair only scores two.',
+      merdiven: 'Aces can sit below 2 or above K. Matching suits also work.',
+      kale: 'Two 4s and two 9s work. Three 4s and two 9s work too.',
+      aga: 'Two scoring Hearts with Hearts as trump add 8 to your multiplier.',
+      son: 'You have eight tricks. This only helps on the last one.',
+      gok: 'Look for ♠ ♥ ♦ ♣ among the four cards and the Sidecard.',
+      nazar: 'The Sidecard and cards played by rivals count too.',
+      simit: 'A single King or two matching 8s qualify. Three 8s do not.',
+      lale: 'A pair of Queens adds 50 chips.',
+      yildiz: 'A multiplier of 7 becomes 14.',
+      ihale: 'Bid two and win two for 6 ¤ instead of 3 ¤.',
+      fincan: 'Three matching numbers work. Two pairs work too.',
+    }[o.id];
+  const info = hand
+    ? `<p>${hand.name} · Lv. ${next} → ${next + 1}</p><p>${hand.chips + (next - 1) * hand.levelChips} × ${hand.mult + (next - 1) * hand.levelMult} → <b class="gold">${hand.chips + next * hand.levelChips} × ${hand.mult + next * hand.levelMult}</b></p><p>Applies for the rest of this run.</p>`
+    : `<p>${jokers[o.id][2]}</p><p class="gold">${example}</p>`;
+  dialog(
+    hand ? 'Upgrade combo' : jokers[o.id][0],
+    info +
+      (full
+        ? `<p>All five slots are full. Trade one Joker toward the ${o.price} ¤ price. You have ${r.money} ¤.</p>` +
+          held
+            .map((id) => {
+              const diff = o.price - Math.floor(price(id) / 2);
+              return btn(
+                'replace:' + i + ':' + id,
+                token(id) + 'Replace ' + jokers[id][0] + ' · Pay ' + diff + ' ¤',
+                'wide exchange',
+                diff > r.money,
+              );
+            })
+            .join('')
+        : `<p>Balance after purchase · ${r.money - o.price} ¤</p>` +
+          btn('purchase:' + i, 'Buy · ' + o.price + ' ¤', 'wide goldbtn', r.money < o.price)) +
+      btn('close', 'Cancel', 'text wide'),
+  );
+}
 export function shop(r) {
   const { held, cards } = deckOf(r);
   const { interest, wager, total } = r.reward;
   const last = r.lastHand;
   const outcome = !r.bid
-    ? 'Pas'
+    ? 'Passed'
     : wager > 0
-      ? 'İhale tuttu +' + wager + ' ₺'
-      : 'İhale kaçtı −' + Math.abs(wager) + ' ₺';
-  return `${top('Dükkân')}<section class="shop">
-    <div class="line"><div><h2>Masa senin!</h2><small>${title(r)}</small></div>
-    <strong class="money">${r.money} ₺</strong></div>
-    <details class="receipt"><summary>${fmt(r.round.score)} / ${fmt(r.round.target)} puan · +${total} ₺</summary>
-    <small>Masa +${3 + (r.step % 3)} · Kalan el +${r.round.handsLeft} · Faiz +${interest} · İhale ${wager > 0 ? '+' : ''}${wager}</small>
-    <small>Teklif · ${bids[r.bid]} · Oynanan el · ${r.round.handsPlayed}</small>
+      ? 'Bid met +' + wager + ' ¤'
+      : 'Bid missed −' + Math.abs(wager) + ' ¤';
+  return `${top('Shop')}<section class="shop">
+    <div class="line"><div><h2>Blind cleared!</h2><small>${title(r)}</small></div>
+    <strong class="money">${r.money} ¤</strong></div>
+    <details class="receipt"><summary>${fmt(r.round.score)} / ${fmt(r.round.target)} points · +${total} ¤</summary>
+    <small>Blind +${3 + (r.step % 3)} · Unused tricks +${r.reward.spare ?? r.round.handsLeft} · Interest +${interest} ${r.reward.stake ? '· Bonus Trick −' + r.reward.stake + ' ' : ''}· Bid ${wager > 0 ? '+' : ''}${wager}</small>
+    <small>Bid · ${bids[r.bid]} · Tricks played · ${r.round.handsPlayed}</small>
     </details>
-    <small>${last ? 'Son el · ' + esc(last.name) + ' · ' + fmt(last.score) + ' puan · ' : ''}<b class="${wager < 0 ? 'red' : 'gold'}">${outcome}</b></small>
+    ${r.press ? `<p class="press-award">Bonus Trick ${r.press.won ? 'won' : 'lost'} · ${r.press.won ? HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : '−' + r.reward.stake + ' ¤'}</p>` : ''}
+    ${r.endless ? btn('quit', 'End run · Open Vault', 'text gold') : ''}
+    <div class="line shop-win">${last?.table ? btn('history', 'Last trick · ' + (last.score ? last.name + ' +' + fmt(last.score) : names[last.winner] + ' won') + ' ↗', 'text') : ''}<b class="${wager < 0 ? 'red' : 'gold'}">${outcome}</b></div>
     <div class="grid">${r.offers.map((_, i) => product(r, i, held.length === 5, cards.length)).join('')}</div>
-    <div class="line rule"><b>Jokerler · ${held.length}/5</b>${btn('reroll', 'Yenile · ' + (5 + r.refresh) + ' ₺', 'small', r.money < 5 + r.refresh)}</div>
+    <div class="line rule"><b>Jokers · ${held.length}/5</b>${btn('reroll', 'Reroll · ' + (5 + r.refresh) + ' ¤', 'small', r.money < 5 + r.refresh)}</div>
     <div class="row wrap">${
       held
         .map((id) =>
-          btn('sellAsk:' + id, token(id) + jokers[id][0] + ' · Sat ' + Math.floor(price(id) / 2) + ' ₺', 'tag'),
+          btn(
+            'sellAsk:' + id,
+            token(id) + jokers[id][0] + ' · Sell for ' + Math.floor(price(id) / 2) + ' ¤',
+            'tag',
+          ),
         )
-        .join('') || '<small>Henüz jokerin yok.</small>'
+        .join('') || '<small>No Jokers yet.</small>'
     }</div>
-  </section><div class="foot shop-foot">${btn('runDeck', 'Deste · ' + cards.length)}${btn('next', 'Sonraki tur →', 'goldbtn')}</div>`;
+  </section><div class="foot shop-foot">${btn('runDeck', 'Deck · ' + cards.length)}${btn('next', stages[(r.step + 1) % 3] + ' · ' + fmt(targetAt(r, r.step + 1)) + ' →', 'goldbtn')}</div>`;
 }
 
 export function service(r, i) {
   const o = r.offers[i];
   const notes = {
-    copy: 'Kopyalamak istediğin kartı seç. Kasa’da kopya ve ek özellikleri ayrı kaydedilir.',
-    remove: 'Çıkarmak istediğin kartı seç. Destende en az 40 kart kalmalı.',
-    boost: 'Gücü ve ardından kartı seç. Yeni güç eskisinin yerini alır.',
-    suit: 'Yeni simgeyi ve ardından kartı seç.',
+    copy: 'Choose a card to copy. Save the copy and its enhancements separately in the Vault.',
+    remove: 'Choose a card to remove. Keep at least 40 cards in your deck.',
+    boost: 'Pick an enhancement, then a card. It replaces any current enhancement.',
+    suit: 'Pick a new suit, then a card.',
   };
   dialog(
-    services[o.kind] + ' · ' + o.price + ' ₺',
+    services[o.kind] + ' · ' + o.price + ' ¤',
     `<p>${notes[o.kind]}</p>
     ${
       o.kind === 'boost'
-        ? `<select aria-label="Kart gücü" id="value">${Object.keys(enh)
+        ? `<select aria-label="Card enhancement" id="value">${Object.keys(enh)
             .map((k) => `<option value="${k}">${ENHANCEMENTS[k].name} · ${enh[k]}</option>`)
             .join('')}</select>`
         : ''
     }
     ${
       o.kind === 'suit'
-        ? `<select aria-label="Yeni simge" id="value">${SUITS.map(
+        ? `<select aria-label="New suit" id="value">${SUITS.map(
             (k) => `<option value="${k}">${suitNames[k]}</option>`,
           ).join('')}</select>`
         : ''
@@ -166,13 +284,13 @@ export function collection(cards, prefix = '') {
       return `<div class="suit-label">${suit(s)} ${suitNames[s]} · ${group.length}</div>
       <div class="collection">${group
         .map((c) => {
-          const copy = c.id.includes('#') ? '<i aria-label="Kopya">+</i>' : '';
+          const copy = c.id.includes('#') ? '<i aria-label="Copy">+</i>' : '';
           const item = card(c) + copy;
           const name =
             rankLabel(c.rank) +
             ' ' +
             suitNames[c.suit] +
-            (copy ? ' kopya' : '') +
+            (copy ? ' copy' : '') +
             (c.enhancement ? ' ' + ENHANCEMENTS[c.enhancement].name : '');
           return prefix ? btn(prefix + c.id, item, 'bare', false, name) : `<div title="${name}">${item}</div>`;
         })
@@ -186,8 +304,8 @@ function edit(c) {
   if (c.kind === 'joker') return token(c.id) + jokers[c.id][0];
   if (c.kind === 'copy') return cardLabel(c.id);
   const action = {
-    drop: 'Sil',
-    remove: 'Desteden çıkar',
+    drop: 'Delete',
+    remove: 'Remove from deck',
     boost: ENHANCEMENTS[c.value]?.name,
     suit: '→ ' + suitNames[c.value],
   };
@@ -195,39 +313,53 @@ function edit(c) {
 }
 
 function explanation(c) {
-  if (c.kind === 'joker') return jokers[c.id][2];
+  if (c.kind === 'joker') return jokers[c.id][2] + '<br>Multiplayer · ' + pvpText(c.id);
   if (c.kind === 'boost') return enh[c.value];
-  if (c.kind === 'copy') return 'Ek özellikler ayrı kaydedilir.';
-  if (c.kind === 'drop' || c.kind === 'remove') return 'Kartın ek özellikleri de silinir.';
-  return 'Kartın simgesi değişir.';
+  if (c.kind === 'copy') return 'Save enhancements separately.';
+  if (c.kind === 'drop' || c.kind === 'remove') return 'This also removes the card’s enhancements.';
+  return 'Change this card’s suit.';
 }
 
 const same = (a, b) => a.id === b.id && a.kind === b.kind;
-export function records(p, editable = true, picked = []) {
+export function records(p, editable = true, picked = [], manage = false) {
+  const { selected } = loadout(p.changes);
   return p.changes
     .map((c, i) => {
       if (picked.some((x) => same(x, c))) return '';
-      return `<div class="line rule"><span>${edit(c)} · ${points(c)} P
+      return `<div class="line rule"><span>${edit(c)} · ${points(c)} pts
       ${['joker', 'boost'].includes(c.kind) ? '<small>' + explanation(c) + '</small>' : ''}</span>
-      ${editable ? btn('undoAsk:' + i, 'Geri al', 'small') : ''}</div>`;
+      ${c.kind === 'joker' ? '' : `<div class="edits">${manage ? (selected.includes(c) ? '<small class="gold">PvP ✓</small>' : btn('pin:' + i, 'Prioritize for PvP', 'small')) : ''}${editable ? btn('undoAsk:' + i, 'Undo', 'small') : ''}</div>`}</div>`;
     })
     .join('');
 }
 
 export function inventory(p, r) {
   const { cards, held, budget } = build(p.changes);
-  return `${top('Destem')}<section class="inventory"><div class="line">
-    <h2>${cards.length} kart</h2><b class="gold">${budget} / 30 puan</b></div>
-    <p>40–60 kart · ${held.length}/3 joker · ${30 - budget} puan boş</p>
-    ${r ? '<small>Kalıcı değişiklikleri koşu sonunda Kasa’da düzenleyebilirsin.</small>' : ''}
-    ${records(p, !r) || '<p>Standart desteyle başlıyorsun. Koşu sonunda Kasa’dan kart değişikliklerini ve jokerleri kaydet.</p>'}
-    ${btn('profile', 'Profil ve yedek', 'wide')}
+  return `${top('My deck')}<section class="inventory"><div class="line">
+    <h2>${cards.length} cards</h2><b class="gold">${budget} / 30 points</b></div>
+    <p>40–60 cards · ${held.length}/3 Jokers · ${30 - budget} points left</p>
+    ${r ? '<small>Edit your permanent deck in the Vault after this run.</small>' : ''}
+    <small>Multiplayer uses your equipped Jokers and the first ${craftLimit} points of card changes. ${r ? '' : 'Prioritize the changes you want to use first.'}</small>
+    ${records(p, !r, [], !r) || '<p>You start with a standard deck. Save card changes and Jokers in the Vault after a run.</p>'}
+    ${btn('hands', 'Combo collection · ' + Object.keys(p.combos).length + '/9', 'wide')}
+    <h3>Joker album · ${p.album.length}/${Object.keys(jokers).length}</h3>
+    <small>Jokers you save in the Vault stay here. Equip up to 3 at once. Select a Joker to see its effect.</small>
+    <div class="album">${Object.keys(jokers)
+      .map((id) => {
+        const active = held.includes(id),
+          unlocked = p.album.includes(id);
+        return `<div class="${unlocked ? '' : 'locked'}">${btn('joker:' + id, token(id) + jokers[id][0], 'bare')}
+      ${unlocked ? btn('equip:' + id, active ? 'Unequip' : points({ kind: 'joker', id }) + ' pts · Equip', active ? 'small goldbtn' : 'small', !!r || (!active && !canEquip(p, id)), active ? 'Unequip and keep in the album' : 'Equip in deck') : '<small>Locked</small>'}</div>`;
+      })
+      .join('')}</div>
+    ${btn('profile', 'Profile & backup', 'wide')}
     ${collection(cards)}
   </section>`;
 }
 
 function candidate(p, c, i, budget) {
-  const changes = apply(p.changes, c);
+  const stored = c.kind === 'joker' && !canEquip(p, c.id);
+  const changes = stored ? p.changes : apply(p.changes, c);
   const delta = changes.reduce((sum, change) => sum + points(change), 0) - budget;
   let blocked = '';
   try {
@@ -235,7 +367,7 @@ function candidate(p, c, i, budget) {
   } catch (e) {
     blocked = e.message;
   }
-  const amount = delta === 0 ? '0 P' : delta < 0 ? -delta + ' P iade' : delta + ' P';
+  const amount = stored ? 'To album' : delta === 0 ? '0 pts' : delta < 0 ? -delta + ' pts back' : delta + ' pts';
   return btn(
     'bank:' + i,
     `<span>${edit(c)}<small>${explanation(c)}</small>
@@ -245,58 +377,237 @@ function candidate(p, c, i, budget) {
   );
 }
 
+function highlight(h) {
+  if (!h) return '';
+  const cards = [...h.table, { seat: 4, card: h.side }];
+  return `<div class="trick-log best-trick"><small>Best trick · ${h.step < 18 ? 'Blind ' + (h.step + 1) : 'Endless ' + (h.step - 17)}</small>
+    <h2>${HANDS[h.handType].name} · ${fmt(h.score)} points</h2>
+    <div>${cards.map((t) => `<span class="${h.scoringIds.includes(t.card.id) ? 'shines' : 'dim'}">${names[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
+    <small>${fmt(h.chips)} chips × ${fmt(h.mult)} multiplier</small></div>`;
+}
 export function banking(r, p) {
   const opts = options(r),
-    n = picks(r);
+    n = Math.min(picks(r), opts.length);
   const { budget, held } = build(p.changes);
   const previous = records(p, true, r.picked);
-  const finalScore = r.round.handsPlayed ? fmt(r.round.score) + ' / ' + fmt(r.round.target) + ' puan · ' : '';
+  const finalScore = r.round.handsPlayed
+    ? fmt(r.round.score) + ' / ' + fmt(r.round.target) + ' points · '
+    : r.previousScore
+      ? 'Last blind · ' + fmt(r.previousScore) + ' points · '
+      : '';
   return `<section class="center vault">
-    <h1>${r.cleared === 18 ? 'Kahve senin!' : r.round.status === 'lost' ? 'Battın!' : 'Koşu bitti'}</h1>
-    <p>Kasa · ${r.cleared} / 18 masa<br>${finalScore}${esc(r.seed)}</p>
-    <div class="line rule"><b>${n ? n + ' seçim hakkın var' : 'Seçimler tamam'}</b><b class="gold">${budget} / 30 P</b></div>
-    <small>Kalıcı jokerler · ${held.length}/3 · ${30 - budget} puan boş</small>
+    ${r.cleared >= 18 ? `<div class="trophy">${token(styles[r.style][2])}</div><p class="gold">${styles[r.style][0]} · Tier ${r.tier} cleared ✓</p>` : ''}
+    <h1>${r.endless ? 'Endless · ' + (r.cleared - 18) + ' cleared' : r.cleared === 18 ? 'Run complete!' : r.round.status === 'lost' ? 'Out of tricks' : 'Run ended'}</h1>
+    <p>Vault · ${Math.min(r.cleared, 18)} / 18 blinds cleared<br>${finalScore}${esc(r.seed)}</p>
+    ${r.cleared >= 18 ? highlight(r.highlight) : ''}
+    ${!r.endless && r.cleared === 18 && !r.picked.length ? btn('endless', 'Continue in Endless', 'goldbtn wide') + '<small>Keep your win and all five Vault picks. Each new target rises by 24%. Choose Endless before making a Vault pick.</small>' : ''}
+    ${r.round.history?.length ? btn('history', 'Review tricks', 'text') : ''}
+    ${btn('hands', 'Combo collection · ' + Object.keys(p.combos).length + '/9', 'text gold')}
+    ${
+      r.round.status === 'lost' && r.round.others
+        ? `<p>${r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : r.boss && r.round.taken[0] < 2 ? 'Beat the Boss by winning at least 2 tricks.' : 'You won fewer tricks than you bid.'}</p>
+    ${r.retry && !r.picked.length ? btn('retry', 'Retry with new cards · 1 left', 'wide goldbtn') + '<small>Keep the same target. You can’t retry after making a Vault pick.</small>' : ''}`
+        : ''
+    }
+    <div class="line rule"><b>${n ? n + (n === 1 ? ' pick left' : ' picks left') : r.picked.length ? 'Picks saved' : 'Vault'}</b><b class="gold">${budget} / 30 pts</b></div>
+    <small>Joker album · ${p.album.length}/14 · Equipped ${held.length}/3 · ${30 - budget} pts left</small>
     ${
       opts.length && n
-        ? '<p>Kalıcı destene eklemek istediğin değişiklikleri seç.</p>' +
+        ? '<p>Choose what to keep in your deck. If there’s no room for a Joker, it goes into your album.</p>' +
           opts.map((c, i) => candidate(p, c, i, budget)).join('')
         : !r.picked.length
-          ? '<p>Kaydedilecek değişiklik yok. Sonraki koşuda dükkândan joker al veya Usta’ya kart ver.</p>'
+          ? '<p>Nothing to save yet. Buy a Joker or edit a card in the shop to keep it after a run.</p>'
           : ''
     }
     ${
       r.picked.length
-        ? `<h3>Destem’e kaydedildi</h3>
-      <small>Kasayı kapatmadan geri alırsan seçim hakkın iade edilir.</small>
+        ? `<h3>Saved to My deck</h3>
+      <small>Undo a pick before closing the Vault to choose again.</small>
       ${r.picked
         .map(
-          (c, i) => `<div class="line rule"><span>${edit(c)}<small>${explanation(c)}</small></span>
-        ${btn('unbank:' + i, 'Geri al', 'small')}</div>`,
+          (
+            c,
+            i,
+          ) => `<div class="line rule"><span>${edit(c)}${c.stored ? ' · In album' : ''}<small>${explanation(c)}</small></span>
+        ${btn('unbank:' + i, 'Undo', 'small')}</div>`,
         )
         .join('')}`
         : ''
     }
-    ${previous ? '<h3>Önceki kayıtlar</h3>' + previous : ''}
-  </section>${btn('finish', 'Kasayı kapat', 'wide')}`;
+    ${r.cleared < 18 ? highlight(r.highlight) : ''}
+    ${previous ? '<h3>Previous picks</h3>' + previous : ''}
+  </section>${btn('finish', 'Close Vault', 'wide')}${r.daily ? '<small>Open the Daily Deal in your Run Log to replay today’s starting cards.</small>' : ''}`;
 }
 
 export function profilePage(p, r = null) {
-  return `${top('Profil')}<section class="profile"><h2>${avatar(p)} ${esc(p.name)}</h2>
-    <div class="stats">${['Koşu', 'En iyi bölüm', 'Zafer', 'Masa galibiyeti']
+  return `${top('Profile')}<section class="profile"><h2>${avatar(p)} ${esc(p.name)}</h2>
+    <small>Endless best · ${p.longest || 0} cleared</small><div class="stats">${[
+      'Runs',
+      'Best sector',
+      'Wins',
+      'PvP wins',
+    ]
       .map(
         (s, i) =>
           `<div><strong>${p.stats[['runs', 'best', 'wins', 'tables'][i]]}</strong><small>${s}</small></div>`,
       )
       .join('')}</div>
-    <label>Oyuncu adı<input maxlength="18" id="name" value="${esc(p.name)}"></label>
-    <div id="colors" class="row"></div>${btn('save', 'Kaydet', 'goldbtn wide')}
-    <h3>Profil yedeği</h3><p>Adını, istatistiklerini ve kalıcı desteni başka cihaza taşı. Devam eden koşu yedeğe dahil olmaz.</p>
-    ${btn('export', 'Yedek kodunu kopyala', 'wide')}
+    <label>Player name<input maxlength="18" id="name" value="${esc(p.name)}"></label>
+    <div id="colors" class="row"></div>${btn('save', 'Save', 'goldbtn wide')}
+    <h3>Profile backup</h3><p>Transfer your name, stats and permanent deck to another device. Your current run stays here.</p>
+    ${btn('export', 'Copy backup code', 'wide')}
     ${
       r
-        ? '<p>Yedek yüklemek için önce koşunu bitir.</p>'
-        : '<textarea id="code" spellcheck="false" placeholder="Yedek kodunu buraya yapıştır" aria-label="Yedek kodu"></textarea>' +
-          btn('import', 'Yedeği geri yükle', 'wide')
+        ? '<p>Finish this run before restoring a backup.</p>'
+        : '<textarea id="code" spellcheck="false" placeholder="Paste your backup code here" aria-label="Backup code"></textarea>' +
+          btn('import', 'Restore backup', 'wide')
     }
   </section>`;
+}
+export function rewards(r) {
+  return `${top('Perk', 'pause')}<section class="center mastery"><small>${title(r)} · ${fmt(r.round.score)} points</small><h1>${bosses[r.boss][0]} cleared!</h1>
+${r.press ? `<small class="gold">${r.press.won ? 'Bonus Trick · ' + HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : 'Bonus Trick · ' + names[r.lastHand.winner] + ' won · −' + r.reward.stake + ' ¤'}</small>` : ''}
+<p>Pick a perk for the rest of this run.</p>${perkOptions(r)
+    .map((id) => {
+      const [label, desc] = traits[id];
+      const count = r.traits.filter((t) => t === id).length;
+      const limit = perkLimit(id);
+      const stacks = Number.isFinite(limit) ? ' · ' + count + '/' + limit : count ? ' · ×' + count : '';
+      return btn(
+        'trait:' + id,
+        token({ tray: 'kibrit', tea: 'cay', cut: 'aga', link: 'nazar', chase: 'dolmus' }[id]) +
+          `<span>${label}${stacks}<small>${desc}</small></span>`,
+        'wide',
+        count >= limit,
+      );
+    })
+    .join('')}
+${btn('history', 'Review tricks', 'text')}</section>`;
+}
+export function scan(r) {
+  const s = r.round;
+  dialog(
+    'Pick a Sidecard',
+    `<p>Trade the ${rankLabel(s.side.rank)} of ${suitNames[s.side.suit]} for one reserve card. This costs ${scanCost(r)} ¤ and uses no swaps. You’ll have ${r.money - scanCost(r)} ¤ left.</p>
+  <div class="demo-row">${s.drawPile
+    .slice(0, 3)
+    .map((c, i) =>
+      btn('sidePick:' + i, card(c), 'demo-pick', false, 'Pick ' + rankLabel(c.rank) + ' of ' + suitNames[c.suit]),
+    )
+    .join('')}</div>
+  <p>Your hand</p><div class="first-hand">${sortCards(s.hand, 'suit')
+    .map((c) => `<span>${card(c)}</span>`)
+    .join('')}</div>
+  ${btn('close', 'Keep current Sidecard', 'wide')}`,
+  );
+}
+export function sideInfo() {
+  dialog(
+    'Sidecard',
+    `<p>Win a trick and this extra card joins the four played cards. Only cards in your best combo score. The Sidecard stays on the table and never decides who wins.</p>
+    <p><b>When you lead</b>, you can swap a card in your hand for the Sidecard before you play. Try leaving a 9 here and winning with another 9. Those two cards form a pair.</p>
+    <p><b>When a rival leads</b>, you can swap the Sidecard for the next card shown on the swap button. Your hand and the cards you can play stay the same.</p>
+    ${btn('hands', 'How scoring works', 'wide')}`,
+  );
+}
+export function chipLine(d) {
+  const res = d.result;
+  const terms = [res.handName + ' ' + res.events[0].chips];
+  for (const e of res.events.slice(1)) {
+    if (!e.addChips) continue;
+    const c = [...d.table.map((t) => t.card), d.side].find((c) => c.id === e.cardId);
+    const name =
+      e.jokerId === 'pot'
+        ? 'Trick'
+        : (jokers[e.jokerId]?.[0] ??
+          traits[e.jokerId]?.[0] ??
+          (e.kind === 'koz'
+            ? 'Trump'
+            : e.kind === 'enhancement'
+              ? 'Chrome'
+              : c
+                ? rankLabel(c.rank) + SUIT_SYMBOL[c.suit] + '︎'
+                : 'Card'));
+    terms.push(name + ' +' + e.addChips);
+  }
+  return terms.join(' · ');
+}
+export function factors(res, r) {
+  const factors = [res.handName + ' ' + fmt(res.events[0].mult)];
+  for (const e of res.events.slice(1)) {
+    if (!e.addMult && !e.xMult) continue;
+    const name =
+      e.jokerId === 'style'
+        ? styles[r.style]?.[0] || 'Style'
+        : e.jokerId === 'boss'
+          ? bosses[r.boss]?.[0] || 'Boss'
+          : e.jokerId === 'pot'
+            ? 'Grit'
+            : (jokers[e.jokerId]?.[0] ?? traits[e.jokerId]?.[0] ?? 'Card');
+    factors.push(name + ' ' + (e.xMult ? '×' + fmt(e.xMult) : '+' + fmt(e.addMult)));
+  }
+  // Preserve the scoring order. Only adjacent identical effects can be folded.
+  return factors
+    .flatMap((term, i) => {
+      if (term === factors[i - 1]) return [];
+      let count = 1;
+      while (factors[i + count] === term) count++;
+      return [count > 1 ? term + ' (' + count + ' stacks)' : term];
+    })
+    .join(' · ');
+}
+export function logbook(r) {
+  const s = r.round;
+  dialog(
+    'Trick history',
+    `<p>${title(r)} · Trump ${suit(s.koz)} · ${fmt(s.score)} / ${fmt(s.target)}</p>
+${Array.from(new Set(r.traits), (id) => `<small>${traits[id][0]} ×${r.traits.filter((t) => t === id).length} · ${traits[id][1]}</small>`).join('')}
+${
+  [...s.history]
+    .reverse()
+    .map(
+      (
+        { table, result, winner, side },
+        i,
+      ) => `<div class="trick-log"><b>Trick ${s.history.length - i} · ${winner ? names[winner] + ' won' : 'You won'}</b>
+<div>${[...table, { seat: 4, card: side }].map((t) => `<span class="${winner === t.seat ? 'gold' : ''}">${names[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
+${
+  result
+    ? `<small>Chips · ${chipLine({ result, table, side })} = ${fmt(result.chips)}</small><small>Multiplier · ${multiplierLine(factors(result, r), result.mult)}</small><details><summary>${result.handName} · ${fmt(result.chips)} × ${fmt(result.mult)} → +${fmt(result.score)}</summary>${result.events
+        .slice(0, -1)
+        .map(
+          (e) =>
+            `<small>${e.cardId ? cardLabel(e.cardId) : ''} ${jokers[e.jokerId]?.[0] ?? traits[e.jokerId]?.[0] ?? (e.jokerId === 'pot' ? 'Trick and Grit' : '')} ${e.label} · ${fmt(e.chips)} × ${fmt(e.mult)}</small>`,
+        )
+        .join('')}</details>`
+    : ''
+}</div>`,
+    )
+    .join('') || '<p>Finish your first trick to see it here.</p>'
+}
+${btn('hands', 'How scoring works', 'wide')}`,
+  );
+}
+export function claimPage(r) {
+  const s = r.round,
+    d = r.lastHand,
+    res = d.result;
+  const cards = [...d.table, { seat: 4, card: d.side }];
+  const level = r.levels[res.handType] ?? 1;
+  const payoff = payout(r).total;
+  const gain = HANDS[res.handType],
+    cost = risk(r);
+  return `${top('Bonus Trick', 'pause')}<section class="claim center">
+ <small>${title(r)} · ${tricks(s.taken[0])} won</small><h1>${fmt(s.score)} / ${fmt(s.target)} ✓</h1>
+ <div class="trick-log"><div>${cards.map((t) => `<span class="${t.seat === 0 ? 'gold' : ''}">${names[t.seat] || 'Sidecard'}${card(t.card)}<small>${res.scoringIds.includes(t.card.id) ? 'Scores' : ' '}</small></span>`).join('')}</div></div>
+ ${btn('history', d.name + ' · ' + fmt(res.chips) + ' × ' + fmt(res.mult) + ' → +' + fmt(d.score) + ' ↗', 'text gold')}
+ <small class="bill">${chipLine(d)}</small><small class="bill">${factors(res, r)}</small>
+ <h2>One more trick?</h2><p>Win to upgrade <b class="gold">${d.name} to Lv. ${level + 1}</b>.<br>+${gain.levelChips} chips · +${gain.levelMult} multiplier</p>
+ <div class="first-hand leftovers">${sortCards(s.hand, 'suit')
+   .map((c) => `<span class="${hasSuit(c, s.koz) ? 'trump' : ''}">${card(c)}</span>`)
+   .join('')}</div>
+ <small>Trump ${suit(s.koz)} ${suitNames[s.koz]} · ${swaps(s)} · Risk ${cost} ¤</small>
+ ${btn('press', 'Play one · Earn ' + (payoff - cost) + ' ¤ if you lose', 'wide')}
+ ${btn('claim', 'Earn ' + payoff + ' ¤ · ' + (r.boss ? 'Pick a perk' : 'Go to shop'), 'wide goldbtn')}
+ </section>`;
 }

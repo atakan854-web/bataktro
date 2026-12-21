@@ -1,15 +1,18 @@
-# Bataktro · v1.2 İkindi
+# Bataktro · Orbit v1.5
 
-Durum: active — codex — 2026-12-21 13:07
+Durum: active — codex — 2026-12-21 14:24
 Son agent: codex (gpt-6.3-astra, effort high)
-Son oturum: 2026-12-21 13:07
-Son log: handoff/log/2026-12-21-1307-codex.md
+Son oturum: 2026-12-21 14:24
+Son log: handoff/log/2026-12-21-1424-codex.md
 
-## Nerede kaldık
-- Telefon ve masaüstünde piksel sanatlı kahvehane sahnesi, masa, 52 kart ve 14 joker simgesi uygulandı. Chrome’da geri bildirimle devam.
-- [Yerel oyun](http://localhost:4173/) · aynı ağda davet bağlantısıyla Masa. Kayıt adres ve tarayıcıya bağlı.
-- 58 test, tip kontrolü, derleme ve iki modun Chrome testi geçti. Fiziksel telefon ve harici PeerJS testi bekliyor.
-- Açık ticket yok. Remote önceden vardı, değiştirilmedi. Push ve yayın yok.
+## Güncel sürüm
+
+- [Chrome](http://localhost:4173/) ve [tek dosyalık oyun](../renders/final/Bataktro.html). Oyun İngilizce. Ana tema Orbit. Başka tema veya DLC üzerinde çalışma yok.
+- Solo gerçek dört kişilik löve, Sidecard, 18 blind, sektörel ilerleme, 6 tarz, 48 damga, Daily Deal ve Endless içeriyor. Kayıtlar yerel. İlk öğretici How to play düğmesinde. [Kılavuz](../README.md).
+- Aynı ağda 2–6 oyunculu PvP. Kalıcı desteden 4 puan kart değişikliği ve 3 joker taşınıyor. Tur bonusu en fazla +4. Kayıt farklı cihazlara Profile içindeki kodla aktarılıyor.
+- 81 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Test notları](log/2026-12-21-1424-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
+- Motor değişmedi. Remote değiştirilmedi. Yayın ve push yok.
 
 ## Sıradaki
-Patronun oyun içi geri bildirimi. Sunucu kapanırsa bu klasörde `npm run build && npm run preview -- --port 4173 --strictPort`. Yeni derleme için sayfayı yenile. Hakem değişirse maç bittikten sonra sunucuyu yeniden başlat.
+
+Kullanıcıyla açık Chrome sürümü üzerinden devam. Yerel sunucuyu başlatmak gerekirse proje klasöründe `npm run build && npm run preview -- --port 4173 --strictPort`. Sunucuyu yeniden başlatmadan önce etkin maçları kontrol et.

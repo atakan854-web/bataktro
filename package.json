@@ -1,12 +1,12 @@
 {
   "name": "bataktro",
-  "version": "1.2.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
-  "description": "A poker-hand roguelike with Batak's trumps and bids.",
+  "description": "Bataktro. Offline solo trick-taking roguelike and deck-based PvP.",
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build",
+    "build": "vite build && node tools/offline.mjs",
     "preview": "vite preview --host",
     "test": "vitest run",
     "test:watch": "vitest",

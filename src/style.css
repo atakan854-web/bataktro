@@ -3,10 +3,10 @@
 }
 :root {
   --ink: #110d26;
-  --felt: #032e38;
+  --felt: #0a0d23;
   --ivory: #fff3d1;
   --gold: #ffcb56;
-  --line: #8cc7bc55;
+  --line: #929be563;
   --red: #c23141;
   --display: 400 1em/1 'Jersey 10', Rubik, sans-serif;
   --cut: polygon(
@@ -54,7 +54,7 @@ body:not(:has(.home))::before {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  background: #032831 url('/masa.png') center / 100% 100% no-repeat;
+  background: #090d21 url('/flight.png') center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
 button,
@@ -75,12 +75,12 @@ button {
   justify-content: center;
   align-items: center;
   min-height: 44px;
-  background: #124556;
-  border-color: #528996;
+  background: #32396c;
+  border-color: #737dbb;
   clip-path: var(--cut);
   box-shadow:
     inset 0 2px #fff2,
-    inset 0 -4px var(--edge, #09283a);
+    inset 0 -4px var(--edge, #17193c);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -115,7 +115,7 @@ button svg {
 input,
 select,
 textarea {
-  background: #071d2b;
+  background: #11162e;
   border-color: #e6dbb373;
   width: 100%;
   margin: 6px 0 10px;
@@ -246,10 +246,10 @@ h1 {
   margin: 12px auto 20px;
 }
 .goldbtn {
-  background: #ffcc58;
+  background: #77f5d7;
   color: #2e142d;
-  border-color: #ffe296;
-  --edge: #d47c32;
+  border-color: #bdfff1;
+  --edge: #309f9b;
 }
 .vermilion {
   background: #ab3047;
@@ -359,7 +359,7 @@ header strong {
 .stats,
 .status,
 .formula {
-  background: #041c2bd9;
+  background: #0a102cd9;
   border: 1px solid var(--line);
   border-radius: 0;
   padding: 16px;
@@ -623,7 +623,7 @@ progress::-webkit-progress-value {
 }
 .fan.assist:focus-within {
   opacity: 1;
-  background: #042332;
+  background: #121633;
 }
 .fan.assist button {
   pointer-events: none;
@@ -932,8 +932,8 @@ button.text:hover {
   clip-path: var(--cut);
 }
 #app .formula {
-  background: #081c2b;
-  border-color: #456677;
+  background: #12152e;
+  border-color: #595788;
 }
 #app.playing .status {
   padding: 9px 16px;
@@ -1132,4 +1132,104 @@ input::placeholder,
 textarea::placeholder {
   color: #a9b9c6;
   opacity: 1;
+}
+@media (max-aspect-ratio: 5/4), (max-width: 920px) {
+  body:not(:has(.home))::before {
+    background-image: url('/port.svg');
+    background-size: 100% 100%;
+    opacity: 0.5;
+  }
+}
+.rule .achieved {
+  color: #86f8d6;
+  margin: 4px 0 6px;
+  display: block;
+}
+.specimen {
+  display: flex;
+  gap: 4px;
+}
+.specimen .paper {
+  width: clamp(25px, 8vw, 42px);
+  font-size: 20px;
+}
+.specimen .paper small {
+  display: none;
+}
+.recipe {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.recipe summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding-block: 4px;
+}
+.recipe small {
+  display: block;
+  line-height: 1.45;
+  margin-block: 4px;
+}
+.specimen .paper {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 390px) {
+  dialog .rule:has(.specimen) {
+    align-items: start;
+    gap: 6px;
+  }
+  .specimen .paper {
+    max-width: 28px;
+  }
+}
+.example-row {
+  align-items: flex-start;
+  gap: 6px;
+}
+.example-row .gold {
+  flex-shrink: 0;
+  text-align: right;
+}
+.example-row .gold small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #c7cefa;
+}
+.example-row .sample {
+  flex-wrap: wrap;
+  margin-block: 3px;
+}
+@media (max-width: 355px) {
+  .help-tabs {
+    gap: 3px;
+  }
+  .help-tabs button {
+    font-size: 14px;
+  }
+  .example-row .sample {
+    gap: 3px;
+    font-size: 12px;
+  }
+}
+dialog > .line:first-child {
+  position: sticky;
+  top: -22px;
+  background: #101932;
+  z-index: 4;
+  min-height: 55px;
+}
+dialog > .line:first-child h2 {
+  margin-block: 4px;
+  line-height: 1.03;
+}
+dialog .help-tabs {
+  top: 33px;
+  padding-block: 6px 9px;
+}
+@media (max-width: 380px) {
+  dialog > .line:first-child h2 {
+    font-size: 28px;
+  }
 }

@@ -1,24 +1,3 @@
-.masa .commitment {
-  margin: 12px auto;
-  padding: 14px;
-  background: #00292480;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.masa .commitment .peek {
-  margin: 0 auto 8px;
-  gap: 5px;
-}
-.masa .commitment .paper {
-  max-width: 64px;
-}
-.masa .commitment > b {
-  font-size: 19px;
-  color: var(--gold);
-}
-.masa .commitment small {
-  margin-top: 6px;
-}
 .masa .pick-suit button {
   flex-direction: column;
   gap: 4px;
@@ -30,42 +9,12 @@
 .masa .pick-suit small {
   font-size: 13px;
 }
-.masa .reveal {
-  gap: 4px;
-  padding: 9px 5px;
-}
-.masa .reveal .mini {
-  flex: none;
-}
-.masa .reveal .kicker {
-  opacity: 0.53;
-  transform: translateY(4px);
-}
-.masa .reveal .mini .paper {
-  width: clamp(17px, 5.7vw, 33px);
-  font-size: clamp(11px, 3.1vw, 17px);
-  line-height: 1.1;
-  overflow: hidden;
-}
-.masa .result-total {
-  flex: none;
-  text-align: right;
-  min-width: 52px;
-}
-.masa .result-total small {
-  font-size: 12px;
-}
 .masa .rule {
   padding-block: 10px;
 }
-.masa .role-label {
-  font-size: 13px;
-  margin: 0;
-}
 .masa [data-go='move:next'] {
-  position: sticky;
-  bottom: 20px;
-  z-index: 2;
+  margin-top: 16px;
+  max-width: 380px;
 }
 .masa [data-go='bot'] {
   margin-top: 0;
@@ -73,19 +22,226 @@
 .masa .center {
   overflow-wrap: anywhere;
 }
-.masa .suit {
-  font-size: 1.22em;
-}
-.masa .paper .suit {
-  font-size: 1em;
-}
 .masa .inline-note {
   font-size: 14px;
   margin: 5px auto 10px;
 }
 .masa .peek {
-  gap: 3px;
+  gap: clamp(5px, 1.4vw, 12px);
 }
-.masa .peek .paper {
+.masa .bid-cards .paper,
+.masa .table-hand button {
   min-width: 0;
+  flex: 0 1 min(18%, 14dvh, 112px);
+}
+.masa .table-contract {
+  text-align: right;
+}
+.masa .status {
+  margin: 10px auto 0;
+  padding: 10px 16px;
+}
+.masa .trick-label {
+  margin-top: clamp(12px, 3dvh, 36px);
+  color: #efc684;
+}
+.masa .trick-order {
+  list-style: none;
+  padding: 0;
+  margin: 12px auto clamp(12px, 2dvh, 28px);
+}
+.trick-order li {
+  min-width: 0;
+  flex: 0 1 min(24%, 12dvh, 91px);
+}
+.trick-order li > b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(12px, 3vw, 15px);
+}
+.trick-order li > small {
+  min-height: 1.4em;
+  font-size: clamp(11px, 3vw, 13px);
+}
+.trick-order .empty-card,
+.trick-order .paper {
+  margin-block: 6px;
+}
+.trick-order .empty-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.72;
+  border: 1px dashed #93afa9a6;
+  color: #b2cebd;
+  background: #19193240;
+  font: var(--display);
+  font-size: 26px;
+}
+.trick-order .current .empty-card {
+  color: var(--gold);
+  border: 2px solid;
+  background: #2e142d77;
+}
+.trick-order .current b,
+.trick-order :is(.leading, .current) > small:last-child {
+  color: var(--gold);
+}
+.trick-order .leading .paper,
+.table-hand .trump .paper {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 4px 9px #0006;
+  background: #ffe3a1;
+}
+.trick-order .landed {
+  animation: deal 0.24s both;
+}
+.masa .table-hand {
+  margin-bottom: 14px;
+  min-height: min(25vw, 19dvh, 156px);
+}
+.masa .table-hand button {
+  position: relative;
+  padding: 0;
+  border-radius: 3px;
+}
+.table-hand .trump::after {
+  content: '◆';
+  position: absolute;
+  bottom: -12px;
+  color: var(--gold);
+  font-size: 13px;
+  text-shadow: 0 1px 3px var(--ink);
+}
+.masa .my-turn button:disabled {
+  filter: saturate(0.35) brightness(0.65);
+}
+.masa .my-turn button:enabled {
+  translate: 0 -5px;
+}
+.masa .my-turn button:focus-visible {
+  outline-offset: 4px;
+}
+@media (max-width: 539px) {
+  #app.masa .peek .paper {
+    font-size: clamp(26px, 8.7vw, 36px);
+  }
+}
+@media (max-height: 740px) {
+  #app.masa {
+    padding-block: max(14px, 4dvh);
+    gap: 7px;
+  }
+  .masa .status {
+    margin-top: 5px;
+    padding-block: 6px;
+  }
+  .masa .trick-order {
+    margin-block: 7px;
+  }
+  .masa .trick-label {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  #app.masa:has(.on-felt) {
+    padding-block: 6px;
+    max-width: 820px;
+  }
+  .masa .on-felt {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+  }
+  .masa .on-felt > * {
+    grid-column: 1 / -1;
+  }
+  .masa .on-felt > :is(.line:first-child, .status, [role='status']) {
+    grid-column: 1;
+  }
+  .masa .on-felt > .trick-label {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .masa .on-felt > .trick-order {
+    margin-inline: 0;
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  .masa .on-felt > .status {
+    width: 100%;
+    padding: 4px 10px;
+  }
+  .masa .status .suit {
+    font-size: 24px;
+  }
+  .masa .round-info {
+    font-size: 12px;
+  }
+  .masa .table-hand button,
+  .masa .trick-order li {
+    flex-basis: max(44px, 14dvh);
+  }
+  .masa .on-felt :is(.peek, h2) {
+    width: 100%;
+    margin-block: 3px;
+    gap: 5px;
+  }
+  .masa .on-felt .trick-order li > small {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .masa .on-felt .trick-order li > b {
+    font-size: 12px;
+  }
+  .masa .on-felt .table-hand {
+    margin-top: 9px;
+  }
+  .masa .on-felt .peek .paper:not(:has(small)) .face-art {
+    display: none;
+  }
+  .masa .on-felt .peek .paper:not(:has(small)) :is(b, .suit) {
+    opacity: 1;
+  }
+  #app.masa .on-felt .peek .paper {
+    font-size: 26px;
+  }
+  .masa [data-go='move:next'] {
+    margin-block: 5px;
+  }
+}
+.masa .pvp-row {
+  margin-top: 8px;
+  gap: 6px;
+}
+.masa .pvp-row .tag {
+  font-size: 12px;
+  padding: 4px 6px;
+  min-height: 30px;
+}
+.masa .pvp-row + .trick-label {
+  margin-top: 6px;
+}
+.masa .bids .bid-value {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 1px 11px;
+}
+.masa .bid-value small {
+  font:
+    600 clamp(12px, 3vw, 14px) Rubik,
+    sans-serif;
+  letter-spacing: -0.35px;
+  white-space: nowrap;
+}
+@media (max-width: 390px) {
+  .masa .row.bids {
+    gap: 4px;
+  }
+  .masa .bid-value small {
+    font-size: 11px;
+  }
 }

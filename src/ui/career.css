@@ -1,0 +1,151 @@
+.book {
+  margin: auto 0;
+  text-align: center;
+}
+.book h1 {
+  font-size: clamp(27px, 6vw, 42px);
+  margin: 0;
+}
+.book .routes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.routes button,
+.album > div {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 3px;
+}
+.book .wide {
+  padding-inline: 8px;
+}
+.book .wide + small {
+  text-wrap: balance;
+}
+.routes .token {
+  width: clamp(36px, 6.8dvh, 58px);
+  height: auto;
+}
+.routes small {
+  font-size: 12px;
+  min-height: 2.5em;
+  display: grid;
+  place-items: center;
+  line-height: 1.2;
+}
+.routes .picked {
+  box-shadow: inset 0 -4px var(--gold);
+  background: color-mix(in srgb, var(--felt) 70%, var(--gold));
+  color: var(--ivory);
+  border-color: var(--gold);
+}
+.routes .sealed .token,
+.album .locked .token {
+  filter: brightness(0.5) grayscale(0.65);
+}
+.book .tiers {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+}
+.tiers button {
+  padding: 4px;
+  font-size: 15px;
+}
+.book .rule-note {
+  margin: 6px auto 12px;
+  color: var(--gold);
+}
+.book > p {
+  min-height: 2.8em;
+  max-width: 43ch;
+  text-wrap: balance;
+  margin: 10px auto;
+}
+.album {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px 8px;
+  margin: 10px 0 22px;
+}
+.album > div {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  justify-content: space-between;
+}
+.album .bare {
+  flex-direction: column;
+  gap: 3px;
+}
+.album .token {
+  width: 42px;
+  height: auto;
+}
+.album .small {
+  padding: 6px;
+  min-height: 36px;
+}
+.vault .trophy {
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  animation: stamp-in 0.4s;
+}
+.trophy .token {
+  width: 100%;
+  height: 100%;
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(2) rotate(20deg);
+  }
+}
+@media (min-width: 580px) {
+  .album {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .routes small {
+    min-height: 1.8em;
+  }
+}
+@media (max-height: 770px) {
+  .book .routes {
+    margin: 8px 0;
+  }
+  .routes button {
+    padding-block: 6px;
+  }
+  .book > p {
+    font-size: 14px;
+  }
+}
+.vault .best-trick {
+  margin-top: 18px;
+  padding-block: 14px;
+  border-top: 2px solid var(--line);
+}
+.best-trick h2 {
+  margin: 4px 0 14px;
+  color: var(--gold);
+}
+.best-trick .shines .paper {
+  background: #caffef;
+  outline: 2px solid #71efda;
+}
+.best-trick .dim .paper {
+  opacity: 0.55;
+}
+.best-trick .shines {
+  color: #71efda;
+}
+.best-trick > small {
+  display: block;
+  margin: 9px auto;
+}

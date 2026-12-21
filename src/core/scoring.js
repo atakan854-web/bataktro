@@ -6,7 +6,7 @@
  *
  * Order:
  *  1. hand base (+ level)
- *  2. each scoring card left → right: chips, Koz bonus, enhancement, card jokers (Çifte repeats this)
+ *  2. each scoring card left → right: chips, trump bonus, enhancement, card jokers (Echo repeats this)
  *  3. cards held in hand        (jokers only — joker hooks)
  *  4. jokers left → right        (independent effects — joker hooks)
  *  5. total = chips × mult
@@ -49,7 +49,7 @@ import { evaluateHand, HANDS } from './evaluate.js';
 /**
  * @typedef {Object} ScoringEvent
  * @property {'hand' | 'card' | 'koz' | 'enhancement' | 'retrigger' | 'joker' | 'total'} kind
- * @property {string} label     short text to float above the source, e.g. "+11", "Koz +11", "×2"
+ * @property {string} label     short text to float above the source, e.g. "+11", "Trump +11", "×2"
  * @property {string} [cardId]
  * @property {string} [jokerId]
  * @property {number} [addChips]
@@ -89,7 +89,7 @@ export function scoreHand(played, held, ctx) {
   const { type, scoringIds } = evaluateHand(played);
   const base = HANDS[type];
   const level = ctx.handLevels?.[type] ?? 1;
-  const fullCtx = { ...ctx, handType: type, count: scoringIds.length, played, held };
+  const fullCtx = { ...ctx, handType: type, scoringIds, count: scoringIds.length, played, held };
   const jokers = ctx.jokers ?? [];
 
   let chips = base.chips + base.levelChips * (level - 1);
@@ -99,7 +99,7 @@ export function scoreHand(played, held, ctx) {
 
   events.push({
     kind: 'hand',
-    label: level > 1 ? `${base.name} Lv.${level}` : base.name,
+    label: level > 1 ? `${base.name} Lv. ${level}` : base.name,
     chips,
     mult,
   });
@@ -119,11 +119,11 @@ export function scoreHand(played, held, ctx) {
     }
     if (delta.mult) {
       mult += delta.mult;
-      parts.push(`+${delta.mult} Mult`);
+      parts.push(`+${delta.mult} multiplier`);
     }
     if (delta.xmult && delta.xmult !== 1) {
       mult *= delta.xmult;
-      parts.push(`×${delta.xmult} Mult`);
+      parts.push(`×${delta.xmult} multiplier`);
     }
     if (!parts.length) return;
     events.push({
@@ -143,13 +143,13 @@ export function scoreHand(played, held, ctx) {
     const triggers = card.enhancement === 'cifte' ? 2 : 1;
 
     for (let t = 0; t < triggers; t++) {
-      if (t > 0) events.push({ kind: 'retrigger', cardId: card.id, label: 'Çifte!', chips, mult });
+      if (t > 0) events.push({ kind: 'retrigger', cardId: card.id, label: 'Echo!', chips, mult });
 
       const value = chipValue(card.rank);
       apply({ kind: 'card', cardId: card.id }, { chips: value });
 
       if (isTrump(card, ctx.koz)) {
-        apply({ kind: 'koz', cardId: card.id }, { chips: value }, `Koz ${SUIT_SYMBOL[ctx.koz]}`);
+        apply({ kind: 'koz', cardId: card.id }, { chips: value }, `Trump ${SUIT_SYMBOL[ctx.koz]}`);
       }
       if (card.enhancement === 'cilali') apply({ kind: 'enhancement', cardId: card.id }, { chips: 30 });
       if (card.enhancement === 'kizil') apply({ kind: 'enhancement', cardId: card.id }, { mult: 4 });
@@ -172,9 +172,24 @@ export function scoreHand(played, held, ctx) {
     apply({ kind: 'joker', jokerId: j.id }, j.hooks.onHandScored?.(fullCtx));
   }
 
-  // 5. Total.
-  const score = Math.floor(chips * mult);
-  events.push({ kind: 'total', label: score.toLocaleString('tr-TR'), chips, mult });
+  // 5. Count exact decimal multipliers before flooring. A chain such as
+  // 1.6 × 1.65 × 1.5 × 1.5 can otherwise turn 78,408 into 78,407.
+  let score = Math.floor(chips * mult);
+  if (events.some((e) => e.xMult && !Number.isInteger(e.xMult))) {
+    let numerator = BigInt(events[0].mult);
+    let denominator = 1n;
+    for (const e of events) {
+      if (e.addMult) numerator += BigInt(e.addMult) * denominator;
+      if (e.xMult) {
+        const [whole, part = ''] = String(e.xMult).split('.');
+        numerator *= BigInt(whole + part);
+        denominator *= 10n ** BigInt(part.length);
+      }
+    }
+    mult = Number(numerator) / Number(denominator);
+    score = Number((BigInt(chips) * numerator) / denominator);
+  }
+  events.push({ kind: 'total', label: score.toLocaleString('en-US'), chips, mult });
 
   return { handType: type, handName: base.name, scoringIds, chips, mult, score, events };
 }

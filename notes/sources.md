@@ -7,6 +7,11 @@
 One transparent game menu emblem illustration. Wide landscape 3:2 tightly cropped, all edges fully visible. A gorgeous, extremely bold, humorous 1950s Turkish coffeehouse screenprint. A fan of three oversized cream playing cards, central card upright in front, two rotated out to the sides, dark outlines. Left card shows red heart ace A♥, right black club ace A♣. On central card a custom king of spades K♠: original charismatic black-mustachioed Turkish tea house king with an ornate gold crown, bushy brows, winking knowingly at us, holds up a little tulip glass of ruby Turkish tea and saucer in a toast, bold steam curl, his head and crown pop out over the top border of his card. Strong graphic flat limited palette of deep ink teal almost black, warm ivory, marigold yellow, and tomato red. Traditional vintage engraved hatching, tactile speckled ink, elegant punchy comic silhouette and expressive face, beautiful designed proportions. A few gold star glints and little speed marks left and right. The bottom third of the fan will be overlaid with a title later so concentrate face and tea toward top. No words, NO title, no banner, no watermark, no frame or surrounding scene, genuine transparent background.
 
 ## İkindi · v1.2
-- public/ikindi.png ve public/masa.png bu proje için yerleşik OpenAI ImageGen ile üretildi. İki özgün istem [gorsel-istemleri.md](gorsel-istemleri.md) ve PNG meta verisinde.
+- notes/ikindi-v12.png ve notes/masa-v12.png bu proje için yerleşik OpenAI ImageGen ile üretildi. İki özgün istem [gorsel-istemleri.md](gorsel-istemleri.md) ve PNG meta verisinde.
 - Başlık, küçük resimler, 14 joker, Usta ve Fal simgeleri, iskambil yüzleri ve sekme simgesi oyun için kodla çizildi. Kaynaklar src/ui/pixels.js, src/ui/tokens.js, src/render/print.js ve public/koz.svg.
 - Başlıklarda Jersey 10, açıklamalarda Rubik. Fontsource üzerinden yerel, SIL OFL 1.1. Paket ve sürüm package-lock.json içinde.
+
+## Orbit · v1.5
+- public/orbit.png başlık sahnesi ve public/flight.png oyun masası. Yerleşik OpenAI ImageGen ile özgün üretim. [İstemler](orbit-prompts.md).
+- Mobil arka plan public/port.svg, robot portreleri src/ui/players.js ve 16 simge src/ui/tokens.js içinde kodla çizildi. Başlık, kart desenleri ve Fontsource yazı tipleri korunuyor.
+- Etkileşim ve skor sesleri Web Audio ile cihazda üretiliyor. Harici ses veya görsel isteği yok.

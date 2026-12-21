@@ -76,7 +76,7 @@ export class TableView {
   /** Layout numbers in CSS px. */
   metrics() {
     const a = this.getAnchors();
-    const cardPx = Math.max(46,Math.min(128,(a.colWidth - 24) / 4.4, (a.bottom-a.top-44)/3.6));
+    const cardPx = Math.max(46,Math.min(128,(a.colWidth - 24) / 4.4, (a.bottom-a.top-38)/1.84));
     const cardH = cardPx * CARD_ASPECT;
     const lift = cardPx * 0.3;
     // Leave room for the fan's arc (outer cards sit lower) and their rotation.
@@ -146,7 +146,7 @@ export class TableView {
   markUnused(ids) {
     for (const [id, object] of this.objects) {
       const face = /** @type {THREE.MeshBasicMaterial} */ (data(object).face.material);
-      face.color.setHex(ids.includes(id) ? 0x9aa49f : 0xffffff);
+      face.color.setHex(ids.includes(id) ? 0x737f80 : 0xffffff);
     }
   }
 

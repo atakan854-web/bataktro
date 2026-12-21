@@ -57,7 +57,7 @@ export function installLan({ httpServer, middlewares }) {
           rooms.set(code, room);
         } else {
           room = rooms.get(code);
-          if (!room) throw Error('Masa bulunamadı. Kodu kontrol et.');
+          if (!room) throw Error('Room not found. Check the code and try again.');
           slot = room.attach(msg.secret, msg.profile, send);
           if (slot === room.seats[0]) clearTimeout(room.expiry);
         }

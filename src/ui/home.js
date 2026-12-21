@@ -6,7 +6,9 @@ import { build } from '../core/destem.js';
 
 export function entrance(profile, run) {
   const room = sessionStorage.getItem('bataktro.lastRoom');
-  const stage = { bank: 'Kasa', shop: 'Dükkân', play: 'Oyun', bid: 'İhale' }[run?.phase];
+  const stage = { claim: 'Bonus Trick', trait: 'Perk', bank: 'Vault', shop: 'Shop', play: 'Play', bid: 'Bid' }[
+    run?.phase
+  ];
   const item = (go, label, hint) =>
     btn(go, `${menuArt(go)}<span>${label}</span><small>${hint}</small>${icon('arrow')}`, 'menu');
   const profileButton = btn(
@@ -14,17 +16,17 @@ export function entrance(profile, run) {
     `<span style="color:${profile.color}">${icon('user')}</span><b>${esc(profile.name)}</b>`,
     'identity',
   );
-  app.innerHTML = `<div class="stage" aria-hidden="true"><i class="steam"></i><i class="spark"></i><i class="spark ring"></i></div>
- <header>${profileButton}${ib('sound', muted ? 'mute' : 'sound', muted ? 'Sesi aç' : 'Sesi kapat')}</header>
+  app.innerHTML = `<div class="stage" aria-hidden="true"><i class="spark"></i><i class="spark ring"></i></div>
+ <header>${profileButton}${ib('sound', muted ? 'mute' : 'sound', muted ? 'Enable sound' : 'Mute sound')}</header>
  <section class="splash">
    <h1 aria-label="Bataktro">${sign}</h1>
    <div class="ornament" aria-hidden="true">${['S', 'H', 'C', 'D'].map(pip).join('')}</div>
-   <nav aria-label="Ana menü">
-     ${item('solo', run ? 'Devam et' : 'Yalnız', run ? stage + ' · ' + (run.step + 1) + '/18' : 'Tek oyuncu')}
-     ${item('masa', 'Masa', /^[A-Z]{4}$/.test(room || '') ? 'Dön · ' + room : '2–6 oyuncu')}
-     ${item('deck', 'Destem', build(profile.changes).cards.length + ' kart')}
+   <nav aria-label="Main menu">
+     ${item('solo', run ? 'Continue' : 'Solo', run ? (run.endless ? 'Endless ' + Math.max(1, run.step - 17) : stage + ' · ' + (run.step + 1) + '/18') : 'New run')}
+     ${item('masa', 'Multiplayer', /^[A-Z]{4}$/.test(room || '') ? 'Rejoin · ' + room : '2–6<span class="players-word"> players</span>')}
+     ${item('deck', 'My deck', build(profile.changes).cards.length + ' cards')}
    </nav>
-   ${btn('help', icon('book') + 'Nasıl oynanır?', 'text guide')}
+   ${btn('help', icon('book') + 'How to play', 'text guide')}
  </section>`;
   const nav = app.querySelector('nav');
   const buttons = Array.from(nav.querySelectorAll('button'));

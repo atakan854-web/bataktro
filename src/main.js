@@ -3,18 +3,32 @@ import '@fontsource/jersey-10/400.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import './style.css';
+import { lesson } from './ui/lesson.js';
 import { entrance } from './ui/home.js';
 import { ENHANCEMENTS } from './core/cards.js';
 import { randomSeed } from './core/rng.js';
-import { fresh, validate, colors, undo, build, backup, restore } from './core/destem.js';
+import { setup } from './ui/career.js';
+import { styles, locks, tierLimit, record, collectCombo, dayKey, dailyStyle } from './core/career.js';
+
+import { pvpText } from './core/pvp.js';
+import { equip, fresh, validate, colors, undo, build, backup, restore } from './core/destem.js';
 import { jokers, price } from './core/jokers.js';
 import {
   newRun,
+  afterHours,
+  turnSide,
+  chooseSide,
+  claim,
+  upgrade,
+  trump,
+  pickTrait,
+  retry,
   bid,
   play,
   services,
   buy,
   reroll,
+  tradeIn,
   sell,
   deckOf,
   nextRound,
@@ -41,34 +55,64 @@ import {
   toggleSound,
   tone,
 } from './ui/common.js';
-import { bidding, title, banking, inventory, profilePage, collection, shop, service } from './ui/solo.js';
+import {
+  claimPage,
+  chipLine,
+  factors,
+  rewards,
+  logbook,
+  sideInfo,
+  scan,
+  bidding,
+  title,
+  banking,
+  inventory,
+  profilePage,
+  collection,
+  shop,
+  inspectOffer,
+  service,
+} from './ui/solo.js';
 import { active, blocked, board, clearBoard, handAction, ordered, animate } from './ui/hud.js';
 import { lobby, masaAction } from './ui/masa.js';
 
 const storage = 'bataktro.v1';
 const params = new URLSearchParams(location.search);
+let style = 'classic',
+  tier = 1;
 let p = fresh(),
   r = null,
   page = 'home',
   color = p.color,
   readError = false;
 try {
-  const saved = JSON.parse(localStorage.getItem(storage));
+  const raw = localStorage.getItem(storage);
+  const saved = JSON.parse(raw);
   if (saved) {
+    // Translate only the stock name from a pre-collection profile.
+    const legacyName = saved.profile?.name === 'Oyuncu' && !Object.hasOwn(saved.profile, 'album');
     p = validate(saved.profile);
+    if (legacyName) p.name = 'Player';
     r = saved.run;
-    if (r) deckOf(r);
+    if (r) {
+      deckOf(r);
+      const interrupted = r.phase === 'play';
+      if (upgrade(r)) {
+        if (!localStorage.getItem('bataktro.preTricks')) localStorage.setItem('bataktro.preTricks', raw);
+        if (interrupted) toast('Old game backed up. This blind has been redealt for the new rules.');
+      }
+    }
   }
 } catch {
   readError = true;
   r = null;
 }
 function save() {
-  if (readError) return toast('Eski kayıt okunamadı. Yeni profil kaydedilmiyor.');
+  if (readError) return toast('Save unavailable. Restore a profile before playing.');
   try {
     localStorage.setItem(storage, JSON.stringify({ profile: p, run: r }));
   } catch {
-    toast('Cihaza kayıt yapılamadı. Profilini yedekle.');
+    toast('Could not save on this device. Back up your profile.');
   }
 }
 const field = (id) => /** @type {HTMLInputElement} */ ($(id))?.value;
@@ -91,13 +135,15 @@ function show(next = page) {
   clearBoard();
   app.className = '';
   if (page === 'masa') return lobby(p);
+  if (page === 'setup') app.innerHTML = setup(p, style, tier);
   if (page === 'deck') app.innerHTML = inventory(p, r);
   if (page === 'profile') {
     app.innerHTML = profilePage(p, r);
     color = p.color;
     swatches();
   }
-  if (page === 'solo') app.innerHTML = { bid: bidding, shop, bank: banking }[r.phase](r, p);
+  if (page === 'solo')
+    app.innerHTML = { claim: claimPage, trait: rewards, bid: bidding, shop, bank: banking }[r.phase](r, p);
 }
 function swatches() {
   $('colors').innerHTML = colors
@@ -107,7 +153,7 @@ function swatches() {
         `<span class="avatar" style="background:${c}">${c === color ? '✓' : ''}</span>`,
         'bare',
         false,
-        'Renk ' + (i + 1),
+        'Color ' + (i + 1),
       ),
     )
     .join('');
@@ -118,17 +164,27 @@ function commit() {
   show();
 }
 function finish() {
+  const before = { ...p, album: r.owned ?? p.album, stamps: { ...p.stamps }, stats: { ...p.stats } };
+  const wasOpen = Object.keys(styles).filter((id) => locks[id][1](before));
+  const oldLimit = tierLimit(p, r.style);
+  record(p, r);
   p.stats.runs++;
-  p.stats.best = Math.max(p.stats.best, 1 + Math.floor(r.step / 3));
-  if (r.cleared === 18) p.stats.wins++;
+  p.stats.best = Math.max(p.stats.best, Math.min(6, 1 + Math.floor(r.step / 3)));
+  if (r.cleared >= 18) p.stats.wins++;
+  const unlocks = Object.keys(styles)
+    .filter((id) => !wasOpen.includes(id) && locks[id][1](p))
+    .map((id) => styles[id][0]);
+  if (tierLimit(p, r.style) > oldLimit) unlocks.push(styles[r.style][0] + ' ' + tierLimit(p, r.style));
+  const notice = unlocks.length ? 'Unlocked · ' + unlocks.join(' · ') : '';
   const first = r.picked.length && !localStorage.getItem('bataktro.backed');
   r = null;
   save();
   home();
+  if (notice && !first) toast(notice);
   if (first)
     dialog(
-      'Desten güncellendi',
-      `<p>Yeni desten bu tarayıcıya kaydedildi. Cihaz değiştirirsen profilini geri almak için yedek kodunu sakla.</p>${btn('export', 'Yedeği kopyala', 'wide goldbtn')}`,
+      'Deck saved',
+      `<p class="gold">${notice}</p><p>Your deck lives in this browser. Keep a backup code to play on another device.</p>${btn('export', 'Copy backup code', 'wide goldbtn')}`,
     );
 }
 async function route(cmd) {
@@ -140,32 +196,42 @@ async function route(cmd) {
     toggleSound();
     const b = app.querySelector('[data-go="sound"]');
     b.innerHTML = icon(muted ? 'mute' : 'sound');
-    b.setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
+    b.setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound');
     b.setAttribute('title', b.getAttribute('aria-label'));
     return;
   }
-  if (['help', 'hands', 'guide'].includes(a)) {
-    const section =
-      a === 'guide'
-        ? n
-        : a === 'hands'
-          ? 'hands'
-          : page === 'masa'
-            ? 'table'
-            : page === 'solo' && r.phase === 'play'
-              ? 'hands'
-              : 'solo';
-    return help(page === 'solo' ? r.levels : {}, section);
+  if (a === 'lesson' || (a === 'help' && page === 'home'))
+    return lesson(i || 0, k, page === 'home' ? (r ? 'Continue run' : 'Start Solo') : '');
+  if (a === 'lessonStart' && page === 'home') {
+    modal.close();
+    return route('solo');
   }
-  if (a === 'joker') return dialog(jokers[n][0], `<p>${jokers[n][2]}</p>`);
+  if (['help', 'hands', 'guide'].includes(a)) {
+    const section = a === 'guide' ? n : a === 'hands' ? 'hands' : page === 'masa' ? 'table' : 'solo';
+    return help(page === 'solo' ? r.levels : {}, section, p.combos);
+  }
+  if (a === 'joker')
+    return dialog(
+      jokers[n][0],
+      `<p>Solo · ${jokers[n][2]}</p><p class="gold">Multiplayer · ${pvpText(n)}</p><small>Triggers once per round. Make your bid to collect up to 4 bonus points.</small>`,
+    );
+  if (a === 'equip' && page === 'deck' && !r) {
+    equip(p, n);
+    return commit();
+  }
   if (a === 'home') return home();
+  if (a === 'masa' && location.protocol === 'file:')
+    return dialog(
+      'Offline edition',
+      '<p>Solo, Daily Deal and your collection work offline. Open the local server for multiplayer. Use a profile backup code to transfer your deck.</p>',
+    );
   if (['profile', 'deck', 'masa'].includes(a)) return show(a);
   if (a === 'color') {
     color = colors[i];
     return swatches();
   }
   if (a === 'save') {
-    if (!field('name').trim()) return toast('Oyuncu adını yaz.');
+    if (!field('name').trim()) return toast('Enter your name.');
     p.name = field('name').trim();
     p.color = color;
     save();
@@ -178,15 +244,15 @@ async function route(cmd) {
     return;
   }
   if (a === 'import') {
-    if (r) return toast('Önce devam eden koşuyu bitir.');
+    if (r) return toast('Finish your current run first.');
     try {
       const q = await restore(field('code'));
       dialog(
-        'Profili değiştir?',
-        `<p>${esc(q.name)} adlı profil ve destesi bu cihazdaki profilin yerine geçecek.</p>${btn('restore', 'Geri yükle', 'wide goldbtn')}`,
+        'Replace your profile?',
+        `<p>${esc(q.name)} and their deck will replace your profile on this device.</p>${btn('restore', 'Restore', 'wide goldbtn')}`,
       );
     } catch {
-      toast('Yedek kodu okunamadı. Kodu eksiksiz yapıştır.');
+      toast('Invalid backup. Paste the full code.');
     }
     return;
   }
@@ -194,12 +260,19 @@ async function route(cmd) {
     p = await restore(field('code'));
     readError = false;
     commit();
-    return toast('Profil geri yüklendi.');
+    return toast('Profile restored.');
+  }
+  if (a === 'pin' && page === 'deck' && !r) {
+    const c = p.changes[i];
+    const promoted = [c, ...p.changes.filter((x) => x !== c)];
+    build(promoted);
+    p.changes = promoted;
+    return commit();
   }
   if (a === 'undoAsk')
     return dialog(
-      'Değişiklik geri alınsın mı?',
-      `<p>Bu işlem kalıcı desteni değiştirir. Kopyayı silersen üzerindeki özellikler de silinir.</p>${btn('undo:' + i, 'Geri al', 'wide vermilion')}`,
+      'Undo this change?',
+      `<p>This changes your permanent deck. Removing a copy also removes its upgrades.</p>${btn('undo:' + i, 'Undo', 'wide vermilion')}`,
     );
   if (a === 'undo') {
     const edit = p.changes[i];
@@ -209,32 +282,83 @@ async function route(cmd) {
     p.changes = next;
     return commit();
   }
-  if (['sort', 'card', 'clear'].includes(a)) return handAction(a, i);
+  if (['sort', 'card', 'clear', 'speed'].includes(a)) return handAction(a, i);
   if (page === 'masa') return masaAction(a, n, k, p, save, home);
-  if (a === 'solo') {
-    r ??= newRun((params.get('seed') || randomSeed()).toUpperCase().slice(0, 30), p.changes, params.has('dev'));
+  if (a === 'solo' && r) {
+    save();
+    return show('solo');
+  }
+  if (a === 'solo' && !params.has('seed')) {
+    style = 'classic';
+    tier = tierLimit(p, style);
+    return show('setup');
+  }
+  if (page === 'setup' && a === 'style' && Object.hasOwn(styles, n)) {
+    style = n;
+    tier = tierLimit(p, n);
+    return show();
+  }
+  if (page === 'setup' && a === 'tier' && i > 0 && i <= tierLimit(p, style)) {
+    tier = i;
+    return show();
+  }
+  if (!r && (a === 'solo' || (page === 'setup' && ['daily', 'start'].includes(a)))) {
+    const day = a === 'daily' ? dayKey() : '';
+    const seed = day ? 'DAILY-' + day : (params.get('seed') || randomSeed()).toUpperCase().slice(0, 30);
+    if (!day && (!locks[style][1](p) || tier > tierLimit(p, style))) return;
+
+    r = newRun(seed, p.changes, params.has('dev'), day ? dailyStyle(day) : style, day ? 1 : tier);
+    r.daily = day;
+    r.owned = [...p.album];
     save();
     return show('solo');
   }
   if (!r || page !== 'solo') return;
   if (a === 'pause')
     return dialog(
-      'Mola',
-      `<p>${title(r)} · ${esc(r.seed)}</p>${btn('close', 'Devam et', 'goldbtn wide')}${btn('home', 'Kaydet ve çık', 'wide')}${btn('quit', 'Koşuyu sonlandır', 'text wide')}`,
+      'Paused',
+      `<p>${title(r)} · ${esc(r.seed)}</p>${btn('close', 'Resume', 'goldbtn wide')}${btn('home', 'Save and exit', 'wide')}${btn('quit', 'End run', 'text wide')}`,
     );
   if (a === 'quit')
     return dialog(
-      'Koşuyu bitir?',
-      `<p>Kasa’ya gidip kalıcı destene ekleyeceğin değişiklikleri seçebilirsin.</p>${btn('retire', 'Kasa’ya git', 'wide vermilion')}`,
+      'End this run?',
+      `<p>Choose which changes to keep in your permanent deck at the Vault.</p>${btn('retire', 'Open Vault', 'wide vermilion')}`,
     );
-  if (a === 'retire') r.phase = 'bank';
+  if (a === 'retire') {
+    if (r.phase === 'claim') claim(r);
+    r.phase = 'bank';
+  }
   if (a === 'bid') bid(r, i);
-  if (a === 'pile') return dialog('Çekilecek kartlar', collection(r.round.drawPile));
-  if (a === 'runDeck') return dialog('Koşu destesi', collection(deckOf(r).cards));
+  if (a === 'turnSide') {
+    turnSide(r);
+    save();
+    return handAction('renew', 0);
+  }
+  if (a === 'trump') trump(r, n);
+  if (a === 'claim' || a === 'press') claim(r, a === 'press');
+  if (a === 'retry') retry(r);
+  if (a === 'trait') pickTrait(r, n);
+  if (a === 'history') return logbook(r);
+  if (a === 'scan') return scan(r);
+  if (a === 'sidePick') chooseSide(r, i);
+  if (a === 'sideInfo') return sideInfo();
+  if (a === 'runDeck') return dialog('Run deck', collection(deckOf(r).cards));
+  if (a === 'discard' && r.phase === 'play' && r.round.table.length) {
+    if (!r.round.discardsLeft) return;
+    turnSide(r);
+    save();
+    return handAction('renew', 0);
+  }
   if (a === 'play' || a === 'discard') {
     const ids = ordered();
     if (!ids.length || r.phase !== 'play' || (a === 'discard' && !r.round.discardsLeft)) return;
     const result = play(r, ids, a === 'discard');
+    collectCombo(p, r, result);
+    if (result?.record) {
+      const best = p.combos[result.result.handType];
+      best.chipLine = chipLine(result);
+      best.multLine = factors(result.result, r);
+    }
     save();
     try {
       await animate(ids, result, r.round.score);
@@ -244,7 +368,9 @@ async function route(cmd) {
     return;
   }
   if (a === 'buy' && i === 3) return service(r, i);
-  if (a === 'buy') buy(r, i);
+  if (a === 'buy') return inspectOffer(r, i);
+  if (a === 'purchase') buy(r, i);
+  if (a === 'replace') tradeIn(r, i, k);
   if (a === 'service') {
     const o = r.offers[i],
       value = field('value') || '';
@@ -258,14 +384,14 @@ async function route(cmd) {
         : o.kind === 'suit'
           ? suitNames[original.suit] + ' → ' + suitNames[value]
           : o.kind === 'remove'
-            ? 'Kart koşu destenden çıkacak.'
-            : 'Aynı karttan bir tane daha alacaksın.';
+            ? 'Remove this card from your run deck.'
+            : 'Add a copy of this card.';
     dialog(
       services[o.kind],
       `<div class="craft">${card(original)}${after ? (o.kind === 'copy' ? '+' : '→') + card(after) : ''}</div>
-    <p>${effect}</p><p>İşlemden sonra ${r.money - o.price} ₺ kalacak.</p>
-    ${btn('craft:' + i + ':' + k + ':' + value, 'Onayla · ' + o.price + ' ₺', 'wide goldbtn')}
-    ${btn('buy:' + i, 'Başka kart seç', 'wide')}`,
+    <p>${effect}</p><p>Balance after purchase · ${r.money - o.price} ¤.</p>
+    ${btn('craft:' + i + ':' + k + ':' + value, 'Confirm · ' + o.price + ' ¤', 'wide goldbtn')}
+    ${btn('buy:' + i, 'Pick another card', 'wide')}`,
     );
     return;
   }
@@ -274,14 +400,15 @@ async function route(cmd) {
   if (a === 'sellAsk')
     return dialog(
       jokers[n][0],
-      `<p>${jokers[n][2]}</p>${btn('sell:' + n, 'Sat · ' + Math.floor(price(n) / 2) + ' ₺', 'wide vermilion')}`,
+      `<p>${jokers[n][2]}</p>${btn('sell:' + n, 'Sell · ' + Math.floor(price(n) / 2) + ' ¤', 'wide vermilion')}`,
     );
   if (a === 'sell') sell(r, n);
   if (a === 'next') nextRound(r);
+  if (a === 'endless') afterHours(r);
   if (a === 'bank') bank(r, p, i);
   if (a === 'unbank') unbank(r, p, i);
   if (a === 'finish' && picks(r) && options(r).length)
-    return dialog('Kalan seçimlerden vazgeç?', btn('confirm', 'Kasayı kapat', 'wide vermilion'));
+    return dialog('Leave unused picks behind?', btn('confirm', 'Close Vault', 'wide vermilion'));
   if (a === 'finish' || a === 'confirm') return finish();
   commit();
 }
@@ -294,6 +421,20 @@ document.addEventListener('click', (e) => {
   if (b) dispatch(b.getAttribute('data-go'));
 });
 document.addEventListener('keydown', (e) => {
+  if (
+    page === 'masa' &&
+    !modal.open &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    app.querySelector('.table-hand')
+  ) {
+    if (e.key === 'Escape') dispatch('leave');
+    if (/^[1-5]$/.test(e.key))
+      /** @type {HTMLButtonElement} */ (app.querySelectorAll('.table-hand button')[Number(e.key) - 1])?.click();
+    return;
+  }
   if (e.key === 'Escape' && active() && !modal.open) {
     e.preventDefault();
     if (e.repeat || blocked()) return;
@@ -316,4 +457,6 @@ if (/^[A-Z]{4}$/.test(invite || '')) {
   lobby(p, invite);
   history.replaceState(null, '', location.pathname);
 } else home();
-if (readError) toast('Kayıt okunamadı. Profilinden yedeğini geri yükle.');
+if (readError) toast('Save unavailable. Restore a backup in your profile.');
+if (import.meta.env.PROD && location.protocol !== 'file:' && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js').catch(() => toast('Offline storage unavailable.'));

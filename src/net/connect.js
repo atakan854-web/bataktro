@@ -23,13 +23,13 @@ export function connect(lan, code, profile, receive) {
   let stopped = false,
     close = () => {},
     send = (msg) => {};
-  const timer = setTimeout(() => fail('Bağlantı zaman aşımına uğradı.'), 15000);
+  const timer = setTimeout(() => fail('Connection timed out. Check your network and try again.'), 15000);
   function emit(msg) {
     if (stopped) return;
     clearTimeout(timer);
     receive(msg);
   }
-  function fail(error = 'Bağlantı kesildi.') {
+  function fail(error = 'Connection lost. Rejoin from this tab to get your seat back.') {
     emit({ closed: true, error });
     stop();
   }
@@ -62,7 +62,7 @@ export function connect(lan, code, profile, receive) {
         close = () => peer.destroy();
         peer.on('error', (e) => {
           if (!host || !peer.open || e.type === 'unavailable-id')
-            fail('Masa bağlantısı kurulamadı. Kodu ve interneti kontrol et.');
+            fail('Couldn’t connect. Check the room code and your internet connection.');
         });
         peer.on('open', () => {
           if (!host) {
@@ -91,7 +91,7 @@ export function connect(lan, code, profile, receive) {
           });
         });
       })
-      .catch(() => fail('Masa açılamadı.'));
+      .catch(() => fail('Couldn’t open the room. Try again.'));
   }
   return { send: (msg) => send(msg), stop };
 }

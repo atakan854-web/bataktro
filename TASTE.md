@@ -8,11 +8,20 @@
 
 ## Sevdikleri (tekrar yap)
 
+- 2026-12-21 · “universal hissiyatlı olsun, ingilizceye geçelim”. Oyunu öğrenmek için poker veya Batak bilgisi gerekmemeli.
+
+- 2026-12-21 · Kullanıcı tek oyunculuda da kartın üstüne rakiplerin sırayla kart atmasını, yükseltmeyi ve blind temelli roguelike ilerlemeyi birlikte istedi.
+- 2026-12-21 · “pay to win değil ama grind to win biraz hissedilmeli”. PvP’de toplanan destenin sınırlı avantajı olmalı.
+- 2026-12-21 · “oyuncu hiç internet açadan yüzlerce saat geçirebilmeli”. Yalnız kendi başına tekrar oynanabilir bir oyun olacak. İnternet ve PvP isteğe bağlı.
+
 ## Sevmedikleri (bir daha yapma)
+
+- 2026-12-21 · Yalnız’da rakipler oynamadan kartların puanlanmasına “Oyun mantıksız” dedi.
 
 ## Ses ve tempo
 
 ## Görsel dil
+- 2026-12-21 · “sadece orjinal sürüme çalış istanbulla vakit kaybetme”. Ana sürüm özgün bir dünyada geçecek.
 - 2026-12-21 · İlk oynanabilir sürümü gördükten sonra kullanıcı hazır şablon hissinin giderilmesini istedi. “Piksel arta yakın bir tema seçebilirsin.” Telefon ve masaüstü birlikte öncelikli. Son çizimlerle ilgili kullanıcı değerlendirmesi bekleniyor.
 
 ## Referanslar (kullanıcının gösterdikleri)

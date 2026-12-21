@@ -70,3 +70,29 @@ describe('scoreHand', () => {
     }
   });
 });
+it('floors only once after decimal perks on a Twin Suns win', () => {
+  const factors = [
+    { chips: 125, mult: 2 },
+    { xmult: 2 },
+    { mult: 4 },
+    { xmult: 2 },
+    { xmult: 1.6 },
+    { xmult: 1.65 },
+    { xmult: 1.5 },
+    { xmult: 1.5 },
+    { xmult: 2 },
+  ];
+  const score = () =>
+    scoreHand(cards('QH QS'), [], {
+      koz: 'H',
+      jokers: factors.map((delta, i) => ({
+        id: String(i),
+        name: 'modifier',
+        hooks: { onHandScored: () => delta },
+      })),
+    });
+  factors[0].mult = 6;
+  expect(score()).toMatchObject({ chips: 165, mult: 475.2, score: 78408 });
+  factors[0].chips = 124;
+  expect(score().score).toBe(77932);
+});

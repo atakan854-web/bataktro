@@ -31,25 +31,53 @@ try {
   assert.equal(run.cleared, 18);
   await p.goto(url + '?seed=KOZ7');
   await click('solo');
-  let count = 0;
+  let count = 0,
+    scanned = false;
   for (const cmd of trace) {
     if (typeof cmd === 'string') {
+      if (cmd === 'claim' && !count) await snap('claim');
+      if (cmd === 'trait:tray') await snap('mastery');
       if (cmd === 'next') {
         if (!count) await snap('shop');
         count++;
       }
+      if (
+        !scanned &&
+        cmd.startsWith('bid:') &&
+        (await el('scan')
+          .isEnabled({ timeout: 100 })
+          .catch(() => false))
+      ) {
+        const beforeScan = await read();
+        await click('scan');
+        const cards = await p
+          .locator('dialog .first-hand .paper')
+          .evaluateAll((items) => items.map((e) => e.getBoundingClientRect().top));
+        assert.equal(cards.length, 8);
+        assert.equal(new Set(cards).size, 1);
+        await snap('scan');
+        await click('close');
+        assert.deepEqual(await read(), beforeScan);
+        scanned = true;
+      }
       await click(cmd);
+      if (cmd.startsWith('buy:')) await click(cmd.replace('buy:', 'purchase:'));
       continue;
     }
-    const hand = sortCards((await read()).run.round.hand);
+    const hand = sortCards((await read()).run.round.hand, 'suit');
     if (!count) await snap('hand');
-    for (const id of cmd.ids) await p.keyboard.press(String(hand.findIndex((c) => c.id === id) + 1));
+    if (!(await p.locator('#keys .chosen').count()))
+      for (const id of cmd.ids) await p.keyboard.press(String(hand.findIndex((c) => c.id === id) + 1));
     await click(cmd.action);
-    await p.waitForFunction(() => !document.querySelector('#keys button[disabled]'));
+    await p.waitForFunction(() => !document.querySelector('.playing:not([data-ready])'));
   }
+  assert.ok(scanned);
   await snap('kasa');
   const before = await read();
   assert.equal(before.run.cleared, 18);
+  assert.ok(before.run.highlight.score > 0);
+  assert.equal(await p.locator('.best-trick .paper').count(), 5);
+  assert.ok(await p.locator('.best-trick').evaluate((b) => b.getBoundingClientRect().bottom < innerHeight));
   await click('bank:0');
   await p.reload();
   await click('solo');
@@ -60,7 +88,7 @@ try {
   await click('finish');
   if (await el('confirm').count()) await click('confirm');
   await click('export');
-  await p.locator('#toast.on').filter({ hasText: 'Kopyalandı' }).waitFor();
+  await p.locator('#toast.on').filter({ hasText: 'Copied' }).waitFor();
   const code = await p.evaluate(() => navigator.clipboard.readText());
   assert.equal((await restore(code)).stats.wins, 1);
   if (await p.locator('dialog[open]').count()) await click('close');
@@ -72,6 +100,14 @@ try {
   await click('home');
   await click('deck');
   await snap('deck');
+  await click('hands');
+  assert.ok((await p.locator('dialog .achieved').count()) >= 2);
+  assert.equal(await p.locator('dialog .achieved').count(), Object.keys(before.profile.combos).length);
+  await p.locator('dialog .recipe summary').last().click();
+  assert.match(await p.locator('.recipe[open]').innerText(), /Multiplier ·/);
+  await snap('best');
+  assert.ok(await p.locator('dialog [data-go=close]').evaluate((b) => b.getBoundingClientRect().y >= 0));
+  await click('close');
   await click('home');
   await click('solo');
   assert.equal((await read()).run.changes.length, 1);

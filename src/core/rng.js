@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Seeded random numbers (mulberry32). Same seed → same shuffles → same game.
- * This is what lets two friends play the identical run with `?seed=KAHVE42`.
+ * This is what lets two friends play the identical run with `?seed=SOL42`.
  */
 
 /**
@@ -61,10 +61,10 @@ export function createRng(seed, state) {
   };
 }
 
-const SEED_WORDS = ['KAHVE', 'CAY', 'SIMIT', 'KOZ', 'IHALE', 'MASA', 'TAVLA', 'LODOS', 'NAZAR', 'PISTI'];
+const SEED_WORDS = ['SOL', 'NOVA', 'ORBIT', 'PULSE', 'ION', 'LUNA', 'MARS', 'DUST', 'STAR', 'HALO'];
 
-/** A friendly random seed like "LODOS42" (uses Math.random — only for picking a NEW seed). */
+/** A friendly random seed like "NOVA42" (uses Math.random — only for picking a NEW seed). */
 export function randomSeed() {
   const word = SEED_WORDS[Math.floor(Math.random() * SEED_WORDS.length)];
-  return word + String(Math.floor(Math.random() * 100)).padStart(2, '0');
+  return word + String(Math.floor(Math.random() * 1000000)).padStart(2, '0');
 }

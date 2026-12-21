@@ -51,25 +51,27 @@ try {
   const space = await b.locator('#space').boundingBox();
   await b.mouse.click(space.x + space.width * 0.095, space.y + space.height - 68);
   await b.waitForFunction(() => !document.querySelector('[data-go="play"]').disabled);
-  await b.keyboard.press('7');
   await b.keyboard.press('8');
-  assert.match(await b.locator('#impact').innerText(), /1 kart puansız/);
+  assert.equal(await b.locator('#keys .chosen').count(), 1);
   await snap(b, 'selected');
-  await click(b, 'clear');
+  await b.keyboard.press('Escape');
   assert.ok(await el(b, 'play').isDisabled());
   await b.keyboard.press('1');
   await click(b, 'discard');
-  await b.waitForFunction(() => document.querySelector('[data-go="discard"]').textContent.includes('2'));
+  await b.waitForFunction(() => document.querySelector('[data-go="discard"]').textContent.includes('1'));
   await b.reload();
   await click(b, 'solo');
-  assert.match(await el(b, 'discard').textContent(), /2/);
+  assert.match(await el(b, 'discard').textContent(), /1/);
   await b.keyboard.press('1');
   await click(b, 'play');
   await b.waitForTimeout(760);
   await b.screenshot({ path: 'renders/review/replay.png' });
-  await b.waitForFunction(() => document.querySelector('#score').textContent !== '0');
-  await b.waitForFunction(() => !document.querySelector('#keys button[disabled]'));
+  await b.waitForSelector('[data-ready]');
+  await click(b, 'history');
+  assert.equal(await b.locator('.trick-log .paper').count(), 5);
+  await click(b, 'close');
   await b.emulateMedia({ reducedMotion: 'reduce' });
+  if (await b.locator('#keys .chosen').count()) await b.keyboard.press('Escape');
   await b.keyboard.press('Escape');
   await click(b, 'quit');
   await click(b, 'retire');
@@ -87,17 +89,17 @@ try {
   assert.equal(await b.locator('#room').inputValue(), code);
   await click(b, 'join');
   await click(a, 'bot');
-  await a.getByText('Oyuncular · 3/6').waitFor();
+  await a.getByText('Players · 3/6').waitFor();
   await snap(b, 'lobby');
   await click(a, 'move:start');
   for (let deal = 1; deal <= 3; deal++) {
-    await click(a, 'move:bid:3');
+    await click(a, 'move:bid:5');
     if (deal === 1) {
       await snap(b, 'secret');
       await b.reload();
       await click(b, 'masa');
       assert.equal(await b.locator('#room').inputValue(), code);
-      assert.equal(await el(b, 'join').innerText(), 'Masaya dön');
+      assert.equal(await el(b, 'join').innerText(), 'Rejoin game');
       await click(b, 'join');
       await el(b, 'move:bid:1').waitFor();
       console.log('seat recovered');
@@ -105,14 +107,23 @@ try {
     await click(b, 'move:bid:1');
     await click(a, 'move:koz:H');
     for (let t = 1; t <= 5; t++) {
-      for (const p of [a, b]) {
-        await el(p, 'play').waitFor();
-        await p.keyboard.press('1');
-        await p.keyboard.press('2');
-        await click(p, 'play');
-        if (p === a) await a.locator('.commitment').waitFor();
-      }
+      const playable = (p) => p.locator('[data-go^="move:play:"]:enabled').first();
+      const first = await Promise.race(
+        [a, b].map(async (p) => {
+          await playable(p).waitFor();
+          return p;
+        }),
+      );
+      const second = first === a ? b : a;
+      assert.equal(await playable(second).count(), 0);
+      await playable(first).click();
+      await playable(second).waitFor();
+      assert.ok(await second.locator('.trick-order .paper').count());
+      if (deal === 1 && t === 1) await snap(second, 'masa-turn');
+      await playable(second).click();
       await el(a, 'move:next').waitFor();
+      await b.locator('.trick-order .paper').nth(2).waitFor();
+      assert.equal(await a.locator('.trick-order .paper').count(), 3);
       if (t === 5) await snap(b, 'result' + deal);
       await click(a, 'move:next');
     }
@@ -120,6 +131,11 @@ try {
   await el(b, 'share').waitFor();
   await snap(b, 'final');
   console.log('end', await b.locator('section').innerText());
+  await click(a, 'again');
+  await click(b, 'again');
+  await el(a, 'move:bid:1').waitFor();
+  await el(b, 'move:bid:1').waitFor();
+  console.log('rematch ready');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

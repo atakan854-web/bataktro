@@ -1,0 +1,55 @@
+.lesson {
+  text-align: center;
+  margin-top: 12px;
+}
+.lesson h3 {
+  font: var(--display);
+  font-size: 36px;
+  margin: 4px 0;
+  color: var(--gold);
+}
+.lesson .result {
+  font: var(--display);
+  font-size: 30px;
+  color: #72ffdb;
+  margin: 8px auto;
+}
+.lesson p {
+  line-height: 1.45;
+  margin: 10px auto 16px;
+  max-width: 39ch;
+}
+.demo-row {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: clamp(4px, 1.8vw, 12px);
+  margin-bottom: 18px;
+}
+.demo-card {
+  width: min(15vw, 68px);
+  min-width: 0;
+}
+.demo-card small {
+  font-size: clamp(10px, 3vw, 13px);
+  display: block;
+  margin-bottom: 6px;
+}
+.demo-card.best .paper {
+  outline: 3px solid var(--gold);
+}
+.demo-card.best small {
+  color: var(--gold);
+}
+.demo-pick {
+  width: min(23vw, 88px);
+  padding: 5px;
+  border-color: #8af4e0;
+}
+.demo-pick:hover {
+  background: #61e5d3;
+}
+.lesson .text {
+  margin-top: 8px;
+  color: #c7cbff;
+}

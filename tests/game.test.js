@@ -1,6 +1,20 @@
+import { legalCards } from '../src/core/trick.js';
 import { it, expect } from 'vitest';
 import { build, apply, backup, restore, fresh, undo } from '../src/core/destem.js';
-import { unbank, bank, newRun, buy, picks, play, bid, nextRound, sell, reroll } from '../src/core/run.js';
+import {
+  claim,
+  unbank,
+  bank,
+  newRun,
+  tradeIn,
+  buy,
+  picks,
+  play,
+  bid,
+  nextRound,
+  sell,
+  reroll,
+} from '../src/core/run.js';
 import { createMatch, join, action, auto, viewFor, settlement } from '../src/core/match.js';
 import { Room } from '../src/net/room.js';
 import { simulate } from '../tools/simulate.js';
@@ -30,12 +44,14 @@ it('round-trips a Turkish profile and rejects corruption', async () => {
 it('replays the same deal after saving and pays interest, bid and hands', () => {
   const r = newRun('ÇAY', []);
   r.round.target = 1;
+  r.round.koz = 'C';
   r.money = 10;
   bid(r, 1);
   const clone = JSON.parse(JSON.stringify(r));
-  const ids = [r.round.hand[0].id];
+  const ids = ['C14'];
   expect(play(r, ids)).toEqual(play(clone, ids));
-  expect(r.money).toBe(25);
+  claim(r);
+  expect(r.money).toBe(19);
   expect(r.phase).toBe('shop');
   const id = r.offers[0].id;
   buy(r, 0);
@@ -83,11 +99,19 @@ it.each([2, 3, 4, 5, 6])('plays to completion and hides bids and cards for %i se
     expect(() => action(m, 1, { type: 'koz', value: 'S' })).toThrow();
     action(m, 0, { type: 'koz', value: 'S' });
     for (let t = 1; t <= 5; t++) {
-      expect(() => action(m, 0, { type: 'lock', value: ['fake'] })).toThrow();
-      for (let i = 0; i < n; i++) auto(m, i);
+      const opener = m.turn;
+      expect(() => action(m, opener, { type: 'play', value: 'fake' })).toThrow();
+      for (let i = 0; i < n; i++) {
+        expect(m.turn).toBe((opener + i) % n);
+        auto(m, m.turn);
+        expect(m.table).toHaveLength(i + 1);
+      }
+      expect(m.players.every((p) => p.hand.length === 5 - t)).toBe(true);
       expect(m.phase).toBe('reveal');
       expect(m.players.reduce((a, p) => a + p.taken, 0)).toBe(t);
+      const winner = m.winner;
       action(m, 0, { type: 'next' });
+      if (t < 5) expect(m.turn).toBe(winner);
     }
   }
   expect(m.phase).toBe('end');
@@ -107,7 +131,7 @@ it('reconnects with a private key and rejects a non-host start', () => {
   expect(r.attach('b'.repeat(32), fresh(), () => {})).toBe(p);
 });
 
-it('keeps a locked play secret until everyone commits, then sends only public cards', () => {
+it('shows a throw immediately but never exposes the remaining hand', () => {
   const m = createMatch('gizli');
   join(m, fresh());
   join(m, fresh());
@@ -115,38 +139,56 @@ it('keeps a locked play secret until everyone commits, then sends only public ca
   action(m, 1, { type: 'bid', value: 2 });
   action(m, 0, { type: 'bid', value: 1 });
   action(m, 1, { type: 'koz', value: 'D' });
-  const first = m.players[0].round.hand[0].id;
-  action(m, 0, { type: 'lock', value: [first] });
-  const v = viewFor(m, 1);
-  expect(v.reveal).toEqual([]);
-  expect(v.players[0]).not.toHaveProperty('locked');
-  expect(() => action(m, 0, { type: 'discard', value: [first] })).toThrow();
-  auto(m, 1);
-  expect(viewFor(m, 1).reveal[0].cards[0].id).toBe(first);
+  const card = m.players[1].hand[0];
+  const play = { type: 'play', value: card.id };
+  expect(() => action(m, 0, play)).toThrow();
+  action(m, 1, play);
+  expect(() => action(m, 1, play)).toThrow();
+  const v = viewFor(m, 0);
+  expect(v.table).toEqual([{ seat: 1, card }]);
+  expect(v.players[1]).not.toHaveProperty('hand');
+  expect(v.players[1]).not.toHaveProperty('cards');
+  expect(v.turn).toBe(0);
+  auto(m, 0);
+  expect(m.phase).toBe('reveal');
+  expect(v.table).toHaveLength(1);
 });
 
-it('allows a human and five bots to play all 15 tricks and settle', () => {
-  const room = new Room('bots');
-  const h = room.attach('d'.repeat(32), fresh(), () => {});
-  for (let i = 0; i < 5; i++) room.handle(h, { type: 'bot' });
-  expect(() => room.handle(h, { type: 'bot' })).toThrow();
-  room.handle(h, { type: 'start' });
-  for (let d = 0; d < 3; d++) {
-    room.handle(h, { type: 'bid', value: 1 });
-    for (let t = 0; t < 5; t++) {
-      const value = [room.match.players[0].round.hand[0].id];
-      room.handle(h, { type: 'lock', value });
-      expect(room.match.phase).toBe('reveal');
-      room.handle(h, { type: 'next' });
+it('allows a human and five bots to play all 15 tricks and settle', async () => {
+  const { vi } = await import('vitest');
+  const { legalCards } = await import('../src/core/trick.js');
+  vi.useFakeTimers();
+  try {
+    const room = new Room('bots');
+    const h = room.attach('d'.repeat(32), fresh(), () => {});
+    for (let i = 0; i < 5; i++) room.handle(h, { type: 'bot' });
+    expect(() => room.handle(h, { type: 'bot' })).toThrow();
+    room.handle(h, { type: 'start' });
+    for (let d = 0; d < 3; d++) {
+      room.handle(h, { type: 'bid', value: 1 });
+      if (room.match.phase === 'koz') room.handle(h, { type: 'koz', value: 'S' });
+      for (let t = 0; t < 5; t++) {
+        vi.runAllTimers();
+        const { hand, table, koz, turn } = viewFor(room.match, 0);
+        expect(turn).toBe(0);
+        room.handle(h, { type: 'play', value: legalCards(hand, table, koz)[0].id });
+        vi.runAllTimers();
+        expect(room.match.phase).toBe('reveal');
+        room.handle(h, { type: 'next' });
+      }
     }
+    expect(room.match.phase).toBe('end');
+  } finally {
+    vi.useRealTimers();
   }
-  expect(room.match.phase).toBe('end');
 });
 
 it('can lose on the opening table and still reach Kasa', () => {
   const r = newRun('ILK', []);
   bid(r, 1);
-  for (let i = 0; i < 4; i++) play(r, [r.round.hand[0].id]);
+  const s = r.round;
+  s.target = 1e6;
+  while (r.phase === 'play') play(r, [legalCards(s.hand, s.table, s.koz)[0].id]);
   expect(r.phase).toBe('bank');
   expect(r.cleared).toBe(0);
   expect(picks(r)).toBe(1);
@@ -192,4 +234,20 @@ it('restores replaced enhancements on unbank', () => {
   bank(r, p, 0);
   unbank(r, p, 0);
   expect(p.changes).toEqual([c]);
+});
+it('trades one of five equipped Jokers atomically at its resale value', () => {
+  const run = newRun('TEST', []);
+  run.changes = ['yildiz', 'simit', 'kale', 'cay', 'son'].map((id) => ({ kind: 'joker', id }));
+  run.phase = 'shop';
+  run.money = 2;
+  run.offers = [{ kind: 'joker', id: 'nazar', price: 7 }];
+  const original = structuredClone(run);
+  expect(() => tradeIn(run, 0, 'yildiz')).toThrow();
+  expect(run).toEqual(original);
+  run.money++;
+  tradeIn(run, 0, 'yildiz');
+  expect(run.money).toBe(0);
+  expect(run.purchased[0]).toMatchObject({ traded: 'yildiz', price: 3 });
+  expect(run.offers[0]).toBeNull();
+  expect(build(run.changes, false).held).toEqual(['simit', 'kale', 'cay', 'son', 'nazar']);
 });

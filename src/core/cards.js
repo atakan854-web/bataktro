@@ -46,14 +46,14 @@ export function chipValue(rank) {
 }
 
 /**
- * Enhancements are what make a Destem unique (see docs/02-game-design.md).
+ * Enhancements make each deck unique (see docs/02-game-design.md).
  * @type {Record<Exclude<Enhancement, null>, { name: string, desc: string }>}
  */
 export const ENHANCEMENTS = {
-  cilali: { name: 'Cilalı', desc: '+30 Chips when scored' },
-  kizil: { name: 'Kızıl', desc: '+4 Mult when scored' },
-  cifte: { name: 'Çifte', desc: 'Retriggers once' },
-  wild: { name: 'Joker Yüzü', desc: 'Counts as every suit' },
+  cilali: { name: 'Chrome', desc: 'Adds 30 chips when this card scores' },
+  kizil: { name: 'Plasma', desc: 'Adds 4 to the multiplier when this card scores' },
+  cifte: { name: 'Echo', desc: 'Scores twice' },
+  wild: { name: 'Wild', desc: 'Plays as a trump and counts as any suit for scoring' },
 };
 
 /**
@@ -75,7 +75,7 @@ export function createStandardDeck() {
 }
 
 /**
- * Does this card count as the given suit? (Joker Yüzü counts as every suit.)
+ * Does this card count as the given suit? (Wild cards count as every suit.)
  * @param {Card} card
  * @param {Suit} suit
  */
