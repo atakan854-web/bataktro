@@ -40,12 +40,12 @@ const fragmentShader = /* glsl */ `
     vec2 q = vec2(fbm(p * 1.6 + t), fbm(p * 1.6 - t + 3.1));
     float smoke = fbm(p * 2.2 + q * 1.4 + vec2(0.0, t * 2.0));
 
-    vec3 felt = vec3(0.10, 0.29, 0.21);
-    vec3 feltDark = vec3(0.03, 0.10, 0.07);
+    vec3 felt = vec3(0.08, 0.34, 0.30);
+    vec3 feltDark = vec3(0.02, 0.15, 0.13);
     vec3 col = mix(feltDark, felt, smoothstep(0.15, 0.85, smoke));
 
     float lamp = smoothstep(1.1, 0.0, length(p - vec2(0.0, 0.48)));
-    col += vec3(0.24, 0.16, 0.06) * lamp * 0.5;
+    col += vec3(0.10, 0.13, 0.09) * lamp * 0.5;
 
     col *= smoothstep(1.3, 0.3, length(p * vec2(0.9, 1.0)));
     col += (hash(vUv * uRes) - 0.5) * 0.025; // felt grain

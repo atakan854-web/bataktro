@@ -7,8 +7,8 @@
  * Order:
  *  1. hand base (+ level)
  *  2. each scoring card left → right: chips, Koz bonus, enhancement, card jokers (Çifte repeats this)
- *  3. cards held in hand        (jokers only — Day 4)
- *  4. jokers left → right        (independent effects — Day 4)
+ *  3. cards held in hand        (jokers only — joker hooks)
+ *  4. jokers left → right        (independent effects — joker hooks)
  *  5. total = chips × mult
  */
 import { chipValue, hasSuit, rankLabel, SUIT_SYMBOL } from './cards.js';
@@ -24,7 +24,7 @@ import { evaluateHand, HANDS } from './evaluate.js';
  */
 
 /**
- * Minimal joker shape for now — the full joker system arrives on Day 4.
+ * Serializable joker IDs resolve to these hooks at scoring time.
  * @typedef {Object} JokerLike
  * @property {string} id
  * @property {string} name
@@ -40,6 +40,7 @@ import { evaluateHand, HANDS } from './evaluate.js';
  * @property {Suit | null} koz
  * @property {Partial<Record<HandType, number>>} [handLevels]  default level 1
  * @property {JokerLike[]} [jokers]
+ * @property {number} [count]
  * @property {HandType} [handType]   filled in by scoreHand for hooks
  * @property {readonly Card[]} [played]
  * @property {readonly Card[]} [held]
@@ -88,7 +89,7 @@ export function scoreHand(played, held, ctx) {
   const { type, scoringIds } = evaluateHand(played);
   const base = HANDS[type];
   const level = ctx.handLevels?.[type] ?? 1;
-  const fullCtx = { ...ctx, handType: type, played, held };
+  const fullCtx = { ...ctx, handType: type, count: scoringIds.length, played, held };
   const jokers = ctx.jokers ?? [];
 
   let chips = base.chips + base.levelChips * (level - 1);
@@ -173,7 +174,7 @@ export function scoreHand(played, held, ctx) {
 
   // 5. Total.
   const score = Math.floor(chips * mult);
-  events.push({ kind: 'total', label: score.toLocaleString('en-US'), chips, mult });
+  events.push({ kind: 'total', label: score.toLocaleString('tr-TR'), chips, mult });
 
   return { handType: type, handName: base.name, scoringIds, chips, mult, score, events };
 }

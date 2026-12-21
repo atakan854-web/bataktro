@@ -18,15 +18,15 @@ import { SUITS, hasSuit } from './cards.js';
  * @type {Record<HandType, { name: string, chips: number, mult: number, levelChips: number, levelMult: number }>}
  */
 export const HANDS = {
-  HIGH_CARD: { name: 'High Card', chips: 5, mult: 1, levelChips: 10, levelMult: 1 },
-  PAIR: { name: 'Pair', chips: 10, mult: 2, levelChips: 15, levelMult: 1 },
-  TWO_PAIR: { name: 'Two Pair', chips: 20, mult: 2, levelChips: 20, levelMult: 1 },
-  THREE_KIND: { name: 'Three of a Kind', chips: 30, mult: 3, levelChips: 20, levelMult: 2 },
-  STRAIGHT: { name: 'Straight', chips: 30, mult: 4, levelChips: 30, levelMult: 3 },
-  FLUSH: { name: 'Flush', chips: 35, mult: 4, levelChips: 15, levelMult: 2 },
-  FULL_HOUSE: { name: 'Full House', chips: 40, mult: 4, levelChips: 25, levelMult: 2 },
-  FOUR_KIND: { name: 'Four of a Kind', chips: 60, mult: 7, levelChips: 30, levelMult: 3 },
-  STRAIGHT_FLUSH: { name: 'Straight Flush', chips: 100, mult: 8, levelChips: 40, levelMult: 4 },
+  HIGH_CARD: { name: 'Yüksek kart', chips: 5, mult: 1, levelChips: 10, levelMult: 1 },
+  PAIR: { name: 'Per', chips: 10, mult: 2, levelChips: 15, levelMult: 1 },
+  TWO_PAIR: { name: 'Döper', chips: 20, mult: 2, levelChips: 20, levelMult: 1 },
+  THREE_KIND: { name: 'Üçlü', chips: 30, mult: 3, levelChips: 20, levelMult: 2 },
+  STRAIGHT: { name: 'Kent', chips: 30, mult: 4, levelChips: 30, levelMult: 3 },
+  FLUSH: { name: 'Renk', chips: 35, mult: 4, levelChips: 15, levelMult: 2 },
+  FULL_HOUSE: { name: 'Ful', chips: 40, mult: 4, levelChips: 25, levelMult: 2 },
+  FOUR_KIND: { name: 'Kare', chips: 60, mult: 7, levelChips: 30, levelMult: 3 },
+  STRAIGHT_FLUSH: { name: 'Sıralı renk', chips: 100, mult: 8, levelChips: 40, levelMult: 4 },
 };
 
 /**

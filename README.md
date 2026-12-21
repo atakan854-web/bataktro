@@ -2,30 +2,38 @@
 
 **A poker-hand roguelike with Batak's trumps and bids.** Grind alone to forge your own permanent deck, then sit down at a table with up to 5 friends and play it against theirs. HTML + Three.js, played in the browser on your phone.
 
-> **Status:** Planning phase (Nov 18 → Nov 30, 2026) · **Build window:** Dec 1 → Dec 10, 2026
-> **Goal:** a complete, playable game friends can open from a link — and the first project where I bring everything I know together and *finish*.
+## v1.0 · 21 Aralık 2026
 
-## Two modes
+Yerel oyun hazır. Bu sürüm Labs içinde geliştiriliyor. Türkçe arayüzde soru işareti kuralları, sol üstteki oyuncu adı profili ve yedeklemeyi açar. Proje notları ilk tasarımı anlatır. Çalışan sürümün kuralları aşağıdadır.
 
-| | |
-|---|---|
-| **Yalnız** (Solo) | Roguelike runs. At the end of each run, bank a few changes into **Destem**, your permanent deck. |
-| **Masa** (Table) | 2–6 friends in one room, each on their own phone with their own Destem. Join with a room code and play Batak-style tricks with bids and trumps. |
+- **Yalnız** · 6 bölüm × 3 masa. Temel hedefler 300, 800, 1.600, 3.000, 5.200 ve 8.000. Bölüm içinde çarpanlar 1, 1,5 ve 2. Üç usta kuralı, 14 joker, Fal ve Usta var. Kasa seçimi her iki bölümde bir artar. Finali kazanırsan beş hakkın olur.
+- **Destem** · 30 puan, 40–60 kart ve en fazla 3 joker. Kopya ile üstündeki güç ayrı seçimlerdir. Aktif koşu ve profil tarayıcıda aynı kayıtta saklanır. BTK1 yedeği yalnızca kalıcı profili taşır. Aynı tarayıcı ve aynı adresi kullan.
+- **Masa** · Masa kur, davet bağlantısını kopyala. Aynı Wi-Fi üzerinden 2–6 kişi, boş koltuklara isteğe bağlı botlar. Üç el, her elde beş löve. Masa sahibi sonuçlardan sonraki löveye geçer. Bağlantı koparsa aynı sekme ve adres üzerinden dört harfli kodla dön. Yerel maçta masa sahibinin geri dönmesi için iki dakika var. Masa sahibi kopan konuk yerine hamle yaptırabilir.
 
-## Run it
+## Yerel çalışma
 
-```bash
-npm install
-npm run dev        # http://localhost:5173 (also reachable from your phone on the same Wi-Fi)
-npm test           # core logic tests
-npm run typecheck  # JSDoc / @ts-check types
-npm run build      # → dist/
+Node 24 ve npm ile proje klasöründe çalıştır.
+
+```sh
+npm ci
+npm run build
+npm run preview -- --port 4173 --strictPort
 ```
 
-URL flags: `?seed=KAHVE42` replays the same deal · `&dev` sprinkles enhanced cards into the deck for testing.
-Desktop keys: **Enter** play · **D** discard · **S** sort.
+[Oyunu aç](http://localhost:4173/). Bu sunucu derlenmiş oyunu yerel ağda sunar. Geliştirme için `npm run dev` kullan. İki komut da yerel Masa hakemini başlatır. Tek başına statik dosya sunucusunda Masa için PeerJS ve internet gerekir. Yerel ağ sürümü önceliklidir. Herkese açık yayın yapılmadı.
 
-## Map
+```sh
+npm test
+npm run typecheck
+npm run simulate -- 100
+BAT_URL=http://localhost:4173/ npm run check:browser
+```
+
+Tarayıcı testi Chrome kullanır. Ekran kanıtları `renders/review/` altındadır. `?seed=KOZ7` aynı desteyle aynı dağıtımları üretir. `&dev` deneme güçlendirmeleri ekler. Klavye kısayolları 1–8, Enter, D ve S.
+
+Görsel ve paket kaynakları [notes/sources.md](notes/sources.md) içinde. Güncel çalışma kaydı [handoff/CURRENT.md](handoff/CURRENT.md) içinde.
+
+## İlk tasarım belgeleri
 
 | File | What's in it |
 |---|---|
@@ -36,10 +44,3 @@ Desktop keys: **Enter** play · **D** discard · **S** sort.
 | [docs/04-tech-plan.md](docs/04-tech-plan.md) | Stack, architecture, folder layout, Three.js, profile/backup code, PeerJS networking |
 | [docs/05-sprint-plan.md](docs/05-sprint-plan.md) | Day-by-day Dec 1–10, cut list, risks |
 | [docs/decisions.md](docs/decisions.md) | Decisions log |
-
-## One-liner rules for this project
-
-1. Solo ugly-but-complete by **Dec 5**, Table playable by **Dec 7**.
-2. Logic in `core/` never imports Three.js — the table host runs the same core.
-3. New ideas go to the parking lot, not the code.
-4. Inspired by Balatro's genre — every name, joker and pixel is our own.

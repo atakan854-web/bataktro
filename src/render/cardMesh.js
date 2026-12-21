@@ -174,7 +174,7 @@ export function createCardObject(card, renderer) {
 
   const face = new THREE.Mesh(
     faceGeometry,
-    new THREE.MeshBasicMaterial({ map: faceTexture(card, renderer), transparent: true, alphaTest: 0.02 }),
+    new THREE.MeshBasicMaterial({ map: faceTexture(card, renderer), transparent: true, depthWrite: false, alphaTest: 0.02 }),
   );
   face.userData.cardId = card.id;
 

@@ -1,202 +1,189 @@
 // @ts-check
-/**
- * DOM overlay: everything with text lives here, not in WebGL.
- */
 import gsap from 'gsap';
-import { isRedSuit, SUIT_NAME, SUIT_SYMBOL } from '../core/cards.js';
+import { sortCards, SUIT_SYMBOL, rankLabel } from '../core/cards.js';
+import { scoreHand } from '../core/scoring.js';
+import { effects, jokers } from '../core/jokers.js';
+import { deckOf, bids } from '../core/run.js';
+import { createSceneContext } from '../render/scene.js';
+import { TableView } from '../render/table.js';
+import { createBackground } from '../render/background.js';
+import { playback } from '../render/playback.js';
+import { app, $, fmt, card, btn, ib, suit, top, jokerList, toast, tone, esc } from './common.js';
+import { title } from './solo.js';
 
-/** @typedef {import('../core/round.js').RoundState} RoundState */
-/** @typedef {import('../core/scoring.js').ScoreResult} ScoreResult */
-
-/** @param {number} n */
-export const fmt = (n) => Math.round(n).toLocaleString('en-US');
-/** @param {number} m */
-const fmtMult = (m) => (Number.isInteger(m) ? fmt(m) : m.toFixed(1));
-
-/** @param {string} id */
-const el = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-
-/** @param {Element} node */
-function pulse(node) {
-  gsap.fromTo(node, { scale: 1.28 }, { scale: 1, duration: 0.3, ease: 'back.out(3)' });
+const canvas = /** @type {HTMLCanvasElement} */ ($('scene'));
+let view,
+  selected = [],
+  hand = [],
+  context,
+  bySuit = false,
+  busy = false,
+  mode = '';
+export const blocked = () => busy;
+export const active = () => !!mode;
+export const ordered = () => hand.map((c) => c.id).filter((id) => selected.includes(id));
+export function clearBoard() {
+  $('floaters').replaceChildren();
+  canvas.hidden = true;
+  view?.clear();
+  selected = [];
+  hand = [];
+  mode = '';
+  app.classList.remove('playing');
 }
-
+function anchors() {
+  const box = $('space')?.getBoundingClientRect();
+  return box
+    ? { top: box.top, bottom: box.bottom, colLeft: box.left, colWidth: box.width }
+    : { top: 0, bottom: 600, colLeft: 0, colWidth: 400 };
+}
 export function createHud() {
-  const els = {
-    column: el('hud'),
-    counters: el('counters'),
-    footer: el('actions'),
-    target: el('target'),
-    roundScore: el('round-score'),
-    handName: el('hand-name'),
-    chips: el('chips'),
-    mult: el('mult'),
-    handsLeft: el('hands-left'),
-    discardsLeft: el('discards-left'),
-    deckCount: el('deck-count'),
-    koz: el('koz'),
-    kozSuit: el('koz-suit'),
-    seed: el('seed'),
-    floaters: el('floaters'),
-    toast: el('toast'),
-    overlay: el('overlay'),
-    btnPlay: /** @type {HTMLButtonElement} */ (el('btn-play')),
-    btnDiscard: /** @type {HTMLButtonElement} */ (el('btn-discard')),
-    btnSort: /** @type {HTMLButtonElement} */ (el('btn-sort')),
+  return {
+    jokerName: (id) => jokers[id][0],
+    setChipsMult(chips, mult, label = undefined) {
+      if (label) $('combo').textContent = label;
+      $('math').textContent = fmt(chips) + ' × ' + fmt(mult);
+    },
+    flashTotal(label) {
+      $('math').textContent = '+' + label;
+      gsap.fromTo($('math'), { scale: 1.25 }, { scale: 1, duration: 0.3 });
+    },
+    float(label, x, y, kind) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = document.createElement('span');
+      el.textContent = label;
+      el.className = 'floater ' + kind;
+      el.style.left = Math.min(innerWidth - 36, Math.max(36, x)) + 'px';
+      el.style.top = y + 'px';
+      $('floaters').append(el);
+      gsap.to(el, { y: -40, opacity: 0, duration: 0.75, onComplete: () => el.remove() });
+    },
   };
-
-  let shownChips = 0;
-  let shownMult = 0;
-
-  const hud = {
-    els,
-
-    /** Where the 3D cards may go, in CSS px. */
-    anchors() {
-      const col = els.column.getBoundingClientRect();
-      return {
-        top: els.counters.getBoundingClientRect().bottom,
-        bottom: els.footer.getBoundingClientRect().top,
-        colLeft: col.left,
-        colWidth: col.width,
-      };
-    },
-
-    /**
-     * @param {RoundState} state
-     * @param {{ busy: boolean, selectedCount: number, preview: ScoreResult | null, seed: string, sortMode: 'rank' | 'suit' }} ui
-     */
-    update(state, ui) {
-      els.target.textContent = fmt(state.target);
-      if (!ui.busy) els.roundScore.textContent = fmt(state.score);
-      els.handsLeft.textContent = String(state.handsLeft);
-      els.discardsLeft.textContent = String(state.discardsLeft);
-      els.deckCount.textContent = String(state.drawPile.length);
-      els.kozSuit.textContent = SUIT_SYMBOL[state.koz] + '︎';
-      els.koz.classList.toggle('red', isRedSuit(state.koz));
-      els.koz.title = `Koz (trump): ${SUIT_NAME[state.koz]} — trump cards score double chips`;
-      els.seed.textContent = ui.seed;
-      els.btnSort.textContent = ui.sortMode === 'rank' ? 'Sort: Rank' : 'Sort: Suit';
-
-      const playing = state.status === 'playing' && !ui.busy;
-      const validSel = ui.selectedCount >= 1 && ui.selectedCount <= 5;
-      els.btnPlay.disabled = !(playing && validSel && state.handsLeft > 0);
-      els.btnDiscard.disabled = !(playing && validSel && state.discardsLeft > 0);
-      els.btnSort.disabled = ui.busy;
-
-      if (!ui.busy) {
-        if (ui.preview) {
-          const base = ui.preview.events[0];
-          hud.setChipsMult(base.chips, base.mult, ui.preview.handName, false);
-        } else {
-          hud.setChipsMult(0, 0, '', false);
-        }
-      }
-    },
-
-    /**
-     * @param {number} chips
-     * @param {number} mult
-     * @param {string} [label]
-     * @param {boolean} [animate]
-     */
-    setChipsMult(chips, mult, label, animate = true) {
-      if (label !== undefined) els.handName.textContent = label || ' ';
-      if (chips !== shownChips) {
-        els.chips.textContent = fmt(chips);
-        if (animate) pulse(els.chips);
-      }
-      if (mult !== shownMult) {
-        els.mult.textContent = fmtMult(mult);
-        if (animate) pulse(els.mult);
-      }
-      shownChips = chips;
-      shownMult = mult;
-    },
-
-    /** @param {string} text */
-    flashTotal(text) {
-      els.handName.textContent = `= ${text}`;
-      pulse(els.handName);
-    },
-
-    /**
-     * Count the round score up from → to.
-     * @param {number} from
-     * @param {number} to
-     */
-    addToRoundScore(from, to) {
-      const obj = { v: from };
-      return new Promise((resolve) => {
-        gsap.to(obj, {
-          v: to,
-          duration: 0.6,
-          ease: 'power2.out',
-          onUpdate: () => (els.roundScore.textContent = fmt(obj.v)),
-          onComplete: () => {
-            pulse(els.roundScore);
-            resolve(undefined);
-          },
-        });
+}
+function refresh() {
+  const ids = ordered(),
+    picked = hand.filter((c) => ids.includes(c.id));
+  const result = ids.length
+    ? scoreHand(
+        picked,
+        hand.filter((c) => !ids.includes(c.id)),
+        context,
+      )
+    : null;
+  $('stamp').hidden = busy || canvas.hidden;
+  $('combo').textContent = result?.handName || '1–5 kart seç';
+  $('math').textContent = result ? `${result.chips} × ${result.mult} = ${fmt(result.score)}` : '';
+  $('keys').innerHTML = hand
+    .map((c, i) =>
+      btn(
+        'card:' + i,
+        card(c),
+        selected.includes(c.id) ? 'chosen' : '',
+        busy,
+        rankLabel(c.rank) + SUIT_SYMBOL[c.suit],
+      ),
+    )
+    .join('');
+  $('buttons').innerHTML =
+    ib('sort', 'sort', bySuit ? 'Değere göre sırala' : 'Simgeye göre sırala') +
+    btn('discard', 'Değiştir · ' + context.left, 'vermilion', busy || !ids.length || !context.left) +
+    btn('play', mode === 'solo' ? 'Oyna' : 'Kilitle', 'goldbtn', busy || !ids.length);
+}
+function initView() {
+  if (view !== undefined) return;
+  try {
+    const ctx = createSceneContext(canvas);
+    createBackground(ctx);
+    view = new TableView(ctx, anchors);
+    view.onCardTap = (id) => select(id);
+  } catch {
+    view = null;
+  }
+}
+export function select(id) {
+  if (!mode || busy || !id) return;
+  if (selected.includes(id)) selected = selected.filter((x) => x !== id);
+  else if (selected.length < 5) selected.push(id);
+  else return toast('En fazla beş kart seçebilirsin.');
+  tone(280 + selected.length * 55);
+  view?.setSelected(selected);
+  refresh();
+}
+export function handAction(a, n) {
+  if (busy || !mode) return;
+  if (a === 'card') select(hand[n]?.id);
+  if (a === 'sort') {
+    bySuit = !bySuit;
+    hand = sortCards(hand, bySuit ? 'suit' : 'rank');
+    view?.setHand(hand);
+    refresh();
+  }
+}
+export function board(r, m = null) {
+  const solo = !m;
+  mode = solo ? 'solo' : 'match';
+  const s = solo ? r.round : m;
+  const held = solo ? deckOf(r).held : m.players[m.seat].held;
+  context = {
+    koz: s.koz,
+    left: solo ? s.discardsLeft : m.left,
+    handLevels: r?.levels,
+    jokers: effects(held, solo ? s : { handsLeft: 6 - m.trick, discardsUsed: m.used }),
+  };
+  app.className = 'playing';
+  app.innerHTML = `${top(solo ? 'Yalnız' : 'Masa · ' + esc(m.code), solo ? 'pause' : 'leave')}
+    <div class="status"><div><small>${solo ? title(r) : 'El ' + m.deal + ' / 3 · Löve ' + m.trick + ' / 5'}</small>
+    <strong>${solo ? `<span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}` : `${m.players[m.seat].taken} / ${m.players[m.seat].bid} löve`}</strong></div>
+    <div class="kozum"><small>KOZ</small>${suit(s.koz)}</div></div>
+    ${
+      solo
+        ? `<progress max="${s.target}" value="${s.score}"></progress><div class="line meta"><span>${s.handsLeft} el</span><span>İhale · ${bids[r.bid]}</span>${btn('pile', s.drawPile.length + ' kart', 'text')}<span>${r.money} ₺</span></div>`
+        : `<div class="line meta"><span>${m.players.filter((p) => p.ready).length} / ${m.players.length} hazır</span>${btn('seats', 'Oyuncular', 'text')}</div>`
+    }
+    <div class="row wrap">${jokerList(held)}</div>
+    <div class="formula" aria-live="polite"><b id="combo"></b><strong id="math"></strong></div>
+    <div id="space"><div id="stamp" aria-hidden="true"><span>♠ ♥ ♣ ♦</span>Bataktro</div><div id="keys" class="fan"></div></div><div id="buttons"></div>`;
+  initView();
+  const old = hand.map((c) => c.id);
+  hand = sortCards(s.hand, bySuit ? 'suit' : 'rank');
+  selected = selected.filter((id) => hand.some((c) => c.id === id));
+  refresh();
+  const hasCanvas = view && $('space').clientHeight > 200;
+  canvas.hidden = !hasCanvas;
+  $('stamp').hidden = !hasCanvas;
+  $('keys').classList.toggle('assist', !!hasCanvas);
+  if (hasCanvas) {
+    view.selected = new Set(selected);
+    view.setHand(
+      hand,
+      hand.filter((c) => !old.includes(c.id)).map((c) => c.id),
+    );
+  }
+}
+export async function animate(ids, result, score) {
+  busy = true;
+  try {
+    refresh();
+    if (!canvas.hidden && result) await view.moveToPlay(ids, result.scoringIds);
+    if (result) {
+      await playback(result.events, {
+        view: canvas.hidden
+          ? {
+              pop() {},
+              screenPosAbove() {
+                return null;
+              },
+            }
+          : view,
+        hud: createHud(),
       });
-    },
-
-    /**
-     * Floating "+11" above a card.
-     * @param {string} text
-     * @param {number} x
-     * @param {number} y
-     * @param {'chips' | 'mult' | 'koz' | 'retrigger'} kind
-     */
-    float(text, x, y, kind) {
-      const node = document.createElement('div');
-      node.className = `floater ${kind}`;
-      node.textContent = text;
-      node.style.left = `${x}px`;
-      node.style.top = `${y}px`;
-      els.floaters.appendChild(node);
-      gsap
-        .timeline({ onComplete: () => node.remove() })
-        .fromTo(node, { scale: 0.4, opacity: 0, y: 0 }, { scale: 1.1, opacity: 1, duration: 0.12, ease: 'back.out(3)' })
-        .to(node, { scale: 1, y: -34, opacity: 0, duration: 0.8, ease: 'power2.out' });
-    },
-
-    /** @param {string} msg */
-    toast(msg) {
-      els.toast.textContent = msg;
-      gsap.killTweensOf(els.toast);
-      gsap.fromTo(els.toast, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.15 });
-      gsap.to(els.toast, { opacity: 0, delay: 1.2, duration: 0.3 });
-    },
-
-    /**
-     * @param {{ title: string, body: string, kind: 'won' | 'lost', actions: { label: string, primary?: boolean, onClick: () => void }[] }} opts
-     */
-    showOverlay({ title, body, kind, actions }) {
-      const o = els.overlay;
-      o.className = `overlay ${kind}`;
-      o.replaceChildren();
-      const card = document.createElement('div');
-      card.className = 'overlay-card';
-      const h = document.createElement('h2');
-      h.textContent = title;
-      const p = document.createElement('p');
-      p.textContent = body;
-      const row = document.createElement('div');
-      row.className = 'overlay-actions';
-      for (const a of actions) {
-        const b = document.createElement('button');
-        b.textContent = a.label;
-        if (a.primary) b.className = 'play';
-        b.addEventListener('click', a.onClick);
-        row.appendChild(b);
-      }
-      card.append(h, p, row);
-      o.appendChild(card);
-      o.hidden = false;
-      gsap.fromTo(card, { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2)' });
-    },
-  };
-
-  return hud;
+      $('score').textContent = fmt(score);
+      gsap.from($('score'), { opacity: 0.25, duration: 0.2 });
+    }
+    if (!canvas.hidden) await view.sweepAway(ids);
+    else view?.clear();
+  } finally {
+    busy = false;
+    selected = [];
+  }
 }

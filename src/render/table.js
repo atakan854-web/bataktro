@@ -60,10 +60,23 @@ export class TableView {
     ctx.onResize.push(() => this.relayout());
   }
 
+  clear() {
+    for(const o of this.objects.values()) {
+      gsap.killTweensOf(o.position);
+      gsap.killTweensOf(o.rotation);
+      disposeCardObject(o);
+    }
+    this.objects.clear();
+    this.selected.clear();
+    this.playedIds=[];
+    this.handIds=[];
+    this.hovered=null;
+  }
+
   /** Layout numbers in CSS px. */
   metrics() {
     const a = this.getAnchors();
-    const cardPx = Math.min(110, Math.max(56, (a.colWidth - 24) / 4.4));
+    const cardPx = Math.max(46,Math.min(128,(a.colWidth - 24) / 4.4, (a.bottom-a.top-44)/3.6));
     const cardH = cardPx * CARD_ASPECT;
     const lift = cardPx * 0.3;
     // Leave room for the fan's arc (outer cards sit lower) and their rotation.
@@ -104,6 +117,14 @@ export class TableView {
   setHand(cards, newIds = []) {
     const m = this.metrics();
     this.handIds = cards.map((c) => c.id);
+    for(const [id,o] of this.objects) {
+      if(!this.handIds.includes(id) && !this.playedIds.includes(id)) {
+        gsap.killTweensOf(o.position);
+        gsap.killTweensOf(o.rotation);
+        disposeCardObject(o);
+        this.objects.delete(id);
+      }
+    }
     for (const c of cards) {
       const o = this.ensure(c);
       if (newIds.includes(c.id)) {
@@ -244,13 +265,13 @@ export class TableView {
   moveTo(o, pos, rotZ, animate, delay = 0, duration = 0.35) {
     gsap.killTweensOf(o.position);
     gsap.killTweensOf(o.rotation);
-    if (!animate) {
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       o.position.copy(pos);
       o.rotation.z = rotZ;
       return Promise.resolve();
     }
     return new Promise((resolve) => {
-      gsap.to(o.position, { x: pos.x, y: pos.y, z: pos.z, duration, delay, ease: 'power3.out', onComplete: resolve });
+      gsap.to(o.position, { x: pos.x, y: pos.y, z: pos.z, duration, delay, ease: 'power3.out', onComplete: resolve, onInterrupt: resolve });
       gsap.to(o.rotation, { z: rotZ, duration, delay, ease: 'power3.out' });
     });
   }

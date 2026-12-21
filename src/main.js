@@ -1,165 +1,260 @@
 // @ts-check
-/**
- * Boot + controller for the Day 1–2 slice: one blind, Koz, Play / Discard.
- * main.js owns the game state; core/ computes it; render/ and ui/ show it.
- */
+import '@fontsource/fraunces/900.css';
+import '@fontsource/rubik/400.css';
+import '@fontsource/rubik/600.css';
 import './style.css';
-import { createStandardDeck, sortCards } from './core/cards.js';
-import { createRng, randomSeed } from './core/rng.js';
-import { createRound, discardCards, playCards, previewHand } from './core/round.js';
-import { createBackground } from './render/background.js';
-import { playback } from './render/playback.js';
-import { createSceneContext } from './render/scene.js';
-import { TableView } from './render/table.js';
-import { createHud, fmt } from './ui/hud.js';
+import { randomSeed } from './core/rng.js';
+import { fresh, validate, colors, undo, build, backup, restore } from './core/destem.js';
+import { jokers, price } from './core/jokers.js';
+import { newRun, bid, play, buy, reroll, sell, deckOf, nextRound, bank, options, picks } from './core/run.js';
+import {
+  app,
+  $,
+  modal,
+  dialog,
+  controls,
+  avatar,
+  btn,
+  esc,
+  icon,
+  toast,
+  copy,
+  help,
+  muted,
+  toggleSound,
+  tone,
+} from './ui/common.js';
+import { bidding, title, banking, inventory, profilePage, collection, shop, service } from './ui/solo.js';
+import { active, blocked, board, clearBoard, handAction, ordered, animate } from './ui/hud.js';
+import { lobby, masaAction } from './ui/masa.js';
 
-/** @typedef {import('./core/cards.js').Card} Card */
-/** @typedef {import('./core/cards.js').Enhancement} Enhancement */
-
-// ── Seed & flags from the URL ───────────────────────────────────────────────
+const storage = 'bataktro.v1';
 const params = new URLSearchParams(location.search);
-const seed = (params.get('seed') || randomSeed()).toUpperCase();
-const dev = params.has('dev'); // ?dev → sprinkle enhanced cards into the deck for testing
-if (params.get('seed') !== seed) {
-  params.set('seed', seed);
-  history.replaceState(null, '', `?${params}`);
-}
-
-/** Standard 52 for now. Day 5 replaces this with the player's Destem. */
-function buildDeck() {
-  const deck = createStandardDeck();
-  if (!dev) return deck;
-  const rng = createRng(`${seed}:dev`);
-  /** @type {Enhancement[]} */
-  const kinds = ['cilali', 'kizil', 'cifte', 'wild'];
-  rng.shuffle(deck.map((_, i) => i)).slice(0, 16).forEach((idx, n) => {
-    deck[idx] = { ...deck[idx], enhancement: kinds[n % kinds.length] };
-  });
-  return deck;
-}
-
-// ── Setup ───────────────────────────────────────────────────────────────────
-const hud = createHud();
-const ctx = createSceneContext(/** @type {HTMLCanvasElement} */ (document.getElementById('scene')));
-createBackground(ctx);
-const view = new TableView(ctx, () => hud.anchors());
-
-let state = createRound({ deck: buildDeck(), seed, target: 300 });
-/** @type {string[]} */
-let selected = [];
-/** @type {'rank' | 'suit'} */
-let sortMode = 'rank';
-let busy = false;
-
-const handInOrder = () => sortCards(state.hand, sortMode);
-/** Selected ids in the order they sit in the hand (left → right = scoring order). */
-const selectedInOrder = () => handInOrder().map((c) => c.id).filter((id) => selected.includes(id));
-
-function refreshHud() {
-  hud.update(state, {
-    busy,
-    selectedCount: selected.length,
-    preview: busy ? null : previewHand(state, selectedInOrder()),
-    seed,
-    sortMode,
-  });
-}
-
-// ── Actions ─────────────────────────────────────────────────────────────────
-view.onCardTap = (id) => {
-  if (busy || state.status !== 'playing') return;
-  if (selected.includes(id)) {
-    selected = selected.filter((x) => x !== id);
-  } else if (selected.length >= 5) {
-    hud.toast('Max 5 cards');
-    return;
-  } else {
-    selected = [...selected, id];
+let p = fresh(),
+  r = null,
+  page = 'home',
+  color = p.color,
+  readError = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(storage));
+  if (saved) {
+    p = validate(saved.profile);
+    r = saved.run;
+    if (r) deckOf(r);
   }
-  view.setSelected(selected);
-  refreshHud();
-};
-
-async function onPlay() {
-  if (busy || !selected.length || state.status !== 'playing') return;
-  busy = true;
-  const ids = selectedInOrder();
-  const prevScore = state.score;
-  const { state: next, result, drawn } = playCards(state, ids);
-  selected = [];
-  refreshHud();
-
-  await view.moveToPlay(ids, result.scoringIds);
-  await playback(result.events, { view, hud });
-  await hud.addToRoundScore(prevScore, next.score);
-  await view.sweepAway(ids);
-
-  state = next;
-  view.setHand(handInOrder(), drawn.map((c) => c.id));
-  busy = false;
-  refreshHud();
-  if (state.status !== 'playing') endRound();
+} catch {
+  readError = true;
+  r = null;
 }
-
-async function onDiscard() {
-  if (busy || !selected.length || state.discardsLeft <= 0 || state.status !== 'playing') return;
-  busy = true;
-  const ids = selectedInOrder();
-  const { state: next, drawn } = discardCards(state, ids);
-  selected = [];
-  refreshHud();
-
-  await view.sweepAway(ids);
-
-  state = next;
-  view.setHand(handInOrder(), drawn.map((c) => c.id));
-  busy = false;
-  refreshHud();
+function save() {
+  if (readError) return toast('Eski kayıt okunamadı. Yeni profil kaydedilmiyor.');
+  try {
+    localStorage.setItem(storage, JSON.stringify({ profile: p, run: r }));
+  } catch {
+    toast('Cihaza kayıt yapılamadı. Profilini yedekle.');
+  }
 }
-
-function onSort() {
-  if (busy) return;
-  sortMode = sortMode === 'rank' ? 'suit' : 'rank';
-  view.setHand(handInOrder());
-  refreshHud();
+const field = (id) => /** @type {HTMLInputElement} */ ($(id))?.value;
+function home() {
+  page = 'home';
+  modal.close();
+  clearBoard();
+  app.className = 'home';
+  const item = (go, s, label, hint, c) =>
+    btn(go, `${icon(s)}<span>${label}</span><small>${hint}</small>${icon('arrow')}`, 'menu ' + c);
+  app.innerHTML = `<header>${btn('profile', avatar(p) + '<b>' + esc(p.name) + '</b>', 'identity')}<div class="row">${controls()}</div></header>
+  <section class="splash">
+    <div class="brand"><img src="./papaz.png" alt="" fetchpriority="high"><h1>Bataktro</h1></div>
+    <nav>${item('solo', 'play', r ? 'Devam et' : 'Yalnız', r ? 'Bölüm ' + (1 + Math.floor(r.step / 3)) : 'Tek oyuncu', 'goldbtn')}
+    ${item('masa', 'group', 'Masa', '2–6 oyuncu', 'vermilion')}
+    ${item('deck', 'deck', 'Destem', build(p.changes).cards.length + ' kart', 'cream')}</nav>
+    ${btn('help', icon('help') + 'Nasıl oynanır?', 'text guide')}
+  </section><div class="signature">♠ <i>♥</i> ♣ <i>♦</i></div>`;
 }
-
-/** @param {string} nextSeed */
-function restart(nextSeed) {
-  params.set('seed', nextSeed);
-  location.search = params.toString();
+function show(next = page) {
+  page = next;
+  if (page === 'home') return home();
+  if (page === 'solo' && r.phase === 'play') return board(r);
+  clearBoard();
+  app.className = '';
+  if (page === 'masa') return lobby(p);
+  if (page === 'deck') app.innerHTML = inventory(p, r);
+  if (page === 'profile') {
+    app.innerHTML = profilePage(p);
+    color = p.color;
+    swatches();
+  }
+  if (page === 'solo') app.innerHTML = { bid: bidding, shop, bank: banking }[r.phase](r, p);
 }
-
-function endRound() {
-  const won = state.status === 'won';
-  hud.showOverlay({
-    kind: won ? 'won' : 'lost',
-    title: won ? 'Masa senin!' : 'Battın!',
-    body: won
-      ? `You beat the blind: ${fmt(state.score)} / ${fmt(state.target)} in ${state.handsPlayed} hand${state.handsPlayed === 1 ? '' : 's'}.`
-      : `${fmt(state.score)} / ${fmt(state.target)} — the table wins this time.`,
-    actions: [
-      { label: 'Replay seed', onClick: () => restart(seed) },
-      { label: 'New seed', primary: true, onClick: () => restart(randomSeed()) },
-    ],
-  });
+function swatches() {
+  $('colors').innerHTML = colors
+    .map((c, i) =>
+      btn(
+        'color:' + i,
+        `<span class="avatar" style="background:${c}">${c === color ? '✓' : ''}</span>`,
+        'bare',
+        false,
+        'Renk ' + (i + 1),
+      ),
+    )
+    .join('');
 }
-
-hud.els.btnPlay.addEventListener('click', onPlay);
-hud.els.btnDiscard.addEventListener('click', onDiscard);
-hud.els.btnSort.addEventListener('click', onSort);
-
-// Keyboard on desktop: Enter = play, D = discard, S = sort
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') onPlay();
-  else if (e.key === 'd' || e.key === 'D') onDiscard();
-  else if (e.key === 's' || e.key === 'S') onSort();
+function commit() {
+  modal.close();
+  save();
+  show();
+}
+function finish() {
+  p.stats.runs++;
+  p.stats.best = Math.max(p.stats.best, 1 + Math.floor(r.step / 3));
+  if (r.cleared === 18) p.stats.wins++;
+  const first = r.picked.length && !localStorage.getItem('bataktro.backed');
+  r = null;
+  save();
+  home();
+  if (first)
+    dialog(
+      'Desten güncellendi',
+      `<p>Yeni desten bu tarayıcıya kaydedildi. Cihaz değiştirirsen profilini geri almak için yedek kodunu sakla.</p>${btn('export', 'Yedeği kopyala', 'wide goldbtn')}`,
+    );
+}
+async function route(cmd) {
+  const [a, n, k] = cmd.split(':'),
+    i = Number(n);
+  if (blocked()) return;
+  if (a === 'close') return modal.close();
+  if (a === 'sound') {
+    toggleSound();
+    const b = app.querySelector('[data-go="sound"]');
+    b.innerHTML = icon(muted ? 'mute' : 'sound');
+    b.setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
+    b.setAttribute('title', b.getAttribute('aria-label'));
+    return;
+  }
+  if (a === 'help') return help(page === 'solo' ? r.levels : {});
+  if (a === 'joker') return dialog(jokers[n][0], `<p>${jokers[n][2]}</p>`);
+  if (a === 'home') return home();
+  if (['profile', 'deck', 'masa'].includes(a)) return show(a);
+  if (a === 'color') {
+    color = colors[i];
+    return swatches();
+  }
+  if (a === 'save') {
+    if (!field('name').trim()) return toast('Oyuncu adını yaz.');
+    p.name = field('name').trim();
+    p.color = color;
+    save();
+    return home();
+  }
+  if (a === 'export') {
+    const code = await backup(p);
+    await copy(code);
+    localStorage.setItem('bataktro.backed', '1');
+    return;
+  }
+  if (a === 'import') {
+    if (r) return toast('Önce devam eden koşuyu bitir.');
+    try {
+      const q = await restore(field('code'));
+      dialog(
+        'Profili değiştir?',
+        `<p>${esc(q.name)} adlı profil ve destesi bu cihazdaki profilin yerine geçecek.</p>${btn('restore', 'Geri yükle', 'wide goldbtn')}`,
+      );
+    } catch {
+      toast('Yedek kodu okunamadı. Kodu eksiksiz yapıştır.');
+    }
+    return;
+  }
+  if (a === 'restore') {
+    p = await restore(field('code'));
+    readError = false;
+    commit();
+    return toast('Profil geri yüklendi.');
+  }
+  if (a === 'undoAsk')
+    return dialog(
+      'Değişiklik geri alınsın mı?',
+      `<p>Bu işlem kalıcı desteni değiştirir. Kopyayı silersen üzerindeki özellikler de silinir.</p>${btn('undo:' + i, 'Geri al', 'wide vermilion')}`,
+    );
+  if (a === 'undo') {
+    const next = undo(p.changes, p.changes[i]);
+    build(next);
+    p.changes = next;
+    return commit();
+  }
+  if (['sort', 'card'].includes(a)) return handAction(a, i);
+  if (page === 'masa') return masaAction(a, n, k, p, save, home);
+  if (a === 'solo') {
+    r ??= newRun((params.get('seed') || randomSeed()).toUpperCase().slice(0, 30), p.changes, params.has('dev'));
+    save();
+    return show('solo');
+  }
+  if (!r || page !== 'solo') return;
+  if (a === 'pause')
+    return dialog(
+      'Mola',
+      `<p>${title(r)} · ${esc(r.seed)}</p>${btn('close', 'Devam et', 'goldbtn wide')}${btn('home', 'Kaydet ve çık', 'wide')}${btn('quit', 'Koşuyu sonlandır', 'text wide')}`,
+    );
+  if (a === 'quit')
+    return dialog(
+      'Koşuyu bitir?',
+      `<p>Kasa’ya gidip kalıcı destene ekleyeceğin değişiklikleri seçebilirsin.</p>${btn('retire', 'Kasa’ya git', 'wide vermilion')}`,
+    );
+  if (a === 'retire') r.phase = 'bank';
+  if (a === 'bid') bid(r, i);
+  if (a === 'pile') return dialog('Çekilecek kartlar', collection(r.round.drawPile));
+  if (a === 'runDeck') return dialog('Koşu destesi', collection(deckOf(r).cards));
+  if (a === 'play' || a === 'discard') {
+    const ids = ordered();
+    if (!ids.length || r.phase !== 'play' || (a === 'discard' && !r.round.discardsLeft)) return;
+    const result = play(r, ids, a === 'discard');
+    save();
+    try {
+      await animate(ids, result, r.round.score);
+    } finally {
+      show();
+    }
+    return;
+  }
+  if (a === 'buy' && i === 3) return service(r, i);
+  if (a === 'buy') buy(r, i);
+  if (a === 'service') buy(r, i, k, field('value'));
+  if (a === 'reroll') reroll(r);
+  if (a === 'sellAsk')
+    return dialog(
+      jokers[n][0],
+      `<p>${jokers[n][2]}</p>${btn('sell:' + n, 'Sat · ' + Math.floor(price(n) / 2) + ' ₺', 'wide vermilion')}`,
+    );
+  if (a === 'sell') sell(r, n);
+  if (a === 'next') nextRound(r);
+  if (a === 'bank') bank(r, p, i);
+  if (a === 'finish' && picks(r) && options(r).length)
+    return dialog('Kalan seçimlerden vazgeç?', btn('confirm', 'Kasayı kapat', 'wide vermilion'));
+  if (a === 'finish' || a === 'confirm') return finish();
+  commit();
+}
+function dispatch(cmd) {
+  tone();
+  route(cmd).catch((e) => toast(e.message));
+}
+document.addEventListener('click', (e) => {
+  const b = /** @type {HTMLElement} */ (e.target).closest('button[data-go]');
+  if (b) dispatch(b.getAttribute('data-go'));
 });
-
-// ── Go ──────────────────────────────────────────────────────────────────────
-// Wait for the web font so the HUD has its final size before cards are laid out.
-document.fonts.ready.then(() => {
-  view.setHand(handInOrder(), state.hand.map((c) => c.id));
-  refreshHud();
+document.addEventListener('keydown', (e) => {
+  if (!active() || modal.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const cmd =
+    { enter: 'play', d: 'discard', s: 'sort' }[e.key.toLowerCase()] ||
+    (/^[1-8]$/.test(e.key) ? 'card:' + (Number(e.key) - 1) : null);
+  if (cmd) {
+    e.preventDefault();
+    dispatch(cmd);
+  }
 });
-refreshHud();
+const invite = params.get('masa');
+if (/^[A-Z]{4}$/.test(invite || '')) {
+  page = 'masa';
+  lobby(p, invite);
+  history.replaceState(null, '', location.pathname);
+} else home();
+if (readError) toast('Kayıt okunamadı. Profilinden yedeğini geri yükle.');

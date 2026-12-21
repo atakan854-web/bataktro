@@ -67,6 +67,7 @@ export function createSceneContext(canvas) {
   resize();
 
   renderer.setAnimationLoop((ms) => {
+    if(canvas.hidden) return;
     const t = ms / 1000;
     for (const fn of ctx.onFrame) fn(t);
     renderer.render(scene, camera);

@@ -20,6 +20,7 @@ import { scoreHand } from './scoring.js';
  * @property {Card[]} usedPile     played + discarded cards
  * @property {number} handSize
  * @property {number} handsLeft
+ * @property {number} discardsUsed
  * @property {number} discardsLeft
  * @property {number} target
  * @property {number} score
@@ -53,7 +54,7 @@ export function createRound({ deck, seed, target, koz, hands = 4, discards = 3, 
     usedPile: [],
     handSize,
     handsLeft: hands,
-    discardsLeft: discards,
+    discardsUsed: 0, discardsLeft: discards,
     target,
     score: 0,
     koz: chosenKoz,
@@ -143,7 +144,7 @@ export function discardCards(state, ids) {
       hand: refill.hand,
       drawPile: refill.drawPile,
       usedPile: [...state.usedPile, ...picked],
-      discardsLeft: state.discardsLeft - 1,
+      discardsUsed: state.discardsUsed + 1, discardsLeft: state.discardsLeft - 1,
     },
     drawn: refill.drawn,
   };

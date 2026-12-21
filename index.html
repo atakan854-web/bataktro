@@ -1,59 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f2a1f" />
-    <title>Bataktro</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#082f2c">
+    <title>Bataktro · Kahvehane</title>
+    <link rel="icon" href="./papaz.png">
   </head>
   <body>
-    <canvas id="scene"></canvas>
-
-    <main id="hud">
-      <header class="top">
-        <div class="blind">
-          <span class="blind-name">Small Blind</span>
-          <span class="target">Target <b id="target">300</b></span>
-        </div>
-        <div id="koz" class="koz" title="Koz (trump)">
-          <span class="koz-label">KOZ</span>
-          <span id="koz-suit" class="koz-suit">♠</span>
-        </div>
-      </header>
-
-      <section class="scorebox">
-        <div class="round-score"><span>Score</span><b id="round-score">0</b></div>
-        <div id="hand-name" class="hand-name">&nbsp;</div>
-        <div class="cm">
-          <span id="chips" class="chips">0</span>
-          <span class="x">×</span>
-          <span id="mult" class="mult">0</span>
-        </div>
-      </section>
-
-      <div id="counters" class="counters">
-        <span>Hands <b id="hands-left">4</b></span>
-        <span>Discards <b id="discards-left">3</b></span>
-        <span>Deck <b id="deck-count">44</b></span>
-      </div>
-
-      <div class="spacer"></div>
-
-      <footer id="actions" class="actions">
-        <button id="btn-sort" class="ghost">Sort: Rank</button>
-        <button id="btn-discard" class="discard" disabled>Discard</button>
-        <button id="btn-play" class="play" disabled>Play</button>
-      </footer>
-      <div class="seed-line">seed <span id="seed"></span></div>
-    </main>
-
+    <canvas id="scene" hidden></canvas>
+    <main id="app"></main>
     <div id="floaters"></div>
-    <div id="toast" class="toast"></div>
-    <div id="overlay" class="overlay" hidden></div>
-
+    <div id="toast" role="status"></div>
+    <dialog id="dialog"></dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
