@@ -12,37 +12,68 @@ export const suitOf = (c, koz) => (c.enhancement === 'wild' ? koz : c.suit);
 export function leader(table, koz) {
   if (!table.length) return null;
   const led = suitOf(table[0].card, koz);
-  const power = (c) => (suitOf(c, koz) === koz ? 32 : suitOf(c, koz) === led ? 16 : 0) + c.rank;
-  return table.reduce((a, b) => (power(b.card) > power(a.card) ? b : a));
+  // The opening suit stays fixed even when a matching rank steals the lead.
+  return table.reduce((best, next) => {
+    const suit = suitOf(next.card, koz);
+    const topTrump = suitOf(best.card, koz) === koz;
+    if (suit === koz) return !topTrump || next.card.rank >= best.card.rank ? next : best;
+    if (topTrump) return best;
+    if (next.card.rank === best.card.rank) return next;
+    return suit === led && next.card.rank > best.card.rank ? next : best;
+  });
 }
 
 /** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz */
 export function obligation(hand, table, koz) {
-  if (!table.length) return { cards: hand, rule: 'lead', suit: null, rank: 0 };
+  if (!table.length) return { cards: hand, rule: 'lead', suit: null, rank: 0, match: 0 };
   const led = suitOf(table[0].card, koz);
+  const top = leader(table, koz).card;
+  const trumped = suitOf(top, koz) === koz;
   const follow = hand.filter((c) => suitOf(c, koz) === led);
   const must = follow.length ? led : koz;
   const pool = follow.length ? follow : hand.filter((c) => suitOf(c, koz) === koz);
-  if (!pool.length) return { cards: hand, rule: 'free', suit: null, rank: 0 };
-  const top = leader(table, koz).card;
-  const higher = suitOf(top, koz) === must ? pool.filter((c) => c.rank > top.rank) : [];
-  return {
-    cards: higher.length ? higher : pool,
-    rule: higher.length ? 'raise' : follow.length ? 'follow' : 'cut',
-    suit: must,
-    rank: top.rank,
-  };
+  const same = hand.filter((c) => c.rank === top.rank && (!trumped || suitOf(c, koz) === koz));
+  const higher = pool.filter((c) => c.rank > top.rank && (!trumped || must === koz));
+  const cutting = !follow.length && pool.length && !trumped;
+  const primary = cutting ? pool : higher;
+  const cards =
+    primary.length || same.length
+      ? hand.filter((c) => primary.includes(c) || same.includes(c))
+      : pool.length
+        ? pool
+        : hand;
+  const rule = cutting
+    ? 'cut'
+    : higher.length
+      ? 'raise'
+      : same.length
+        ? 'match'
+        : follow.length
+          ? 'follow'
+          : pool.length
+            ? 'cut'
+            : 'free';
+  return { cards, rule, suit: must, rank: top.rank, match: same.length ? top.rank : 0 };
 }
 /** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz */
 export const legalCards = (hand, table, koz) => obligation(hand, table, koz).cards;
 
-/** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz @param {number} seat */
-export function chooseBot(hand, table, koz, seat) {
+/** @param {Card[]} hand @param {Throw[]} table @param {Suit} koz @param {number} seat @param {number} [contract] @param {boolean} [lastSeat] */
+export function chooseBot(hand, table, koz, seat, contract = -1, lastSeat = table.length === 3) {
   const choices = legalCards(hand, table, koz);
   check(choices.length, 'Your opponent has no cards left.');
   const cost = (c) => c.rank + (suitOf(c, koz) === koz ? 16 : 0);
   const sorted = [...choices].sort((a, b) => cost(a) - cost(b));
   if (!table.length) {
+    // A bidder with a strong trump lead can draw opposing trumps.
+    const top = sorted.at(-1);
+    if (
+      seat === contract &&
+      suitOf(top, koz) === koz &&
+      top.rank >= 13 &&
+      sorted.filter((c) => suitOf(c, koz) === koz).length >= 2
+    )
+      return top;
     // Cash a sure side ace, otherwise lead a short suit or press with a high card.
     const side = sorted.filter((c) => suitOf(c, koz) !== koz);
     const high = side.at(-1);
@@ -53,6 +84,14 @@ export function chooseBot(hand, table, koz, seat) {
   }
   const winners = sorted.filter((card) => leader([...table, { seat, card }], koz).seat === seat);
   if (!winners.length) return sorted[0];
-  if (seat % 3 === 1 && table.length < 3 && suitOf(winners[0], koz) !== koz) return winners.at(-1);
+  if (lastSeat) return winners[0];
+  // Deny the bidder a cheap win. Preserve a trump if a rank match already wins.
+  const current = leader(table, koz);
+  if (contract >= 0 && current.seat === contract && seat !== contract) {
+    const natural = winners.filter((c) => suitOf(c, koz) !== koz);
+    if (natural.length) return natural.at(-1);
+    if (suitOf(current.card, koz) === koz) return winners.at(-1);
+  }
+  if (seat % 3 === 1 && !lastSeat && suitOf(winners[0], koz) !== koz) return winners.at(-1);
   return winners[0];
 }

@@ -8,7 +8,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 });
 const errors = [];
-async function open(width, height) {
+async function open(width, height, seed = 'KOZ7') {
   const p = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
   p.setDefaultTimeout(5000);
   p.on('pageerror', (e) => {
@@ -18,7 +18,7 @@ async function open(width, height) {
   p.on('console', (m) => {
     if (m.type() === 'error') console.log('console', m.text().slice(0, 140));
   });
-  await p.goto(url + '?seed=KOZ7');
+  await p.goto(url + '?seed=' + seed);
   await p.waitForSelector('nav');
   await p.evaluate(() => document.fonts.ready);
   return p;
@@ -34,6 +34,79 @@ async function snap(p, id) {
   );
 }
 try {
+  for (const [seed, cards, reason, file] of [
+    ['KOZ2554', ['H5', 'H4', 'D5', 'C5'], /Last 5 wins the tie/, 'last-five'],
+    ['KOZ470', ['H5', 'C5', 'H9', 'S3'], /Highest trump wins/, 'trump-over-raise'],
+  ]) {
+    const p = await open(390, 844, seed);
+    await click(p, 'solo');
+    await click(p, 'trump:S');
+    await click(p, 'bid:5');
+    const five = await p.locator('#keys [aria-label="5 Hearts"]').getAttribute('data-go');
+    await p.keyboard.press(String(Number(five.split(':')[1]) + 1));
+    await click(p, 'play');
+    await p.waitForSelector('[data-ready]');
+    const trick = await p.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')).run.round.history[0]);
+    assert.deepEqual(
+      trick.table.map((t) => t.card.id),
+      cards,
+    );
+    assert.equal(trick.winner, 3);
+    await click(p, 'history');
+    assert.match(await p.locator('.trick-log').innerText(), reason);
+    await snap(p, file);
+    await p.close();
+  }
+  const d = await open(390, 844, 'KOZ110');
+  const read = () => d.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')).run);
+  const ready = () => d.waitForFunction(() => !document.querySelector('.playing:not([data-ready])'));
+  await click(d, 'solo');
+  await d.emulateMedia({ reducedMotion: 'no-preference' });
+  await click(d, 'bid:0');
+  assert.equal(await d.locator('#keys .chosen').count(), 0);
+  assert.equal(await d.locator('#keys button:disabled').count(), 0);
+  await ready();
+  const first = (await read()).round;
+  assert.equal(first.table[0].seat, first.contract);
+  assert.equal(first.koz, first.rival.koz);
+  await d.emulateMedia({ reducedMotion: 'reduce' });
+  const pickCard = async (locator) =>
+    d.keyboard.press(String(1 + Number((await locator.getAttribute('data-go')).split(':')[1])));
+  await pickCard(d.locator('#keys [aria-label="3 Hearts"]'));
+  assert.match(await d.locator('#hint').innerText(), /Play \+0 · Swap \+100/);
+  await snap(d, 'counter');
+  await click(d, 'counter');
+  assert.match(await el(d, 'play').textContent(), /A♥/);
+  await click(d, 'undoCounter');
+  assert.equal((await read()).round.discardsLeft, first.discardsLeft);
+  assert.match(await el(d, 'play').textContent(), /3♥/);
+  await click(d, 'counter');
+  await d.reload();
+  await click(d, 'solo');
+  assert.match(await el(d, 'play').textContent(), /A♥/);
+  await click(d, 'play');
+  await ready();
+  assert.equal((await read()).round.taken[0], 1);
+  await d.reload();
+  await click(d, 'solo');
+  for (let turn = 1; turn < 8; turn++) {
+    await d.waitForSelector('[data-ready]');
+    if (!(await d.locator('#keys .chosen').count())) await pickCard(d.locator('#keys button:enabled').first());
+    await click(d, 'play');
+    await ready();
+  }
+  const { round, reward } = await read();
+  assert.equal(round.handsPlayed, 8);
+  assert.equal(
+    round.taken.reduce((a, b) => a + b),
+    8,
+  );
+  assert.equal(
+    reward?.wager ?? round.contractPay,
+    round.taken[0] + (round.taken[round.contract] < round.promise ? 3 : 0),
+  );
+  console.log('Defense complete', round.taken);
+  await d.close();
   const a = await open(1280, 800),
     b = await open(390, 844);
   await snap(a, 'desktop');
@@ -45,7 +118,7 @@ try {
   await click(b, 'hands');
   assert.equal(await b.locator('dialog .sample').count(), 9);
   await click(b, 'close');
-  await click(b, 'bid:0');
+  await click(b, 'bid:3');
   await b.waitForTimeout(750);
   await snap(b, 'play');
   const space = await b.locator('#space').boundingBox();
@@ -93,6 +166,8 @@ try {
   await snap(b, 'lobby');
   await click(a, 'move:start');
   for (let deal = 1; deal <= 3; deal++) {
+    await el(b, 'move:bid:0').waitFor();
+    assert.match(await el(b, 'move:bid:5').textContent(), /[+]100 \/ −100/);
     await click(a, 'move:bid:5');
     if (deal === 1) {
       await snap(b, 'secret');
@@ -104,8 +179,10 @@ try {
       await el(b, 'move:bid:1').waitFor();
       console.log('seat recovered');
     }
-    await click(b, 'move:bid:1');
+    await click(b, deal === 1 ? 'move:bid:0' : 'move:bid:1');
+    await b.getByText(/Stop Ata from winning 5 tricks/).waitFor();
     await click(a, 'move:koz:H');
+    await a.getByText('Win 5 tricks to meet your bid').waitFor();
     for (let t = 1; t <= 5; t++) {
       const playable = (p) => p.locator('[data-go^="move:play:"]:enabled').first();
       const first = await Promise.race(
@@ -124,7 +201,10 @@ try {
       await el(a, 'move:next').waitFor();
       await b.locator('.trick-order .paper').nth(2).waitFor();
       assert.equal(await a.locator('.trick-order .paper').count(), 3);
-      if (t === 5) await snap(b, 'result' + deal);
+      if (t === 5) {
+        await snap(b, 'result' + deal);
+        assert.doesNotMatch(await b.locator('.rule').nth(1).innerText(), /Missed bid|−\d+|-[1-9]/);
+      }
       await click(a, 'move:next');
     }
   }

@@ -57,7 +57,7 @@ it('imports a legacy active deck and rejects broken collection data', () => {
 });
 it('awards a stamp only for victory and keeps Kasa rights in endless mode', () => {
   const p = fresh(),
-    r = simulate('KOZ7');
+    r = simulate('KOZ2');
   expect(r.cleared).toBe(18);
   afterHours(r);
   expect(() => afterHours(r)).toThrow();
@@ -86,14 +86,14 @@ it('all six starts deal a playable campaign, scaling to the last tier', () => {
       r.step = i;
       prepare(r);
       expect(targetAt(r)).toBeGreaterThan(0);
-      bid(r, 2);
+      bid(r, r.round.rival.bid + 1);
       expect(play(r, [r.round.hand[0].id]).table.length).toBe(4);
     }
   }
 });
 it('changes only the scoring side card on a response and leaves the obligation untouched', () => {
   const r = newRun('KOZ7', []);
-  bid(r, 2);
+  bid(r, r.round.rival.bid + 1);
   const s = r.round;
   expect(() => turnSide(r)).toThrow();
   play(r, ['S3']);

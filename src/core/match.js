@@ -39,7 +39,7 @@ export function join(m, { name, color, changes }) {
     points: 0,
     history: [],
     taken: 0,
-    bid: 0,
+    bid: null,
     hand: [],
     delta: 0,
     edge: 0,
@@ -65,7 +65,8 @@ function deal(m) {
     p.previous = -1;
     p.fired = [];
     p.wonSuits = [];
-    p.bid = p.taken = p.delta = 0;
+    p.bid = null;
+    p.taken = p.delta = 0;
   });
 }
 export function rematch(m) {
@@ -80,9 +81,10 @@ export function rematch(m) {
   deal(m);
 }
 export function settlement(p, contract) {
-  const hit = p.taken >= p.bid;
-  const base = hit ? 10 * p.bid + p.taken - p.bid : -10 * p.bid;
-  return base * (contract ? 2 : 1) + (hit ? Math.min(cap, p.edge ?? 0) : 0);
+  const bonus = Math.min(cap, p.edge ?? 0);
+  if (!contract) return p.taken * 10 + bonus;
+  if (p.taken < p.bid) return -20 * p.bid;
+  return 20 * p.bid + 2 * (p.taken - p.bid) + bonus;
 }
 function resolve(m) {
   m.phase = 'reveal';
@@ -96,7 +98,7 @@ function resolve(m) {
       p.delta = settlement(p, i === m.contract);
       p.points += p.delta;
       p.history.push(p.delta);
-      p.edgeHistory.push(p.taken >= p.bid ? p.edge : 0);
+      p.edgeHistory.push(p.delta < 0 ? 0 : p.edge);
     });
   }
 }
@@ -123,19 +125,20 @@ export function action(m, seat, { type, value = null }) {
     return;
   }
   if (type === 'bid') {
-    check(m.phase === 'bid' && !p.bid && [1, 2, 3, 4, 5].includes(value));
+    check(m.phase === 'bid' && p.bid === null && [0, 1, 2, 3, 4, 5].includes(value));
     p.bid = value;
-    if (all.every((x) => x.bid)) {
-      const bids = all.map((x) => x.bid);
-      m.contract = bids.indexOf(Math.max(...bids));
+    if (all.every((x) => x.bid !== null)) {
+      const highest = Math.max(...all.map((x) => x.bid));
+      m.contract = highest ? all.findIndex((x) => x.bid === highest) : -1;
+      // An all-pass opener picks trump and leads without taking on a bid.
+      m.turn = m.contract < 0 ? (m.deal - 1) % all.length : m.contract;
       m.phase = 'koz';
     }
     return;
   }
   if (type === 'koz') {
-    check(m.phase === 'koz' && seat === m.contract && SUITS.includes(value));
+    check(m.phase === 'koz' && seat === m.turn && SUITS.includes(value));
     m.koz = value;
-    m.turn = seat;
     m.phase = 'play';
     return;
   }
@@ -175,7 +178,7 @@ export function viewFor(m, seat) {
       taken: p.taken,
       delta: p.delta,
       bid: phase === 'bid' && seat !== i ? null : p.bid,
-      ready: !!p.bid,
+      ready: p.bid !== null,
     })),
     hand: me.hand,
   };
@@ -187,15 +190,20 @@ function suitStrength(hand, suit) {
 }
 export function auto(m, i) {
   const p = m.players[i];
-  if (m.phase === 'bid' && !p.bid) {
+  if (m.phase === 'bid' && p.bid === null) {
     const high = p.hand.filter((c) => c.rank >= 13).length;
     const long = SUITS.some((s) => p.hand.filter((c) => hasSuit(c, s)).length >= 3);
-    const value = Math.min(4, (m.players.length <= 3 ? 2 : 1) + Math.floor(high / 2) + Number(long));
+    const weak = !high && !long && !p.hand.some((c) => c.rank === 12);
+    const value = weak
+      ? 0
+      : Math.min(4, (m.players.length <= 3 ? 2 : 1) + Math.floor(high / 2) + Number(long));
     action(m, i, { type: 'bid', value });
-  } else if (m.phase === 'koz' && m.contract === i) {
+  } else if (m.phase === 'koz' && m.turn === i) {
     const best = [...SUITS].sort((a, b) => suitStrength(p.hand, b) - suitStrength(p.hand, a))[0];
     action(m, i, { type: 'koz', value: best });
   } else if (m.phase === 'play' && m.turn === i) {
-    action(m, i, { type: 'play', value: chooseBot(p.hand, m.table, m.koz, i).id });
+    const lastSeat = m.table.length === m.players.length - 1;
+    const card = chooseBot(p.hand, m.table, m.koz, i, m.contract, lastSeat);
+    action(m, i, { type: 'play', value: card.id });
   }
 }

@@ -8,6 +8,8 @@
 
 ## Sevdikleri (tekrar yap)
 
+- 2026-12-21 · 5♥ üzerine başka türden 5 de atılabilir. ~~İlk 5 kazanır.~~ Son düzeltme “son atılan ... beş” kazanır. Koz her zaman üstün. İhaleyi alan sözünü tutamazsa ceza, diğer oyuncular için aldıkları her el kâr. Kullanıcı “karşıdakini batırmaya oynar” dedi.
+
 - 2026-12-21 · “universal hissiyatlı olsun, ingilizceye geçelim”. Oyunu öğrenmek için poker veya Batak bilgisi gerekmemeli.
 
 - 2026-12-21 · Kullanıcı tek oyunculuda da kartın üstüne rakiplerin sırayla kart atmasını, yükseltmeyi ve blind temelli roguelike ilerlemeyi birlikte istedi.
@@ -15,6 +17,8 @@
 - 2026-12-21 · “oyuncu hiç internet açadan yüzlerce saat geçirebilmeli”. Yalnız kendi başına tekrar oynanabilir bir oyun olacak. İnternet ve PvP isteğe bağlı.
 
 ## Sevmedikleri (bir daha yapma)
+
+- 2026-12-21 · Orbit v1.5 için “Oyun bağlayıcı hissettirmiyor hala” dedi. Masada yükseltme, eşleme ve ihale riski belirgin olmalı.
 
 - 2026-12-21 · Yalnız’da rakipler oynamadan kartların puanlanmasına “Oyun mantıksız” dedi.
 

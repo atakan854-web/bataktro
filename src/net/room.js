@@ -62,7 +62,11 @@ export class Room {
       this.match.players.splice(msg.value, 1);
     } else if (msg.type === 'auto') {
       check(
-        !i && Number.isInteger(msg.value) && msg.value > 0 && this.seats[msg.value] && !this.seats[msg.value].send,
+        !i &&
+          Number.isInteger(msg.value) &&
+          msg.value > 0 &&
+          this.seats[msg.value] &&
+          !this.seats[msg.value].send,
       );
       check(['bid', 'koz', 'play'].includes(this.match.phase) && !this.seats[msg.value].bot);
       this.seats[msg.value].substitute = true;
@@ -82,7 +86,7 @@ export class Room {
         if (m.phase === 'bid' && automated(i)) auto(m, i);
       });
     }
-    if (m.phase === 'koz' && automated(m.contract)) auto(m, m.contract);
+    if (m.phase === 'koz' && automated(m.turn)) auto(m, m.turn);
     if (m.phase === 'play' && automated(m.turn)) {
       this.timer = setTimeout(() => {
         auto(m, m.turn);

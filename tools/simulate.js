@@ -85,7 +85,7 @@ export function simulate(seed, changes = [], trace = [], style = 'classic', tier
       const { koz, power } = opening(r.round, SUITS);
       trace.push('trump:' + koz);
       trump(r, koz);
-      const n = r.boss ? 2 : Math.min(3, Math.max(1, Math.floor(power)));
+      const n = Math.max(r.round.rival.bid + 1, Math.min(4, Math.floor(power)));
       trace.push('bid:' + n);
       bid(r, n);
     }

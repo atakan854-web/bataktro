@@ -2,6 +2,9 @@ import { it, expect } from 'vitest';
 import { makeCard as c } from '../src/core/cards.js';
 import {
   claim,
+  canCounter,
+  counter,
+  undoCounter,
   chooseSide,
   scanCost,
   scoreTrick,
@@ -15,7 +18,7 @@ import {
   retry,
 } from '../src/core/run.js';
 import { leader, legalCards, obligation } from '../src/core/trick.js';
-it('follows suit before cutting, must raise, overtrumps and keeps ties with the first card', () => {
+it('follows suit before cutting, must raise, overtrumps and gives equal trumps to the latest card', () => {
   const table = [{ seat: 1, card: c(10, 'H') }];
   const nine = c(9, 'H'),
     jack = c(11, 'H'),
@@ -29,7 +32,7 @@ it('follows suit before cutting, must raise, overtrumps and keeps ties with the 
   expect(legalCards([low, off, wild], table, 'S')).toEqual([wild]);
   expect(legalCards([nine, jack, wild], table, 'S')).toEqual([nine, jack]);
   expect(obligation([off], table, 'S').rule).toBe('free');
-  expect(leader([...table, { seat: 3, card: c(10, 'S') }], 'S').seat).toBe(2);
+  expect(leader([...table, { seat: 3, card: c(10, 'S') }], 'S').seat).toBe(3);
 });
 it('deals a shared deck, preserves all 52 cards and lets the winner open each trick', () => {
   for (let seed = 0; seed < 40; seed++) {
@@ -43,7 +46,9 @@ it('deals a shared deck, preserves all 52 cards and lets the winner open each tr
         s.hand.slice(0, 2).map((c) => c.id),
       ),
     ).toThrow();
-    let first = 0;
+    let first = s.contract;
+    expect(s.table[0].seat).toBe(s.rival.seat);
+    expect(s.koz).toBe(s.rival.koz);
     while (r.phase === 'play') {
       const { winner, table, result } = play(r, [legalCards(s.hand, s.table, s.koz)[0].id]);
       expect(table.map((t) => t.seat)).toEqual([0, 1, 2, 3].map((i) => (first + i) % 4));
@@ -75,7 +80,7 @@ it('allows a tactical swap without spending a trick, and scores the open side ca
   const r = newRun('ÇAY', []),
     s = r.round;
   trump(r, 'H');
-  bid(r, 2);
+  bid(r, s.rival.bid + 1);
   const side = s.side;
   play(r, ['C14'], true);
   expect(s.side.id).toBe('C14');
@@ -93,7 +98,8 @@ it('enforces the boss and only grants one mastery per win', () => {
   r.cleared = 2;
   r.order = ['zor', 'agir', 'sessiz'];
   prepare(r);
-  expect(() => bid(r, 0)).toThrow();
+  expect(() => bid(r, r.round.rival.bid)).toThrow();
+  r.round.rival.bid = 1;
   const s = r.round;
   s.target = 1;
   s.hand = [c(14, 'C'), c(13, 'C'), c(2, 'D')];
@@ -121,7 +127,7 @@ it('keeps the saved opening cards on upgrade and does not redeal an active v2 ta
   expect(upgrade(r)).toBe(true);
   expect(r.round.hand).toEqual(hand);
   bid(r, 0);
-  play(r, [hand[0].id]);
+  play(r, [legalCards(hand, r.round.table, r.round.koz)[0].id]);
   expect(upgrade(r)).toBe(false);
   expect(r.round.history).toHaveLength(1);
 });
@@ -131,7 +137,7 @@ it('lets the player protect the cleared blind or risk exactly 3 and earn a level
     const r = newRun('press' + i, []),
       s = r.round;
     s.target = 1;
-    bid(r, 0);
+    bid(r, s.rival.bid + 1);
     while (r.phase === 'play') play(r, [legalCards(s.hand, s.table, s.koz).at(-1).id]);
     if (r.phase !== 'claim') continue;
     const safe = structuredClone(r);
@@ -157,6 +163,7 @@ it('waits for the contract and charges a missed ordinary bid only at the end', (
       s = r.round;
     r.boss = boss;
     trump(r, 'C');
+    s.rival.bid = 2;
     bid(r, 3);
     s.target = 1;
     s.hand = [c(14, 'C'), c(2, 'D')];
@@ -171,6 +178,7 @@ it('waits for the contract and charges a missed ordinary bid only at the end', (
     play(r, ['D2']);
     expect(r.phase).toBe(boss ? 'bank' : 'shop');
     if (!boss) expect(r.reward.wager).toBe(-3);
+    else expect(r.money).toBe(1);
   }
 });
 it('Satellite needs a scoring Sidecard, Pursuit needs an opponent lead', () => {
@@ -210,4 +218,132 @@ it('trades a reserve Sidecard only once and never bypasses Blackout', () => {
   expect(r.money).toBe(18);
   expect(s.discardsLeft).toBe(2);
   expect(() => chooseSide(r, 2)).toThrow();
+});
+it('5♥ can be matched or raised. The latest 5 takes it, but Hearts still sets the suit', () => {
+  const table = [{ seat: 0, card: c(5, 'H') }];
+  const match = c(5, 'C'),
+    raise = c(6, 'H'),
+    low = c(4, 'H'),
+    high = c(14, 'D'),
+    cut = c(2, 'S');
+  expect(legalCards([match, low, raise, high, cut], table, 'S')).toEqual([match, raise]);
+  expect(legalCards([low, match], table, 'S')).toEqual([match]);
+  expect(legalCards([match, cut], table, 'S')).toEqual([match, cut]);
+  table.push({ seat: 1, card: match });
+  expect(leader(table, 'S').seat).toBe(1);
+  expect(legalCards([c(7, 'C'), raise], table, 'S')).toEqual([raise]);
+  table.push({ seat: 2, card: c(5, 'D') });
+  expect(leader(table, 'S').seat).toBe(2);
+  expect(leader([...table, { seat: 3, card: raise }], 'S').seat).toBe(3);
+  expect(leader([...table, { seat: 3, card: cut }], 'S').seat).toBe(3);
+});
+it('matches the live high rank and a non-trump never steals from trump', () => {
+  const table = [
+    { seat: 0, card: c(5, 'H') },
+    { seat: 1, card: c(7, 'H') },
+  ];
+  const tie = c(7, 'C'),
+    cut = c(7, 'S');
+  expect(legalCards([c(5, 'C'), tie, c(4, 'H')], table, 'S')).toEqual([tie]);
+  table.push({ seat: 2, card: cut });
+  expect(leader([...table, { seat: 3, card: tie }], 'S').seat).toBe(2);
+  expect(legalCards([tie, c(9, 'S')], table, 'S')).toEqual([c(9, 'S')]);
+});
+it.each([true, false])(
+  'a defender plays all eight, profits per trick and has no miss penalty, stopped=%s',
+  (breakBid) => {
+    const r = newRun('KOZ7', []),
+      s = r.round;
+    trump(r, 'D');
+    bid(r, 0);
+    expect(s.koz).toBe('C');
+    expect(s.contract).toBe(2);
+    expect(s.table[0].seat).toBe(2);
+    s.target = 1;
+    while (s.handsLeft > 1) {
+      play(r, [legalCards(s.hand, s.table, s.koz)[0].id]);
+      expect(r.phase).toBe('play');
+    }
+    // Fixture for the last trick of the same deal with a known scoreline.
+    s.taken = [2, 2, breakBid ? 1 : 2, breakBid ? 2 : 1];
+    s.score = 200;
+    s.table = [];
+    s.hand = [c(14, 'C')];
+    s.others = [[c(4, 'H')], [c(9, 'C')], [c(6, 'C')]];
+    play(r, ['C14']);
+    expect(s.taken[0]).toBe(3);
+    expect(r.reward.wager).toBe(breakBid ? 6 : 3);
+    expect(r.phase).toBe('shop');
+  },
+);
+it('counter trades a legal answer for an overtaking Sidecard, preserving the trick and all cards', () => {
+  const r = newRun('KOZ110', []),
+    s = r.round;
+  expect(canCounter(r)).toBe(false);
+  bid(r, 0);
+  expect(canCounter(r)).toBe(true);
+  expect(() => counter(r, 'invalid')).toThrow();
+  const before = s.hand.length;
+  counter(r, 'H3');
+  expect(s.side.id).toBe('H3');
+  expect(s.hand).toHaveLength(before);
+  expect(s.discardsLeft).toBe(1);
+  expect(s.discardsUsed).toBe(1);
+  expect(s.handsPlayed).toBe(0);
+  expect(canCounter(r)).toBe(false);
+  const copy = JSON.parse(JSON.stringify(r));
+  undoCounter(copy);
+  expect(copy.round.side.id).toBe('H14');
+  expect(copy.round.hand.some((c) => c.id === 'H3')).toBe(true);
+  expect(copy.round.discardsLeft).toBe(2);
+  expect(copy.round.discardsUsed).toBe(0);
+  expect(() => undoCounter(copy)).toThrow();
+  expect(play(r, ['H14']).winner).toBe(0);
+  expect(() => undoCounter(r)).toThrow();
+});
+it('counter cannot discard the last Heart to cut or substitute a card that cannot win', () => {
+  const r = newRun('KOZ110', []),
+    s = r.round;
+  bid(r, 0);
+  s.table = [{ seat: 3, card: c(5, 'H') }];
+  s.koz = 'S';
+  s.hand = [c(2, 'H')];
+  for (const card of [c(3, 'S'), c(3, 'H'), c(14, 'D')]) {
+    s.side = card;
+    expect(() => counter(r, 'H2')).toThrow();
+  }
+  s.side = c(5, 'C');
+  s.discardsLeft = 0;
+  expect(() => counter(r, 'H2')).toThrow();
+  s.discardsLeft = 1;
+  counter(r, 'H2');
+  expect(leader([...s.table, { seat: 0, card: s.hand[0] }], s.koz).seat).toBe(0);
+});
+it('keeps earned bid coins exactly once across a failed score target and retry', () => {
+  const r = newRun('KOZ13', []),
+    s = r.round;
+  const start = r.money;
+  s.target = 1e8;
+  bid(r, 4);
+  for (const id of ['S14', 'S12', 'S9', 'S2']) play(r, [id]);
+  while (r.phase === 'play') play(r, [legalCards(s.hand, s.table, s.koz)[0].id]);
+  expect(r.phase).toBe('bank');
+  expect(s.contractPay).toBe(9);
+  expect(r.money).toBe(start + 9);
+  retry(r);
+  expect(r.money).toBe(start + 9);
+});
+it('upgrades an old live bid without replacing cards or creating a fake defender', () => {
+  const r = newRun('KOZ7', []);
+  const cards = r.round.hand;
+  delete r.round.rival;
+  upgrade(r);
+  expect(r.round.rival.bid).toBe(2);
+  bid(r, 3);
+  delete r.round.contract;
+  delete r.round.promise;
+  upgrade(r);
+  expect(r.round.hand).toBe(cards);
+  expect(r.round.contract).toBe(0);
+  expect(r.round.promise).toBe(3);
 });

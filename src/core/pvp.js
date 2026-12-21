@@ -1,5 +1,5 @@
 // @ts-check
-import { suitOf } from './trick.js';
+import { leader, suitOf } from './trick.js';
 import { build, points } from './destem.js';
 import { jokers } from './jokers.js';
 import { ENHANCEMENTS } from './cards.js';
@@ -18,7 +18,7 @@ export const pvp = {
   simit: ['Win without a trump', 1, ({ trump }) => !trump],
   lale: ['Win with a Jack, Queen or King', 1, ({ rank }) => rank >= 11 && rank <= 13],
   yildiz: ['Win with an Ace', 2, ({ rank }) => rank === 14],
-  ihale: ['Meet a bid of 2 or more', 2, ({ taken, bid }) => bid >= 2 && taken === bid],
+  ihale: ['Win the bidding and meet a bid of 2 or more', 2, ({ taken, bid }) => bid >= 2 && taken === bid],
   fincan: ['Win a trick you started', 1, ({ opened }) => opened],
 };
 export const cap = 4;
@@ -28,23 +28,21 @@ export function pvpText(id) {
 }
 export function bonuses(p, m, card) {
   const suit = suitOf(card, m.koz);
+  const earlier = m.table.slice(
+    0,
+    m.table.findIndex((t) => t.seat === m.winner),
+  );
+  const beaten = leader(earlier, m.koz)?.card;
   const ctx = {
     taken: p.taken,
-    bid: p.bid,
+    bid: m.winner === m.contract ? p.bid : 0,
     trick: m.trick,
     rank: card.rank,
     trump: suit === m.koz,
     suits: [...new Set([...p.wonSuits, suit])],
     streak: p.previous === m.trick - 1,
     opened: m.table[0].seat === m.winner,
-    over:
-      suit === m.koz &&
-      m.table
-        .slice(
-          0,
-          m.table.findIndex((t) => t.seat === m.winner),
-        )
-        .some((t) => suitOf(t.card, m.koz) === m.koz),
+    over: suit === m.koz && beaten && suitOf(beaten, m.koz) === m.koz && beaten.rank < card.rank,
   };
   p.previous = m.trick;
   p.wonSuits = ctx.suits;
@@ -76,7 +74,9 @@ export function loadout(changes) {
   for (const edit of changes) {
     if (edit.kind === 'joker') continue;
     const parent =
-      edit.id.includes('#') && edit.kind !== 'copy' && !selected.some((c) => c.id === edit.id && c.kind === 'copy')
+      edit.id.includes('#') &&
+      edit.kind !== 'copy' &&
+      !selected.some((c) => c.id === edit.id && c.kind === 'copy')
         ? changes.find((c) => c.id === edit.id && c.kind === 'copy')
         : null;
     const cost = points(edit) + (parent ? points(parent) : 0);

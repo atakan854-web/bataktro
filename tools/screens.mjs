@@ -41,7 +41,7 @@ try {
       await click('home');
       await click('solo');
       await shot('bid');
-      await click('bid:2');
+      await click('bid:3');
       await p.keyboard.press('1');
       await p.keyboard.press('7');
       await p.keyboard.press('8');

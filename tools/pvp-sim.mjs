@@ -27,7 +27,7 @@ for (const [label, changes] of Object.entries({
         if (m.phase === 'bid') {
           auto(m, 0);
           auto(m, 1);
-        } else if (m.phase === 'koz') auto(m, m.contract);
+        } else if (m.phase === 'koz') auto(m, m.turn);
         else if (m.phase === 'play') auto(m, m.turn);
         else action(m, 0, { type: 'next' });
       }

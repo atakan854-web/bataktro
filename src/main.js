@@ -17,6 +17,8 @@ import {
   newRun,
   afterHours,
   turnSide,
+  counter,
+  undoCounter,
   chooseSide,
   claim,
   upgrade,
@@ -73,7 +75,7 @@ import {
   inspectOffer,
   service,
 } from './ui/solo.js';
-import { active, blocked, board, clearBoard, handAction, ordered, animate } from './ui/hud.js';
+import { active, blocked, openDefense, board, clearBoard, handAction, ordered, animate } from './ui/hud.js';
 import { lobby, masaAction } from './ui/masa.js';
 
 const storage = 'bataktro.v1';
@@ -213,7 +215,7 @@ async function route(cmd) {
   if (a === 'joker')
     return dialog(
       jokers[n][0],
-      `<p>Solo · ${jokers[n][2]}</p><p class="gold">Multiplayer · ${pvpText(n)}</p><small>Triggers once per round. Make your bid to collect up to 4 bonus points.</small>`,
+      `<p>Solo · ${jokers[n][2]}</p><p class="gold">Multiplayer · ${pvpText(n)}</p><small>Triggers once per round. Up to 4 bonus points. Only the lead bidder loses bonuses for missing a bid.</small>`,
     );
   if (a === 'equip' && page === 'deck' && !r) {
     equip(p, n);
@@ -328,7 +330,26 @@ async function route(cmd) {
     if (r.phase === 'claim') claim(r);
     r.phase = 'bank';
   }
-  if (a === 'bid') bid(r, i);
+  if (a === 'bid') {
+    bid(r, i);
+    if (!i) {
+      save();
+      window.scrollTo(0, 0);
+      lastScreen = 'play';
+      return openDefense(r);
+    }
+  }
+  if (a === 'counter' || a === 'undoCounter') {
+    const [pick] = ordered();
+    const restoredPick = r.round.trade?.outgoing;
+    if (a === 'undoCounter') undoCounter(r);
+    else {
+      if (!pick) return toast('Pick a card to trade for the Sidecard.');
+      counter(r, pick);
+    }
+    save();
+    return board(r, false, restoredPick);
+  }
   if (a === 'turnSide') {
     turnSide(r);
     save();

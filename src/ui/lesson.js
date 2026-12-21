@@ -7,21 +7,28 @@ import './lesson.css';
 
 const steps = [
   {
-    title: 'Beat the 8',
-    prompt: 'Three rivals played Hearts. Match the first symbol and go higher if you can.',
-    table: [c(4, 'H'), c(8, 'H'), c(7, 'H')],
-    choices: [c(6, 'H'), c(11, 'H'), c(13, 'C')],
-    why: ['You have a higher Heart. Try the Jack.', '', 'You still have Hearts. Match that symbol first.'],
-    result: 'The Jack beats the 8. You win all four cards. That’s one trick.',
+    title: 'Match or beat the 5',
+    prompt: 'Hearts came first. Match the leading 5 in any suit or play a higher Heart. The last card wins a tie.',
+    table: [c(5, 'H'), c(3, 'H'), c(4, 'H')],
+    choices: [c(5, 'C'), c(8, 'H'), c(13, 'C')],
+    why: ['', '', 'The King is higher, but it’s a Club. Try another 5 or a higher Heart.'],
+    result: (pick) =>
+      pick.rank === 5
+        ? 'You played the second 5, so you win the tie even with a Club. You take all four cards. That’s one trick.'
+        : 'Your 8 beats the 5 because Hearts came first. You take all four cards. That’s one trick.',
   },
   {
     title: 'Beat the Ace',
     prompt:
-      'No Diamonds left in your hand. Spades are trump, the power suit. Even the lowest Spade beats that Ace.',
+      'The highest bidder chose Spades as trump. You have no Diamonds. Even the lowest trump beats that Ace.',
     table: [c(14, 'D'), c(6, 'D'), c(9, 'D')],
-    choices: [c(2, 'S'), c(12, 'H'), c(14, 'C')],
-    why: ['', 'Hearts have no power here. Look for a Spade.', 'That Ace is a Club. Play your trump instead.'],
-    result: 'The 2 of Spades takes it. You pick the power suit at the start of each Solo blind.',
+    choices: [c(2, 'S'), c(12, 'H'), c(9, 'C')],
+    why: [
+      '',
+      'Hearts aren’t trump. Look for a Spade.',
+      'That 9 matches Kai’s card, but the Ace leads. Try a Spade.',
+    ],
+    result: 'The 2 of Spades wins. Once a trump leads, only a trump of equal or higher value can beat it.',
   },
   {
     title: 'Make a Pair',
@@ -60,7 +67,7 @@ export function lesson(index, attempt, start) {
     <div class="demo-row">${step.table.map((item, i) => shown(item, ['Max', 'Luna', 'Kai'][i])).join('')}${done ? shown(pick, 'You') : ''}${step.side ? shown(step.side, 'Sidecard') : ''}</div>
     ${
       done
-        ? `<div class="result" role="status">${score ? `${score.handName} · ${score.chips} × ${score.mult} = ${score.score} points` : 'You win!'}</div><p>${step.result}</p>
+        ? `<div class="result" role="status">${score ? `${score.handName} · ${score.chips} × ${score.mult} = ${score.score} points` : 'You win!'}</div><p>${typeof step.result === 'function' ? step.result(pick) : step.result}</p>
     ${index === 2 ? btn(start ? 'lessonStart' : 'close', start || 'Got it', 'wide goldbtn') : btn('lesson:' + (index + 1), 'Next move', 'wide goldbtn')}`
         : `<p role="status">${pick ? step.why[attempt] : 'Tap a card to play'}</p><div class="demo-row">${step.choices.map((item, i) => btn('lesson:' + index + ':' + i, card(item), 'demo-pick', false, rankLabel(item.rank) + ' of ' + suitNames[item.suit])).join('')}</div>`
     }

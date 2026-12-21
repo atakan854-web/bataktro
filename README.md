@@ -1,4 +1,4 @@
-# Bataktro · Orbit v1.5
+# Bataktro · Orbit v1.6
 
 A four-seat trick-taking roguelike in English. Beat three rivals, build a deck and bring it to a private table with friends. No account or payment is required.
 
@@ -10,17 +10,19 @@ The standalone HTML works from the first launch without a network connection. Th
 
 ## Solo
 
-- **Play a trick.** Choose a power suit (trump) and bid on wins. You start with eight cards. After you lead, three rivals each play one card. Match the first suit and beat the highest card when possible. Out of that suit, play trump and raise if you can. Highest trump wins, otherwise highest of the first suit. Earlier cards win ties. Winners play first next time.
+- **Raise or pass.** You and three rivals each start with eight cards. A rival opens the auction. Bid higher to pick trump and lead. Take at least the number you bid to earn the shown reward. Falling short costs one coin per trick promised. Pass to let the rival choose trump and lead. You get a coin for every trick you win and three more if the bidder falls short. Payments carry through a retry, including debt.
+- **Match or raise.** Each player adds one card. With 5♥ leading, play another 5 or a higher Heart if possible. After 5♣, the Club leads. Play 5♦ and the Diamond leads. A 6♥ beats both because Hearts opened the trick. Always match the current high rank. If you can’t match or raise, follow the original suit. Out of that suit, cut with trump and overtrump if you can. If you have no legal match, follow or trump, discard anything. Highest trump beats everything else. The last equal card wins. Whoever wins takes all four cards and opens the next trick.
+- **Counter on defense.** Play all eight tricks. A Sidecard that can legally take the lead shows **Swap in**. Pick a playable card and tap the Sidecard to trade for one swap. **Undo** refunds it until you play or redraw. A separate **Redraw** replaces the Sidecard from the reserve.
 - **Build a combo.** The four cards you take join the Sidecard. Your best combo scores automatically. Each win adds 20 chips. Printed trump value scores twice. Losses build Grit for the next win. Swap a card with the Sidecard when leading or replace the Sidecard from the reserve while following. From sector two, spare coins can buy a choice of three reserve cards before bidding, except during Blackout.
-- **Win a run.** Reach the target in eight tricks. Beat 18 blinds across six sectors. Bosses require at least two wins. Clearing early offers a Bonus Trick to level up a combo at the risk of part of your payout. Pick perks after bosses, change cards in the shop and trade Jokers when all five run slots are full.
+- **Win a run.** Reach the target in eight tricks. Beat 18 blinds across six sectors. Bosses require at least two wins. The Pact also requires you to make your bid or stop the rival. A bidder who clears early gets a Bonus Trick to level up a combo at the risk of part of your payout. Pick perks after bosses, change cards in the shop and trade Jokers when all five run slots are full.
 - **Keep your favorite cards.** Lock in changes at the Vault. A full victory awards five picks. Permanent decks have 40–60 cards and a 30-point budget. Collect 14 Jokers and equip three. My deck also shows personal records and actual scoring cards for nine combos.
 - **Keep playing.** Collect 48 stamps across six styles and eight difficulty tiers. Daily Deal uses your device date and your own deck. Continue a victory in Endless before making a Vault pick. The first extra target starts at 70,000 and each subsequent target rises by 24% before tier and boss effects.
 
 ## Multiplayer
 
-Host on a local network and share the invite. Add bots or play with 2–6 people. A match has three rounds of five tricks. The highest bidder picks trump and plays first. Successful bids earn 10 per promised trick and 1 per extra trick. Missing the bid costs 10 per promised trick. The lead bidder doubles that result.
+Host on a local network and share the invite. Add bots or play with 2–6 people. A match has three rounds of five tricks. Only the highest bidder chooses trump, leads and risks a penalty. Tied bids go to the earlier seat. A successful bidder earns 20 per promised trick and 2 per extra trick. A missed bid costs 20 per promised trick. All other seats earn 10 per trick. If everyone passes, the opening seat rotates, chooses trump and leads. All players score as defenders.
 
-Bring three equipped Jokers and prioritize up to four points of changes from My deck. Each Joker activates once per round. The deck bonus is capped at four, added after doubling and paid only for meeting the bid. The referee enforces deck and play limits. Local profiles are editable, so use private tables with people you trust.
+Bring three equipped Jokers and prioritize up to four points of changes from My deck. Each Joker activates once per round. The deck bonus is capped at four points per round. Only the bidder loses it on a missed bid. The referee enforces deck and play limits. Local profiles are editable, so use private tables with people you trust.
 
 ## Development
 
@@ -41,10 +43,11 @@ npm run simulate -- 300
 BAT_URL=http://localhost:4173/ npm run check:browser
 BAT_URL=http://localhost:4173/ node tools/screens.mjs
 node tools/offline-check.mjs
+node tools/defense-sim.mjs 500
 node tools/pvp-sim.mjs 2000
 ```
 
-Chrome screenshots are saved in `renders/review/`. Use `?seed=KOZ7` with the same deck to replay deals. Solo shortcuts are 1–8 to select, Enter to play, D to swap, S to sort and Esc to clear or pause.
+Chrome screenshots are saved in `renders/review/`. Use `?seed=KOZ110` with a fresh deck to try a defensive trade, or `?seed=KOZ10` for the full browser test deal. Solo shortcuts are 1–8 to select, Enter to play, D to swap, S to sort and Esc to clear or pause.
 
 [Sources](notes/sources.md) · [Current project notes](handoff/CURRENT.md)
 

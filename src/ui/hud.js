@@ -4,7 +4,21 @@ import { face } from './players.js';
 import { factors } from './solo.js';
 import { HANDS } from '../core/evaluate.js';
 import { sortCards, rankLabel, SUIT_SYMBOL } from '../core/cards.js';
-import { deckOf, penalty, risk, names, traits, bosses, stages, scoreTrick } from '../core/run.js';
+import {
+  deckOf,
+  canCounter,
+  defend,
+  stopped,
+  defensePay,
+  stopBonus,
+  penalty,
+  risk,
+  names,
+  traits,
+  bosses,
+  stages,
+  scoreTrick,
+} from '../core/run.js';
 import { leader, obligation, suitOf } from '../core/trick.js';
 import { createSceneContext } from '../render/scene.js';
 import { TableView } from '../render/table.js';
@@ -58,6 +72,9 @@ function layout() {
 const label = (c) => rankLabel(c.rank) + SUIT_SYMBOL[c.suit] + '︎';
 function prompt(o, s) {
   const name = suitNames[o.suit];
+  if (o.rule === 'match') return 'Match the ' + rankLabel(o.rank) + ' to lead';
+  if (o.match)
+    return 'Match ' + rankLabel(o.rank) + (o.rule === 'cut' ? ' or play trump' : ' or raise in ' + name);
   switch (o.rule) {
     case 'raise':
       return 'Beat ' + rankLabel(o.rank) + ' in ' + name;
@@ -70,6 +87,13 @@ function prompt(o, s) {
     default:
       return s.handsPlayed ? 'Your trick · Lead again' : 'Lead with one card';
   }
+}
+function contractProgress(s) {
+  const seat = s.contract > 0 ? s.contract : 0;
+  const goal = defend(s) ? s.promise : run.bid;
+  return (
+    s.taken[seat] + (goal ? ' / ' + goal : '') + (goal && s.taken[seat] >= goal ? ' ✓' : stopped(s) ? ' ✕' : '')
+  );
 }
 function mission() {
   const s = run.round;
@@ -84,12 +108,31 @@ function mission() {
     yanci: 'Sidecard scores ×2',
     final: 'Win with trump ×1.5',
   }[run.boss];
-  const left = required
-    ? required + (required === 1 ? ' more win needed' : ' more wins needed')
-    : s.score >= s.target && needed > 0
-      ? 'Target met · ' + needed + ' more or −' + penalty[run.bid] + ' ¤'
-      : '';
-  return [left, extra].filter(Boolean).join(' · ');
+  const left = required ? required + (required === 1 ? ' more win needed' : ' more wins needed') : '';
+  if (defend(s)) {
+    const name = names[s.contract],
+      needs = s.promise - s.taken[s.contract];
+    const goal = stopped(s)
+      ? 'Bid broken · +' + stopBonus + ' ¤'
+      : needs <= 0
+        ? 'Each win +1 ¤'
+        : s.handsLeft === 1
+          ? 'Stop ' + name + ' now for +' + stopBonus + ' ¤'
+          : 'Stop ' + name + ' · Needs ' + needs + ' of ' + s.handsLeft;
+    const gain = s.misses && needs <= 0 ? 'Next win +' + s.misses + ' mult' : 'Earned ' + defensePay(s) + ' ¤';
+    return [goal, left || gain, extra].filter(Boolean).join(' · ');
+  }
+  const stake = !run.bid
+    ? ''
+    : needed <= 0
+      ? 'Bid made ✓'
+      : needed > s.handsLeft
+        ? 'Bid missed · −' + penalty[run.bid] + ' ¤'
+        : (s.handsLeft === 1 ? 'Win this trick' : 'Win ' + needed + ' of ' + s.handsLeft) +
+          ' or lose ' +
+          penalty[run.bid] +
+          ' ¤';
+  return [left || stake, extra].filter(Boolean).join(' · ');
 }
 function updateCounters(live, s) {
   const spectrum = app.querySelector('[data-go="joker:gok"]');
@@ -99,8 +142,8 @@ function updateCounters(live, s) {
     nazar.lastChild.textContent =
       'Orbit · ' + Math.min(2, live.filter((c) => suitOf(c, s.koz) === s.koz).length) + '/2 → ×2';
 }
-function refresh() {
-  const s = run.round,
+function refresh(opening = false) {
+  const s = opening ? { ...run.round, table: [] } : run.round,
     o = obligation(hand, s.table, s.koz);
   const illegal = hand.filter((c) => !o.cards.includes(c)).map((c) => c.id);
   view?.markUnused(illegal);
@@ -127,7 +170,7 @@ function refresh() {
     (turn
       ? btn(
           'turnSide',
-          'Sidecard → ' + label(s.drawPile[0]),
+          'Redraw → ' + label(s.drawPile[0]),
           'turn-side',
           false,
           'Replace Sidecard · ' + s.discardsLeft + (s.discardsLeft === 1 ? ' swap left' : ' swaps left'),
@@ -141,6 +184,7 @@ function refresh() {
         )) +
     btn('play', pick ? 'Play ' + label(pick) : 'Play', 'goldbtn', !pick);
   const lead = leader(s.table, s.koz);
+  let playScore = 0;
   let hint = lead
     ? names[lead.seat] + ' leads · ' + label(lead.card)
     : swap
@@ -152,6 +196,7 @@ function refresh() {
     if (!win) hint = names[lead.seat] + ' still leads with ' + label(lead.card);
     else if (trial.length === 4) {
       const result = scoreTrick({ ...run, round: { ...s, hand: hand.filter((c) => c !== pick) } }, trial);
+      playScore = result.score;
       hint = result.handName + ' · ' + fmt(result.chips) + ' × ' + fmt(result.mult) + ' → +' + fmt(result.score);
       if (turn) {
         const alt = scoreTrick(
@@ -161,6 +206,7 @@ function refresh() {
               ...s,
               side: s.drawPile[0],
               discardsUsed: s.discardsUsed + 1,
+              discardsLeft: s.discardsLeft - 1,
               hand: hand.filter((c) => c !== pick),
             },
           },
@@ -168,8 +214,8 @@ function refresh() {
         );
         hint =
           result.score === alt.score
-            ? fmt(result.score) + ' points either way'
-            : 'Keep ' + fmt(result.score) + ' · Swap ' + fmt(alt.score);
+            ? label(pick) + ' wins ' + fmt(result.score) + ' · Redraw adds 0'
+            : 'Keep ' + fmt(result.score) + ' · Redraw ' + fmt(alt.score);
       }
     } else
       hint = (s.table.length ? 'You take the lead' : 'You lead') + ' · ' + (3 - s.table.length) + ' still to play';
@@ -183,13 +229,56 @@ function refresh() {
     else if (!s.table.length && hand.some((c) => c !== pick && c.rank === pick.rank) && swap)
       hint = 'Swap this onto the side to set up a Pair';
   }
+  const side = /** @type {HTMLButtonElement} */ (app.querySelector('.side'));
+  const counter = !opening && canCounter(run);
+  side.classList.toggle('counter', counter);
+  side.querySelector('span').textContent = s.trade ? 'Undo' : counter ? 'Swap in' : 'Sidecard';
+  side.dataset.go = s.trade ? 'undoCounter' : counter ? 'counter' : 'sideInfo';
+  side.title = s.trade
+    ? 'Undo trade and refund one swap'
+    : counter
+      ? 'Swap in ' + label(s.side) + ' to take the lead'
+      : 'What is the Sidecard?';
+  side.setAttribute('aria-label', side.title);
   const forced = o.cards.length === 1 && pick && !swap;
   $('cue').textContent = forced ? 'Only move · ' + label(pick) : prompt(o, s);
+  if (pick && o.match && pick.rank === o.match && s.table.length < 3 && !forced)
+    hint = 'Latest match leads · ' + (3 - s.table.length) + ' still to play';
   if (forced && s.table.length < 3)
     hint = prompt(o, s) + ' · ' + (lead ? names[lead.seat] + ' leads' : 'You lead');
   if (turn && (!pick || s.table.length < 3))
     hint += ' · ' + s.discardsLeft + (s.discardsLeft === 1 ? ' swap' : ' swaps');
   if (run.press && !pick) hint = 'Win to level up ' + HANDS[run.press.id].name + ' · Lose −' + risk(run) + ' ¤';
+  if (counter) {
+    $('cue').textContent = pick
+      ? 'Swap in ' + label(s.side) + ' or play ' + label(pick)
+      : 'Pick a card to play or swap';
+    hint = pick ? 'Tap ' + label(s.side) + ' above · Costs 1 swap' : label(s.side) + ' can take the lead';
+    if (pick && s.table.length === 3) {
+      const trial = [...s.table, { seat: 0, card: s.side }];
+      const reply = scoreTrick(
+        {
+          ...run,
+          round: {
+            ...s,
+            hand: hand.filter((c) => c !== pick),
+            side: pick,
+            discardsUsed: s.discardsUsed + 1,
+            discardsLeft: s.discardsLeft - 1,
+          },
+        },
+        trial,
+      );
+      hint =
+        'Play +' +
+        fmt(playScore) +
+        ' · Swap +' +
+        fmt(reply.score) +
+        (playScore === reply.score ? ' · Save the swap' : ' · Tap ' + label(s.side) + ' above');
+    }
+  } else if (s.trade && pick?.id === s.trade.incoming) {
+    $('cue').textContent = label(pick) + ' ready · Play or undo';
+  }
   $('hint').textContent = hint;
 }
 function select(id) {
@@ -242,19 +331,19 @@ function throwCard(t, pile, animate = true) {
   const best = leader(pile, run.round.koz);
   names.forEach((_, i) => $('spot' + i).parentElement.classList.toggle('leading', best.seat === i));
 }
-export function board(r) {
+export function board(r, opening = false, restoredPick = '') {
   run = r;
-  selected = '';
+  selected = r.round.trade?.incoming ?? restoredPick;
   const s = r.round,
     h = deckOf(r).held;
   hand = sortCards(s.hand, bySuit ? 'suit' : 'rank');
   const last = s.history.at(-1);
-  const legal = obligation(hand, s.table, s.koz).cards;
-  if (legal.length === 1 && (s.table.length || !s.discardsLeft)) selected = legal[0].id;
+  const legal = opening ? hand : obligation(hand, s.table, s.koz).cards;
+  if (!opening && legal.length === 1 && (s.table.length || !s.discardsLeft)) selected = legal[0].id;
   app.className = 'playing';
   app.innerHTML = `${top((r.endless ? 'Endless ' + (r.step - 17) : 'Sector ' + (Math.floor(r.step / 3) + 1)) + ' · ' + (r.boss ? bosses[r.boss][0] : stages[r.step % 3]), 'pause')}
  <div class="tally"><div><small>${r.press ? 'BONUS TRICK' : 'SCORE TARGET'}</small><strong><span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}</strong></div>
- <div><small>${r.bid ? 'BID' : 'WINS'}</small><strong id="contract">${s.taken[0]}${r.bid ? ' / ' + r.bid : ''}${r.bid && s.taken[0] >= r.bid ? ' ✓' : ''}</strong></div>
+ <div><small>${defend(s) ? names[s.contract].toUpperCase() + "'S BID" : r.bid ? 'YOUR BID' : 'WINS'}</small><strong id="contract">${contractProgress(s)}</strong></div>
  <div><small>TRUMP</small><strong>${suit(s.koz)} ${suitNames[s.koz]}</strong></div></div>
  <progress max="${s.target}" value="${s.score}"></progress>
  <div class="line flow"><span id="trick">Trick ${s.handsPlayed + 1}/8</span>
@@ -266,11 +355,11 @@ export function board(r) {
  ${btn('sideInfo', `<span>Sidecard</span><div>${card(s.side)}</div>`, 'bare seat side', false, 'What is the Sidecard?')}</section>
  <div class="signal" aria-live="polite"><b id="cue"></b><span id="hint"></span></div>
  <div id="space"><div id="keys" class="fan"></div></div><div id="buttons"></div>`;
-  s.table.forEach((t) => throwCard(t, s.table, false));
-  refresh();
+  if (!opening) s.table.forEach((t) => throwCard(t, s.table, false));
+  refresh(opening);
   layout();
   view?.markUnused(hand.filter((c) => !legal.includes(c)).map((c) => c.id));
-  app.dataset.ready = 'true';
+  if (!opening) app.dataset.ready = 'true';
 }
 window.addEventListener('resize', () => {
   if (run && !busy) {
@@ -340,6 +429,20 @@ function collect(result) {
   }
 }
 const leading = (seat) => (seat === 0 ? 'You lead' : names[seat] + ' leads');
+export async function openDefense(r) {
+  board(r, true);
+  busy = true;
+  delete app.dataset.ready;
+  try {
+    $('cue').textContent = names[r.round.contract] + ' takes the bid';
+    $('hint').textContent = suitNames[r.round.koz] + ' are trump · Win tricks to stop the bid';
+    await wait(710);
+    await reveal(r.round.table, 0);
+  } finally {
+    busy = false;
+    board(r);
+  }
+}
 async function reveal(pile, start) {
   for (let i = start; i < pile.length; i++) {
     const t = pile[i],
@@ -350,16 +453,18 @@ async function reveal(pile, start) {
     flick();
     tone(best === t ? 360 + i * 75 : 245, 0.09);
     $('cue').textContent = (t.seat ? names[t.seat] : 'You') + ' · ' + label(t.card);
+    const previous = leader(visible.slice(0, -1), run.round.koz)?.card;
     const cut =
-      i &&
+      previous &&
       suitOf(t.card, run.round.koz) === run.round.koz &&
-      suitOf(pile[0].card, run.round.koz) !== run.round.koz;
+      suitOf(previous, run.round.koz) !== run.round.koz;
+    const matched = previous?.rank === t.card.rank;
     $('hint').textContent = !i
       ? suitNames[suitOf(t.card, run.round.koz)] + ' led'
       : best === t
-        ? (cut ? 'Trumped' : 'Raised') + ' · ' + leading(t.seat)
+        ? (cut ? 'Trumped' : matched ? 'Matched ' + rankLabel(t.card.rank) : 'Raised') + ' · ' + leading(t.seat)
         : leading(best.seat) + ' · ' + label(best.card);
-    await wait(i === 3 ? 220 : 335);
+    await wait(best === t && (matched || cut) && !fast ? 650 : i === 3 ? 220 : 335);
   }
 }
 export async function animate(ids, detail, total) {
@@ -381,9 +486,10 @@ export async function animate(ids, detail, total) {
     }
     await reveal(detail.table, detail.before);
     const { winner, result } = detail;
-    $('mission').style.visibility = 'hidden';
-    $('contract').textContent =
-      s.taken[0] + (run.bid ? ' / ' + run.bid : '') + (run.bid && s.taken[0] >= run.bid ? ' ✓' : '');
+    $('mission').textContent = mission();
+    app.querySelector('.side').classList.remove('counter');
+    app.querySelector('.side>span').textContent = 'Sidecard';
+    $('contract').textContent = contractProgress(s);
     $('spot' + winner).parentElement.querySelector('b').textContent = s.taken[winner];
     app.querySelector('.flow .text').textContent = winner
       ? names[winner] + ' won · Grit +' + s.misses
@@ -450,6 +556,24 @@ export async function animate(ids, detail, total) {
               ? 0
               : Math.min(1350, Math.max(0, effects - 2) * 165 + (result.scoringIds.length >= 3 ? 400 : 0))),
     );
+    if (detail.brokeBid || detail.madeBid) {
+      $('cue').textContent = detail.brokeBid
+        ? names[s.contract] + ' fell short!'
+        : winner
+          ? names[winner] + ' made the bid'
+          : 'You made your bid!';
+      $('hint').textContent = detail.brokeBid
+        ? 'Stop bonus +' + stopBonus + ' ¤ · Defense +' + defensePay(s) + ' ¤ total'
+        : winner
+          ? s.handsLeft
+            ? 'Keep winning tricks for 1 ¤ each'
+            : 'Defense +' + defensePay(s) + ' ¤'
+          : s.score < s.target
+            ? fmt(s.target - s.score) + ' points to go'
+            : 'Score target met';
+      tone(detail.brokeBid || !winner ? 880 : 330, 0.18);
+      await wait(950);
+    }
     if (s.table.length) {
       names.forEach((_, i) => {
         const spot = $('spot' + i);

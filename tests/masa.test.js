@@ -33,7 +33,7 @@ it('rejects multiple cards, old actions, off-suit and underplays without changin
   action(m, 0, { type: 'next' });
   expect(m.turn).toBe(1);
 });
-it('breaks identical throws by order of play, including a wild trump', () => {
+it('gives a tie to the last card played, including a wild trump', () => {
   const m = prepare();
   m.players[0].hand = [makeCard(9, 'H'), makeCard(12, 'S', 'wild')];
   m.players[1].hand = [makeCard(2, 'C'), makeCard(12, 'C')];
@@ -42,8 +42,8 @@ it('breaks identical throws by order of play, including a wild trump', () => {
   action(m, 0, { type: 'next' });
   action(m, 1, { type: 'play', value: 'C12' });
   action(m, 0, { type: 'play', value: 'S12' });
-  expect(m.winner).toBe(1);
-  expect(m.players[1].taken).toBe(2);
+  expect(m.winner).toBe(0);
+  expect(m.players.map((p) => p.taken)).toEqual([1, 1]);
 });
 it('publishes each bot card separately and cancels a substitute when the guest returns', () => {
   vi.useFakeTimers();
@@ -79,7 +79,7 @@ it('keeps the three hand deltas consistent with every final total', () => {
     if (deal) {
       auto(m, 0);
       auto(m, 1);
-      auto(m, m.contract);
+      auto(m, m.turn);
     }
     for (let i = 0; i < 5; i++) {
       auto(m, m.turn);
@@ -92,4 +92,109 @@ it('keeps the three hand deltas consistent with every final total', () => {
     expect(p.history).toHaveLength(3);
     expect(p.history.reduce((a, b) => a + b)).toEqual(p.points);
   }
+});
+
+it('treats a pass as a private, final decision and rotates the all-pass opener without a contract', () => {
+  const m = createMatch('everyone-passes');
+  for (let i = 0; i < 3; i++) join(m, fresh());
+  action(m, 0, { type: 'start' });
+  for (let first = 0; first < 3; first++) {
+    expect(viewFor(m, 0).players.every((p) => !p.ready)).toBe(true);
+    for (const value of [-1, 6, null, '0', false]) {
+      expect(() => action(m, 0, { type: 'bid', value })).toThrow();
+    }
+    action(m, 0, { type: 'bid', value: 0 });
+    expect(viewFor(m, 0).players[0]).toMatchObject({ bid: 0, ready: true });
+    expect(viewFor(m, 1).players[0]).toMatchObject({ bid: null, ready: true });
+    expect(() => action(m, 0, { type: 'bid', value: 1 })).toThrow();
+    for (const i of [2, 1]) action(m, i, { type: 'bid', value: 0 });
+    expect(m).toMatchObject({ phase: 'koz', turn: first, contract: -1 });
+    expect(() => action(m, (first + 1) % 3, { type: 'koz', value: 'D' })).toThrow();
+    auto(m, first);
+    expect(m.turn).toBe(first);
+    for (let t = 1; t <= 5; t++) {
+      for (let i = 0; i < 3; i++) auto(m, m.turn);
+      expect(m.phase).toBe('reveal');
+      if (t === 5) for (const p of m.players) expect(p.delta).toBe(10 * p.taken);
+      action(m, 0, { type: 'next' });
+    }
+  }
+  expect(m.phase).toBe('end');
+  expect(m.players.reduce((n, p) => n + p.points, 0)).toBe(150);
+});
+
+it('chooses the first tied seat, then pays defenders for tricks even below their own bids', () => {
+  const m = createMatch('defense');
+  for (let i = 0; i < 3; i++) join(m, fresh());
+  action(m, 0, { type: 'start' });
+  for (const i of [2, 1, 0]) action(m, i, { type: 'bid', value: i ? 4 : 0 });
+  expect(m.contract).toBe(1);
+  action(m, 1, { type: 'koz', value: 'H' });
+  m.trick = 5;
+  m.players[0].taken = 1;
+  m.players[1].taken = 2;
+  m.players[1].edge = 3;
+  m.players[2].taken = 1;
+  m.players[2].held = ['aga', 'nazar'];
+  m.players[1].hand = [makeCard(12, 'H')];
+  m.players[2].hand = [makeCard(12, 'H')];
+  m.players[0].hand = [makeCard(12, 'D')];
+  for (const i of [1, 2, 0]) auto(m, i);
+  expect(m.winner).toBe(2);
+  expect(m.players.map((p) => p.delta)).toEqual([10, -80, 21]);
+  expect(m.players.map((p) => p.edgeHistory)).toEqual([[0], [0], [1]]);
+});
+
+it('allows an off-suit match instead of a raise and requires a match when no raise is available', () => {
+  const m = prepare();
+  m.players[0].hand = [makeCard(9, 'H')];
+  m.players[1].hand = [makeCard(9, 'D'), makeCard(10, 'H'), makeCard(3, 'H')];
+  action(m, 0, { type: 'play', value: 'H9' });
+  const forced = structuredClone(m);
+  forced.players[1].hand.splice(1, 1);
+  expect(() => action(forced, 1, { type: 'play', value: 'H3' })).toThrow();
+  action(forced, 1, { type: 'play', value: 'D9' });
+  expect(forced.winner).toBe(1);
+  action(m, 1, { type: 'play', value: 'D9' });
+  expect(m.winner).toBe(1);
+});
+
+it('lets a bot pass, choose trump and open an all-pass round when its turn comes', () => {
+  vi.useFakeTimers();
+  const room = new Room('bot-pass');
+  const host = room.attach('b'.repeat(32), fresh(), () => {});
+  room.handle(host, { type: 'bot' });
+  room.handle(host, { type: 'start' });
+  const m = room.match;
+  m.deal = 2;
+  m.players[1].bid = null;
+  m.players[1].hand = [
+    makeCard(2, 'H'),
+    makeCard(4, 'H'),
+    makeCard(3, 'C'),
+    makeCard(5, 'D'),
+    makeCard(6, 'S'),
+  ];
+  room.handle(host, { type: 'bid', value: 0 });
+  expect(m).toMatchObject({ contract: -1, turn: 1, phase: 'play', koz: 'H' });
+  vi.advanceTimersToNextTimer();
+  expect(m.table[0].seat).toBe(1);
+  expect(m.turn).toBe(0);
+});
+
+it('awards Broker only to the winner of the bidding', () => {
+  const m = createMatch('broker');
+  for (let i = 0; i < 2; i++) join(m, { ...fresh(), changes: [{ kind: 'joker', id: 'ihale' }] });
+  action(m, 0, { type: 'start' });
+  for (let i = 0; i < 2; i++) action(m, i, { type: 'bid', value: 2 });
+  action(m, 0, { type: 'koz', value: 'S' });
+  m.players[0].hand = [makeCard(4, 'S'), makeCard(5, 'S'), makeCard(6, 'S'), makeCard(7, 'S')];
+  m.players[1].hand = [makeCard(9, 'S'), makeCard(10, 'S'), makeCard(2, 'S'), makeCard(3, 'S')];
+  for (const [a, b] of [['S4', 'S9'], ['S10', 'S5'], ['S2', 'S6'], ['S7', 'S3']]) {
+    action(m, m.turn, { type: 'play', value: a });
+    action(m, m.turn, { type: 'play', value: b });
+    action(m, 0, { type: 'next' });
+  }
+  expect(m.players.map((p) => p.taken)).toEqual([2, 2]);
+  expect(m.players.map((p) => p.edge)).toEqual([2, 0]);
 });

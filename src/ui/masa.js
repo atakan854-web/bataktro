@@ -8,6 +8,7 @@ import { connect, lanAvailable } from '../net/connect.js';
 import {
   app,
   avatar,
+  winReason,
   btn,
   card,
   dialog,
@@ -55,7 +56,7 @@ export async function lobby(p, invite = '') {
   const returning = code && code === last;
   app.className = 'masa';
   const deck = loadout(p.changes);
-  const section = `<section class="center"><h1>Multiplayer</h1><p>2–6 players · 3 rounds · 5 tricks per round</p><small>Your deck · ${deck.cards.length} cards · ${deck.used}/${craftLimit} upgrade points</small><div class="row wrap">${jokerList(deck.held)}</div><small>${deck.held.length ? 'Meet your bid to earn up to 4 bonus points per round.' : 'Jokers you collect in Solo work here too.'}</small>
+  const section = `<section class="center"><h1>Multiplayer</h1><p>2–6 players · 3 rounds · 5 tricks per round</p><small>Your deck · ${deck.cards.length} cards · ${deck.used}/${craftLimit} upgrade points</small><div class="row wrap">${jokerList(deck.held)}</div><small>${deck.held.length ? 'Earn up to 4 bonus points per round. A missed winning bid cancels your bonus.' : 'Jokers you collect in Solo work here too.'}</small>
   <label>Your name<input id="player" value="${esc(p.name)}" maxlength="18"></label>
   ${btn('host', 'Host a game', 'wide goldbtn', true)}
   <div class="divider">or</div>
@@ -84,17 +85,16 @@ export async function lobby(p, invite = '') {
 function roster() {
   return m.players
     .map((p, i) => {
-      let status = 'Bid ' + p.bid + ' · Won ' + p.taken + ' · ' + p.points + ' pts';
+      const role = m.contract < 0 ? 'Passed' : i === m.contract ? 'Lead bidder' : 'Defending';
+      const bid = p.bid ? ' · Bid ' + p.bid : m.contract >= 0 ? ' · Passed' : '';
+      let status = role + bid + ' · Won ' + p.taken + ' · ' + p.points + ' pts';
       if (m.phase === 'lobby')
         status = (i === 0 ? 'Host · ' : '') + p.used + ' / ' + craftLimit + ' upgrade points';
-      if (m.phase === 'bid') status = (p.ready ? 'Bid placed' : 'Bidding…') + ' · ' + p.points + ' pts';
+      if (m.phase === 'bid') status = (p.ready ? 'Locked in' : 'Bidding…') + ' · ' + p.points + ' pts';
       if (p.offline) status = i === 0 ? 'Host disconnected' : 'Disconnected';
       if (m.phase === 'lobby' && p.held.length) status += ' · ' + p.held.map((id) => jokers[id][0]).join(', ');
       if (m.phase !== 'lobby' && p.edge)
-        status +=
-          m.phase === 'reveal' && m.trick === 5 && p.taken < p.bid
-            ? ' · Missed bid, no bonus'
-            : ' · Deck bonus +' + p.edge + '/4';
+        status += p.delta < 0 ? ' · Missed bid, no bonus' : ' · Deck bonus +' + p.edge + '/4';
       const ready = p.ready && m.phase === 'bid';
       const sign = p.bot ? ' · Bot' : p.substitute ? ' · Bot filling in' : i === m.seat ? ' · You' : '';
       return `<div class="line rule"><span>${avatar(p)} ${esc(p.name)}${sign}${i === m.contract ? ' · ×2' : ''}
@@ -119,28 +119,40 @@ function spread() {
     const info = player.offline ? 'Offline' : active ? 'Turn' : lit ? (m.winner === i ? 'Won' : 'Ahead') : '';
     return `<li class="${active ? 'current' : lit ? 'leading' : ''}">
       <b title="${esc(player.name)}">${nameOf(i)}</b>
-      <small>${player.taken}/${player.bid}${i === m.contract ? ' ×2' : ''}</small>
+      <small>${i === m.contract ? player.taken + '/' + player.bid + ' ×2' : 'Won ' + player.taken}</small>
       ${played ? displayCard(played.card) : `<span class="empty-card">${offset + 1}</span>`}
       <small>${info}</small></li>`;
   });
   return `<ol class="trick-order peek" aria-label="Turn order">${seats.join('')}</ol>`;
 }
+const trickCount = (n) => n + (n === 1 ? ' trick' : ' tricks');
+function objective() {
+  if (m.contract < 0) return 'Everyone passed · Win tricks without risking a penalty';
+  const bidder = m.players[m.contract];
+  const mine = m.seat === m.contract;
+  const left = bidder.bid - bidder.taken;
+  const remaining = 6 - m.trick - Number(m.phase === 'reveal');
+  if (left <= 0) return mine ? 'Bid met · +2 per extra trick' : 'Bid met · +10 per trick for defenders';
+  if (left > remaining)
+    return mine ? 'Bid missed · −' + 20 * bidder.bid + ' points' : 'Bid stopped · +10 per trick';
+  if (mine) return 'Win ' + trickCount(left) + ' to meet your bid';
+  const goal = left + (bidder.taken ? ' more' : '') + (left === 1 ? ' trick' : ' tricks');
+  return 'Stop ' + nameOf(m.contract) + ' from winning ' + goal + ' · +10 per trick';
+}
 function playArea(me) {
   const mine = m.turn === m.seat;
-  const { cards, rule, suit: required, rank } = obligation(m.hand, m.table, m.koz);
+  const { cards, rule, suit: required, rank, match } = obligation(m.hand, m.table, m.koz);
   const suitName = suitNames[required]?.toLowerCase();
+  const labelRank = (n) => rankLabel(/** @type {import('../core/cards.js').Rank} */ (n));
   const hints = {
-    lead: 'Play any card to start the trick.',
-    follow: 'Match the suit. Play ' + suitName + '.',
-    cut: 'You can’t match the suit. Play a trump card.',
-    raise:
-      'Beat the ' +
-      rankLabel(/** @type {import('../core/cards.js').Rank} */ (rank)) +
-      ' of ' +
-      suitName +
-      ' in the same suit.',
-    free: 'No matching suit or trump. Play any card.',
+    lead: 'Play any card to start the trick',
+    follow: 'Play ' + suitName,
+    cut: 'Play a trump card',
+    raise: 'Play a ' + suitName?.slice(0, -1) + ' higher than ' + labelRank(rank),
+    free: 'Play any card',
+    match: 'Match the ' + labelRank(match || rank),
   };
+  const instruction = hints[rule] + (match && rule !== 'match' ? ' or match the ' + labelRank(match) : '') + '.';
   const buttons = sortCards(m.hand, 'suit').map((c) => {
     const trump = suitOf(c, m.koz) === m.koz;
     const label =
@@ -161,24 +173,21 @@ function playArea(me) {
       ? 'Waiting for ' + nameOf(m.turn)
       : nameOf(m.turn) + ' is choosing a card';
   return `<div role="status"><h2 class="${mine ? 'gold' : ''}">${headline}</h2>
-    <small>${mine ? hints[rule] : 'Tricks won ' + me.taken + ' · Your bid ' + me.bid}</small></div>
+    <small>${mine ? instruction : 'You won ' + trickCount(me.taken) + ' this round.'}</small></div>
     <div class="peek table-hand ${mine ? 'my-turn' : ''}">${buttons.join('')}</div>`;
 }
 function reveal() {
-  const best = m.table.find((play) => play.seat === m.winner).card;
-  const tied =
-    m.table.filter(({ card: c }) => c.rank === best.rank && suitOf(c, m.koz) === suitOf(best, m.koz)).length > 1;
   return `<h2 class="gold" role="status">${m.seat === m.winner ? 'You won the trick!' : nameOf(m.winner) + ' won the trick!'}</h2>
-    ${m.triggers?.length ? `<small class="gold">${esc(m.triggers.join(' · '))} · Deck bonus ${m.players[m.winner].edge}/4${m.players[m.winner].taken < m.players[m.winner].bid ? (m.trick === 5 ? ' · Missed bid, no bonus' : ' · Only if the bid is met') : ''}</small>` : ''}
+    ${m.triggers?.length ? `<small class="gold">${esc(m.triggers.join(' · '))} · Deck bonus ${m.players[m.winner].edge}/4${m.winner === m.contract && m.players[m.winner].taken < m.players[m.winner].bid ? (m.trick === 5 ? ' · Missed bid, no bonus' : ' · Only if the bid is met') : ''}</small>` : ''}
     ${!m.seat && m.trick < 5 ? btn('pace', advance ? 'Auto-advance · 3s ✓' : 'Auto-advance', 'small') : ''}
-    ${tied ? '<small>If two cards tie, the first one played wins.</small>' : ''}
+    <small>${winReason(m.table, m.winner, m.koz)}</small>
     ${
       m.trick === 5
-        ? `<h3>Round scores</h3><small>Tricks won / Bid · This round → Total</small>
+        ? `<h3>Round scores</h3><small>This round → Total</small>
       ${m.players
         .map(
           (p, i) =>
-            `<div class="line rule"><span>${nameOf(i)} ${i === m.contract ? '×2' : ''} · ${p.taken}/${p.bid} ${p.delta < 0 ? ' · Missed bid' : p.edge ? ' · Deck bonus +' + p.edge : ''}</span>
+            `<div class="line rule"><span>${nameOf(i)} · ${i === m.contract ? p.taken + '/' + p.bid + ' ×2' : trickCount(p.taken)}${p.delta < 0 ? ' · Missed bid' : p.edge ? ' · Deck bonus +' + p.edge : ''}</span>
           <b>${signed(p.delta)} → ${p.points}</b></div>`,
         )
         .join('')}`
@@ -202,9 +211,9 @@ function table(me) {
   return `<div class="line">${roundInfo()}${btn('seats', 'Scores', 'small')}</div>
     <div class="status"><div class="kozum">${suit(m.koz)}
     <div><small>Trump</small><strong>${suitNames[m.koz]}</strong></div></div>
-    <div class="table-contract"><small>Lead bidder · Bid ${m.players[m.contract].bid}</small><b>${nameOf(m.contract)} ×2</b></div></div>
-    ${me.held.length || me.edge ? `<div class="row wrap pvp-row">${jokerList(me.held)}<small>${m.trick === 5 && m.phase === 'reveal' && me.taken < me.bid ? 'Missed bid · No bonus' : 'Deck bonus +' + me.edge + '/4' + (me.edge === 4 ? ' · Max' : '')}</small></div>` : ''}
-    <small class="trick-label">Turn order · Tricks won / Bid</small>${spread()}
+    <div class="table-contract">${m.contract < 0 ? '<small>No bid</small><b>+10 per trick</b>' : '<small>Lead bidder · Bid ' + m.players[m.contract].bid + '</small><b>' + nameOf(m.contract) + ' ×2</b>'}</div></div>
+    ${me.held.length || me.edge ? `<div class="row wrap pvp-row">${jokerList(me.held)}<small>${me.delta < 0 ? 'Missed bid · No bonus' : 'Deck bonus +' + me.edge + '/4' + (me.edge === 4 ? ' · Max' : '')}</small></div>` : ''}
+    <small class="trick-label">${objective()}</small>${spread()}
     ${m.phase === 'play' ? playArea(me) : reveal()}`;
 }
 function promptFor(me) {
@@ -213,29 +222,34 @@ function promptFor(me) {
     return n === 1 ? '1 card' : n + ' cards';
   };
   const bidding = m.phase === 'bid' && !me.ready,
-    choosing = m.phase === 'koz' && m.seat === m.contract;
+    choosing = m.phase === 'koz' && m.seat === m.turn;
   const title = bidding
     ? 'How many tricks can you win?'
     : choosing
       ? 'Choose the trump suit'
       : m.phase === 'koz'
-        ? esc(m.players[m.contract].name) + ' is choosing the trump suit'
-        : 'Your secret bid · ' + me.bid;
+        ? nameOf(m.turn) + ' is choosing the trump suit'
+        : me.bid
+          ? 'Your secret bid · ' + me.bid
+          : 'You passed · Waiting for bids';
   return `<h2>${title}</h2>${roundInfo()}
     <div class="peek bid-cards">${sortCards(m.hand, 'suit').map(card).join('')}</div>
     <div class="row wrap">${jokerList(me.held)}</div>
     ${
       bidding
-        ? `<div class="row bids">${[1, 2, 3, 4, 5].map((n) => btn('move:bid:' + n, n + `<small>+${10 * n} / −${10 * n}</small>`, 'goldbtn bid-value', false, 'Bid ' + n + ' · Win ' + 10 * n + ' or lose ' + 10 * n)).join('')}</div>
-      <p>Make your bid to earn the points shown, plus 1 per extra trick. Fall short and lose the amount shown. Bids stay secret. The highest bidder picks trump, plays first and doubles the result. Ties go to the earlier seat.</p>`
+        ? `<div class="row bids">${[1, 2, 3, 4, 5].map((n) => btn('move:bid:' + n, n + `<small>+${20 * n} / −${20 * n}</small>`, 'goldbtn bid-value', false, 'Bid ' + n + ' · Win ' + 20 * n + ' or lose ' + 20 * n)).join('')}</div>
+      ${btn('move:bid:0', 'Pass · +10 per trick · No penalty', 'wide pass')}
+      <p class="bid-help">Bids stay hidden until everyone chooses. The highest bidder picks trump and plays first. Tied bids go to the earlier seat. Meet the winning bid for the points shown, plus 2 per extra trick. Miss it and lose the amount shown.</p>
+      <p class="bid-help">Everyone else defends for 10 points per trick. If all pass, the first turn rotates and nobody risks a penalty.</p>`
         : ''
     }
     ${
       choosing
         ? `<div class="row bids pick-suit">${SUITS.map((s) => btn('move:koz:' + s, suit(s) + '<small>' + suitNames[s] + '</small><small>' + countCards(s) + '</small>', '', false, suitNames[s])).join('')}</div>
-      <p>Pick the suit that beats all others. The highest trump wins the trick. If two cards tie, the first one played wins.</p>`
+      <p>Pick the suit that beats all others. The highest trump wins the trick. The last matching card wins a tie.</p>`
         : ''
     }
+    ${m.phase === 'koz' ? `<p class="bid-help gold">${m.contract < 0 ? 'Everyone passed. ' + (choosing ? 'You lead' : nameOf(m.turn) + ' leads') + ' this round. Everyone earns 10 points per trick.' : objective()}</p>` : ''}
     ${roster()}`;
 }
 
@@ -283,7 +297,7 @@ function draw() {
     content += '<p class="gold">The host disconnected. Waiting for them to rejoin.</p>';
   if (host && ['play', 'bid', 'koz'].includes(phase))
     m.players.forEach((p, i) => {
-      if (p.offline && (phase === 'play' || (phase === 'koz' ? m.contract === i : !p.ready)))
+      if (p.offline && (phase === 'play' || (phase === 'koz' ? m.turn === i : !p.ready)))
         content += btn('auto:' + i, 'Let a bot play until ' + esc(p.name) + ' returns', 'wide');
     });
   app.innerHTML = start + content + '</section>';

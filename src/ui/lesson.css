@@ -4,9 +4,10 @@
 }
 .lesson h3 {
   font: var(--display);
-  font-size: 36px;
+  font-size: clamp(28px, 8.8vw, 36px);
   margin: 4px 0;
   color: var(--gold);
+  text-wrap: balance;
 }
 .lesson .result {
   font: var(--display);
@@ -18,6 +19,7 @@
   line-height: 1.45;
   margin: 10px auto 16px;
   max-width: 39ch;
+  text-wrap: pretty;
 }
 .demo-row {
   display: flex;
@@ -52,4 +54,20 @@
 .lesson .text {
   margin-top: 8px;
   color: #c7cbff;
+}
+@media (max-height: 730px) {
+  .lesson {
+    margin-top: 6px;
+  }
+  .lesson p {
+    font-size: 15px;
+    line-height: 1.35;
+    margin: 8px auto 12px;
+  }
+  .lesson .demo-row {
+    margin-bottom: 12px;
+  }
+  .lesson .text {
+    margin-top: 4px;
+  }
 }

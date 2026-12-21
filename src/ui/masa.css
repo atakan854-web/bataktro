@@ -7,7 +7,8 @@
   font-size: 32px;
 }
 .masa .pick-suit small {
-  font-size: 13px;
+  font-size: clamp(10px, 3.25vw, 13px);
+  white-space: nowrap;
 }
 .masa .rule {
   padding-block: 10px;
@@ -35,6 +36,7 @@
   flex: 0 1 min(18%, 14dvh, 112px);
 }
 .masa .table-contract {
+  min-width: 0;
   text-align: right;
 }
 .masa .status {
@@ -44,6 +46,8 @@
 .masa .trick-label {
   margin-top: clamp(12px, 3dvh, 36px);
   color: #efc684;
+  font-weight: 600;
+  text-wrap: balance;
 }
 .masa .trick-order {
   list-style: none;
@@ -238,10 +242,35 @@
   white-space: nowrap;
 }
 @media (max-width: 390px) {
+  .masa .bid-value small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 440px) {
   .masa .row.bids {
     gap: 4px;
   }
+  .masa .row.bids:not(.pick-suit) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr) 1.2fr;
+  }
+}
+.masa .pass {
+  margin: 10px 0 5px;
+  min-height: 44px;
+  font-size: clamp(16px, 5vw, 19px);
+}
+.masa .bid-help {
+  margin: 8px auto;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.masa .bid-cards {
+  margin-block: 10px;
+}
+@media (max-width: 360px) {
   .masa .bid-value small {
-    font-size: 11px;
+    font-size: 10px;
   }
 }

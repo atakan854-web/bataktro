@@ -27,9 +27,9 @@ const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1
 const snap = (id) => p.screenshot({ path: 'renders/review/' + id + '.png', fullPage: true });
 try {
   const trace = [];
-  const run = simulate('KOZ7', [], trace);
+  const run = simulate('KOZ10', [], trace);
   assert.equal(run.cleared, 18);
-  await p.goto(url + '?seed=KOZ7');
+  await p.goto(url + '?seed=KOZ10');
   await click('solo');
   let count = 0,
     scanned = false;

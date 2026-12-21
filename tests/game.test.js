@@ -42,16 +42,15 @@ it('round-trips a Turkish profile and rejects corruption', async () => {
   await expect(restore(code.replace('BTK1-', 'BTK1-0'))).rejects.toThrow();
 });
 it('replays the same deal after saving and pays interest, bid and hands', () => {
-  const r = newRun('ÇAY', []);
+  const r = newRun('KOZ13', []);
   r.round.target = 1;
-  r.round.koz = 'C';
   r.money = 10;
-  bid(r, 1);
+  bid(r, 4);
   const clone = JSON.parse(JSON.stringify(r));
-  const ids = ['C14'];
-  expect(play(r, ids)).toEqual(play(clone, ids));
+  for (const id of ['S14', 'S12', 'S9', 'S2']) expect(play(r, [id])).toEqual(play(clone, [id]));
   claim(r);
-  expect(r.money).toBe(19);
+  expect(r.reward).toMatchObject({ wager: 9, interest: 2, spare: 2 });
+  expect(r.money).toBe(26);
   expect(r.phase).toBe('shop');
   const id = r.offers[0].id;
   buy(r, 0);
@@ -80,7 +79,7 @@ it('banks only earned changes once and enforces pick count', () => {
   expect(picks(r)).toBe(4);
 });
 it('completes a full seeded 18-round run without overriding rules', () => {
-  const run = simulate('KOZ7');
+  const run = simulate('KOZ2');
   expect(run.cleared).toBe(18);
   expect(picks(run)).toBe(5);
 });
@@ -119,6 +118,9 @@ it.each([2, 3, 4, 5, 6])('plays to completion and hides bids and cards for %i se
 it('settles both sides of a contract', () => {
   expect(settlement({ bid: 2, taken: 3, held: [] }, true)).toBe(42);
   expect(settlement({ bid: 2, taken: 1, held: [] }, true)).toBe(-40);
+  expect(settlement({ bid: 2, taken: 1, edge: 4 }, false)).toBe(14);
+  expect(settlement({ bid: 0, taken: 3, edge: 0 }, false)).toBe(30);
+  expect(settlement({ bid: 0, taken: 0, edge: 0 }, false)).toBe(0);
 });
 it('reconnects with a private key and rejects a non-host start', () => {
   const r = new Room('seed');
@@ -185,7 +187,7 @@ it('allows a human and five bots to play all 15 tricks and settle', async () => 
 
 it('can lose on the opening table and still reach Kasa', () => {
   const r = newRun('ILK', []);
-  bid(r, 1);
+  bid(r, r.round.rival.bid + 1);
   const s = r.round;
   s.target = 1e6;
   while (r.phase === 'play') play(r, [legalCards(s.hand, s.table, s.koz)[0].id]);

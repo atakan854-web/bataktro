@@ -1,16 +1,17 @@
-# Bataktro · Orbit v1.5
+# Bataktro · Orbit v1.6
 
-Durum: active — codex — 2026-12-21 14:24
+Durum: active — codex — 2026-12-21 17:22
 Son agent: codex (gpt-6.3-astra, effort high)
-Son oturum: 2026-12-21 14:24
-Son log: handoff/log/2026-12-21-1424-codex.md
+Son oturum: 2026-12-21 17:22
+Son log: handoff/log/2026-12-21-1722-codex.md
 
 ## Güncel sürüm
 
 - [Chrome](http://localhost:4173/) ve [tek dosyalık oyun](../renders/final/Bataktro.html). Oyun İngilizce. Ana tema Orbit. Başka tema veya DLC üzerinde çalışma yok.
+- Eşitlikte en son eşleşen kart kazanır. İlk renk sabit, koz üstün. Pas veren rakibi batırmaya çalışır. Solo savunmasında yasal açık kart takası ve Undo var. İhale ödemesi tekrar denemeye taşınır.
 - Solo gerçek dört kişilik löve, Sidecard, 18 blind, sektörel ilerleme, 6 tarz, 48 damga, Daily Deal ve Endless içeriyor. Kayıtlar yerel. İlk öğretici How to play düğmesinde. [Kılavuz](../README.md).
 - Aynı ağda 2–6 oyunculu PvP. Kalıcı desteden 4 puan kart değişikliği ve 3 joker taşınıyor. Tur bonusu en fazla +4. Kayıt farklı cihazlara Profile içindeki kodla aktarılıyor.
-- 81 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Test notları](log/2026-12-21-1424-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
+- 94 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Test notları](log/2026-12-21-1722-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
 - Motor değişmedi. Remote değiştirilmedi. Yayın ve push yok.
 
 ## Sıradaki

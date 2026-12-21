@@ -558,3 +558,134 @@ dialog .first-hand .paper {
 dialog .first-hand .paper small {
   display: none;
 }
+.auction .bidder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.bidder svg {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.auction .bidder h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(26px, 4dvh, 36px);
+}
+.bidder small {
+  margin-left: auto;
+  font-size: 13px;
+}
+.raise-copy {
+  text-align: left;
+  font-size: 14px;
+  margin: 5px 0 8px;
+}
+.offer-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.offer-row > * {
+  display: grid;
+  grid-template-rows: 30px 17px 17px;
+  align-items: center;
+  gap: 0;
+  padding: 3px 1px 7px;
+  border: 2px solid transparent;
+}
+.offer-row button {
+  flex: 1;
+  padding-inline: 0;
+  border-color: #64699b;
+}
+.offer-row button.goldbtn {
+  border-color: #baffed;
+}
+.offer-row strong,
+.pass-bid strong {
+  font: var(--display);
+  font-size: 32px;
+}
+.offer-row small {
+  font-size: 14px;
+  color: inherit;
+}
+.offer-row button:not(.goldbtn) small:first-of-type {
+  color: #a9ffda;
+}
+.offer-row button:not(.goldbtn) small:last-child {
+  color: #ffb19b;
+}
+.offer-row > div {
+  text-align: left;
+}
+.offer-row > div small {
+  font-size: 12px;
+}
+.pass-bid.wide {
+  margin: 10px 0 0;
+  gap: 20px;
+  text-align: left;
+  padding: 8px 10px 11px;
+}
+.pass-bid span {
+  font:
+    400 14px/1.35 Rubik,
+    sans-serif;
+}
+@media (max-width: 420px) {
+  .offer-row {
+    gap: 3px;
+  }
+  .raise-copy,
+  .pass-bid span {
+    font-size: 13px;
+  }
+  .offer-row small {
+    font-size: 12px;
+  }
+  .pass-bid.wide {
+    gap: 11px;
+  }
+  .bidder small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .offer-row strong {
+    font-size: 26px;
+  }
+  .offer-row small {
+    font-size: 11px;
+  }
+  .pass-bid span {
+    font-size: 12px;
+  }
+  .bidder svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (min-width: 921px) and (max-height: 815px) {
+  #app:has(.auction) {
+    gap: 5px;
+    padding-block: 10px;
+  }
+  .auction .route,
+  .auction .deal-label,
+  .auction .side-intro,
+  .auction h1 {
+    margin-block: 6px;
+  }
+  .auction .bidder {
+    margin-top: 5px;
+  }
+}
+.shop-win b {
+  white-space: normal;
+  text-align: right;
+}
