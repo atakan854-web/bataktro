@@ -1,0 +1,211 @@
+.auction {
+  text-align: center;
+  margin: auto 0;
+}
+.auction .route {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 10px 0 18px;
+}
+.route span {
+  display: flex;
+  gap: 3px;
+}
+.route i {
+  flex: 1;
+  height: 5px;
+  background: #092824;
+  box-shadow: 0 1px #ffffff22;
+  border-radius: 5px;
+}
+.route .done {
+  background: #79c7aa;
+}
+.route .now {
+  background: var(--gold);
+  box-shadow: 0 0 10px #ffc04b75;
+}
+.auction h1 {
+  font-size: clamp(32px, 5dvh, 46px);
+  margin: 10px 0 14px;
+}
+.auction h2 {
+  font-size: clamp(21px, 3.4dvh, 28px);
+  margin: 18px 0 10px;
+}
+.auction .offer {
+  padding: 12px;
+}
+.auction .offer strong {
+  font-size: clamp(23px, 4dvh, 32px);
+}
+.auction .offer .suit {
+  padding-right: 5px;
+}
+.auction .deal-label {
+  margin: 18px 0 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.deal-label small {
+  font-weight: 400;
+}
+.auction .first-hand {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: clamp(3px, 0.6vw, 7px);
+  margin: 0 auto 13px;
+}
+.first-hand > span {
+  min-width: 0;
+  position: relative;
+  animation: deal 0.2s backwards;
+  animation-delay: calc(var(--i) * 26ms);
+}
+.first-hand .paper {
+  height: 100%;
+  font-size: clamp(15px, 4vw, 24px);
+}
+.first-hand .paper small {
+  font-size: clamp(6px, 1.5vw, 9px);
+  overflow-wrap: anywhere;
+}
+.first-hand .trump .paper {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 4px 9px #0006;
+  background: #ffe3a1;
+}
+.first-hand .trump:after {
+  content: '◆';
+  position: absolute;
+  bottom: -10px;
+  color: var(--gold);
+  font-size: 13px;
+  text-shadow: 0 1px 3px var(--ink);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.auction .grid {
+  margin: 10px 0 14px;
+}
+.auction .grid button {
+  padding: 10px;
+  gap: 4px;
+  min-height: 68px;
+}
+.auction .grid small {
+  display: flex;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.auction .gain {
+  color: #acffce;
+}
+.auction .loss {
+  color: #ffb7a2;
+}
+.auction .risk {
+  font-size: 14px;
+  max-width: 46ch;
+  text-wrap: pretty;
+  margin: 12px auto;
+}
+.auction .risk b {
+  color: var(--gold);
+}
+.auction + .foot {
+  margin-top: 0;
+  font-size: 14px;
+}
+.auction .perks {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+.auction .perks .tag {
+  font-size: 12px;
+  min-height: 29px;
+  padding: 6px 9px;
+}
+.auction .perks:empty {
+  display: none;
+}
+.auction .fal {
+  background: #c8d8ff;
+}
+.craft {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  font-size: 26px;
+  margin-top: 16px;
+}
+.craft .paper {
+  width: 86px;
+}
+@media (min-width: 560px) {
+  .auction .grid.bids {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .auction .grid.bids.force {
+    grid-template-columns: 1fr 1fr;
+  }
+  .auction .grid.bids button {
+    padding: 16px 6px;
+  }
+  .auction .grid.bids button small {
+    gap: 7px;
+  }
+}
+@media (max-height: 730px) {
+  #app:has(.auction) {
+    gap: 8px;
+    padding-block: 18px;
+  }
+  .auction .route {
+    margin: 6px 0 10px;
+  }
+  .auction h1 {
+    margin: 6px 0 10px;
+    font-size: 28px;
+  }
+  .auction .deal-label {
+    margin: 10px 0;
+  }
+  .auction .offer {
+    padding: 7px;
+  }
+  .auction h2 {
+    margin: 10px 0 6px;
+  }
+  .auction .risk {
+    font-size: 13px;
+    line-height: 1.32;
+    margin: 9px auto;
+  }
+  .auction .grid.bids {
+    gap: 9px;
+    margin: 8px auto 12px;
+  }
+  .auction .grid.bids button {
+    padding: 5px;
+    min-height: 56px;
+    font-size: 21px;
+  }
+}
+@media (max-width: 360px) {
+  .deal-label small,
+  .auction .deal-label {
+    font-size: 12px;
+  }
+  .auction .grid.bids small {
+    gap: 6px;
+    font-size: 12px;
+  }
+}

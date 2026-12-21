@@ -59,6 +59,7 @@ export function installLan({ httpServer, middlewares }) {
           room = rooms.get(code);
           if (!room) throw Error('Masa bulunamadı. Kodu kontrol et.');
           slot = room.attach(msg.secret, msg.profile, send);
+          if (slot === room.seats[0]) clearTimeout(room.expiry);
         }
       } catch (e) {
         send({ error: e.message });
@@ -74,7 +75,7 @@ export function installLan({ httpServer, middlewares }) {
       } else {
         room.detach(slot);
         if (host)
-          setTimeout(() => {
+          room.expiry = setTimeout(() => {
             if (!slot.send && rooms.get(code) === room) {
               rooms.delete(code);
               room.seats.forEach((s) => s.send?.({ closed: true }));

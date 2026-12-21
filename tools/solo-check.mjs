@@ -54,6 +54,9 @@ try {
   await p.reload();
   await click('solo');
   assert.equal((await read()).run.picked.length, 1);
+  await click('unbank:0');
+  assert.equal((await read()).run.picked.length, 0);
+  await click('bank:0');
   await click('finish');
   if (await el('confirm').count()) await click('confirm');
   await click('export');

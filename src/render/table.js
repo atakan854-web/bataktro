@@ -141,6 +141,15 @@ export class TableView {
     this.layoutHand(true);
   }
 
+  /** Keep spent kickers distinct from the scoring part of the selection.
+   * @param {readonly string[]} ids */
+  markUnused(ids) {
+    for (const [id, object] of this.objects) {
+      const face = /** @type {THREE.MeshBasicMaterial} */ (data(object).face.material);
+      face.color.setHex(ids.includes(id) ? 0x9aa49f : 0xffffff);
+    }
+  }
+
   relayout() {
     this.layoutHand(false);
     this.layoutPlayed(false);
@@ -179,7 +188,7 @@ export class TableView {
         const o = this.objects.get(id);
         if (!o) return Promise.resolve();
         const off = i - (n - 1) / 2;
-        const y = m.playY - (scoringIds.includes(id) ? m.cardPx * 0.2 : 0);
+        const y = Math.max(m.top + 25 + m.cardH / 2, m.playY) + (scoringIds.includes(id) ? 0 : m.cardPx * 0.12);
         const pos = this.ctx.pxToWorld(m.cx + off * spacing, y);
         pos.z = 1 + i * 0.02;
         o.scale.setScalar(m.worldW);

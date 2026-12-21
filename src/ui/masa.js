@@ -1,6 +1,7 @@
 // @ts-check
+import './masa.css';
 import gsap from 'gsap';
-import { SUITS, sortCards } from '../core/cards.js';
+import { SUITS, sortCards, hasSuit } from '../core/cards.js';
 import { connect, lanAvailable } from '../net/connect.js';
 import {
   app,
@@ -31,10 +32,11 @@ let m,
 let inviteOrigin = location.origin;
 const link = () => inviteOrigin + location.pathname + '?masa=' + code;
 const ranking = () => [...m.players].sort((a, b) => b.points - a.points);
+const rank = (p) => ranking().findIndex((other) => other.points === p.points) + 1;
 const share = () =>
   'Bataktro Masa — ' +
   ranking()
-    .map((p, i) => `${i + 1}. ${p.name} ${p.points}`)
+    .map((p) => `${rank(p)}. ${p.name} ${p.points}`)
     .join(' · ');
 export function closeRoom() {
   connection?.stop();
@@ -45,15 +47,23 @@ export function closeRoom() {
   clearBoard();
 }
 export async function lobby(p, invite = '') {
-  code = invite;
+  const last = sessionStorage.getItem('bataktro.lastRoom');
+  code = invite || last || '';
+  const returning = code && code === last;
+  app.className = 'masa';
   const section = `<section class="center"><h1>Masa</h1><p>2–6 oyuncu · 3 el · 5 löve</p>
   <label>Masadaki adın<input id="player" value="${esc(p.name)}" maxlength="18"></label>
   ${btn('host', 'Masa kur', 'wide goldbtn', true)}
   <div class="divider">veya</div>
   <input id="room" aria-label="Masa kodu" maxlength="4" autocapitalize="characters" placeholder="Masa kodu" value="${esc(code)}">
-  ${btn('join', 'Masaya otur', 'wide vermilion', true)}
+  ${btn('join', returning ? 'Masaya dön' : 'Masaya otur', 'wide vermilion', true)}
   <p id="net"></p><p class="gold" id="error">${esc(error)}</p></section>`;
   app.innerHTML = top('Masalar') + section;
+  $('room').addEventListener('input', (e) => {
+    const field = /** @type {HTMLInputElement} */ (e.target);
+    field.value = field.value.toUpperCase().replaceAll('İ', 'I');
+    app.querySelector('button[data-go="join"]').textContent = field.value === last ? 'Masaya dön' : 'Masaya otur';
+  });
   const local = await lanAvailable();
   lan = !!local;
   inviteOrigin = local?.origin || location.origin;
@@ -66,74 +76,138 @@ export async function lobby(p, invite = '') {
       ? 'Aynı Wi-Fi’daki arkadaşların bağlantınla katılabilir. Tek başınaysan masaya bot ekle.'
       : 'PeerJS ile bağlanırsın. Masa sahibinin sekmesi açık kalmalı.';
 }
+
 function roster() {
   return m.players
-    .map(
-      (
-        p,
-        i,
-      ) => `<div class="line rule"><span>${avatar(p)} ${esc(p.name)} ${i === m.seat ? '· Sen' : ''} ${p.bot ? '· Bot' : ''} ${i === m.contract ? '· ×2' : ''}
-    <small>${p.offline ? 'Bağlantı kesildi' : m.phase === 'lobby' ? p.budget + ' / 30 puan' : m.phase === 'bid' ? (p.ready ? 'Hazır' : 'Teklif bekleniyor') : 'İhale ' + p.bid + ' · Aldığı ' + p.taken + ' · ' + p.points + ' puan'}</small></span>
-    ${!m.seat && p.bot && m.phase === 'lobby' ? btn('remove:' + i, 'Çıkar', 'small') : p.ready && m.phase !== 'lobby' ? '✓' : ''}</div>`,
-    )
+    .map((p, i) => {
+      let status = 'İhale ' + p.bid + ' · Aldığı ' + p.taken + ' · ' + p.points + ' puan';
+      if (m.phase === 'lobby') status = (i === 0 ? 'Masa sahibi · ' : '') + p.budget + ' / 30 deste puanı';
+      if (m.phase === 'bid') status = (p.ready ? 'Hazır' : 'Teklif bekleniyor') + ' · ' + p.points + ' puan';
+      if (p.offline) status = i === 0 ? 'Masa sahibinin bağlantısı kesildi' : 'Bağlantı kesildi';
+      const ready = p.ready && ['play', 'bid'].includes(m.phase);
+      const sign = p.bot ? ' · Bot' : p.substitute ? ' · Yedek bot' : i === m.seat ? ' · Sen' : '';
+      return `<div class="line rule"><span>${avatar(p)} ${esc(p.name)}${sign}${i === m.contract ? ' · ×2' : ''}
+      <small>${esc(status)}</small></span>
+      ${!m.seat && p.bot && m.phase === 'lobby' ? btn('remove:' + i, 'Çıkar', 'small') : ready ? '✓' : ''}</div>`;
+    })
     .join('');
 }
-function reveal() {
-  return `<h2>${esc(m.players[m.winner].name)} aldı!</h2>
-  ${m.reveal
-    .map(
-      (
-        { result, cards },
-        i,
-      ) => `<div class="line rule reveal ${m.winner === i ? 'won' : ''}" style="animation-delay:${i * 0.23}s">
-    <span>${esc(m.players[i].name)}<small>${result.handName}</small></span><div class="mini">${cards.map(card).join('')}</div>
-    <b class="tally">${fmt(result.score)}</b></div>`,
-    )
-    .join('')}
-  ${m.trick === 5 ? `<h3>El hesabı</h3>${m.players.map((p, i) => `<div class="line rule"><span>${esc(p.name)} ${i === m.contract ? '×2' : ''} · ${p.taken}/${p.bid} ${p.delta < 0 ? 'Battı!' : ''}</span><b>${p.delta > 0 ? '+' : ''}${p.delta} → ${p.points}</b></div>`).join('')}` : ''}
-  ${!m.seat ? btn('move:next', m.trick === 5 ? (m.deal === 3 ? 'Sonuçları gör' : 'Sonraki el') : 'Sonraki löve', 'wide goldbtn') : '<p>Masa sahibinin devam etmesi bekleniyor.</p>'}`;
+function locked() {
+  const { cards, result } = m.mine;
+  return `<div class="commitment"><div class="peek">${cards.map(card).join('')}</div>
+    <b>${esc(result.handName)} · ${fmt(result.chips)} × ${fmt(result.mult)} = ${fmt(result.score)}</b>
+    <small>Koz ${suit(m.koz)} · ${m.players.filter((p) => p.ready).length} / ${m.players.length} oyuncu hazır</small>
+    </div>`;
 }
+const signed = (n) => (n > 0 ? '+' + n : String(n));
+function reveal() {
+  const topScore = m.reveal[m.winner].result.score;
+  const tied = m.reveal.filter((r) => r.result.score === topScore).length > 1;
+  return `<h2>${m.seat === m.winner ? 'Löveyi aldın!' : esc(m.players[m.winner].name) + ' aldı!'}</h2>
+    <p>Koz ${suit(m.koz)} · ${esc(m.players[m.contract].name)} ihaleyi aldı ×2</p>
+    ${tied ? '<small>Eşitlikte önce oturan kazanır.</small>' : ''}
+    ${m.reveal
+      .map(({ result, cards }, i) => {
+        const p = m.players[i];
+        return `<div class="line rule reveal ${m.winner === i ? 'won' : ''}" style="animation-delay:${i * 0.19}s">
+        <span>${esc(p.name)}${i === m.seat ? ' · Sen' : ''}<small>${esc(result.handName)}</small><small>${p.taken}/${p.bid} löve</small></span>
+        <div class="mini">${cards.map((c) => `<span class="${result.scoringIds.includes(c.id) ? 'scored' : 'kicker'}">${card(c)}</span>`).join('')}</div>
+        <span class="result-total"><b class="tally">${fmt(result.score)}</b><small>${fmt(result.chips)} × ${fmt(result.mult)}</small></span>
+      </div>`;
+      })
+      .join('')}
+    ${
+      m.trick === 5
+        ? `<h3>El hesabı</h3><small>Alınan / teklif · Bu el → Toplam</small>
+      ${m.players
+        .map(
+          (
+            p,
+            i,
+          ) => `<div class="line rule"><span>${esc(p.name)} ${i === m.contract ? '×2' : ''} · ${p.taken}/${p.bid} ${p.delta < 0 ? 'Battı!' : ''}</span>
+          <b>${esc(signed(p.delta))} → ${esc(p.points)}</b></div>`,
+        )
+        .join('')}`
+        : ''
+    }
+    ${
+      !m.seat
+        ? btn(
+            'move:next',
+            m.trick === 5 ? (m.deal === 3 ? 'Sonuçları gör' : 'Sonraki el') : 'Sonraki löve',
+            'wide goldbtn',
+          )
+        : m.players[0].offline
+          ? '<p>Masa sahibinin yeniden bağlanması bekleniyor.</p>'
+          : '<p>Masa sahibinin devam etmesi bekleniyor.</p>'
+    }`;
+}
+function promptFor(me) {
+  const bidding = m.phase === 'bid' && !me.ready,
+    choosing = m.phase === 'koz' && m.seat === m.contract;
+  const title = bidding
+    ? 'Kaç löve alırsın?'
+    : choosing
+      ? 'Kozu seç'
+      : m.phase === 'koz'
+        ? esc(m.players[m.contract].name) + ' kozu seçiyor'
+        : m.phase === 'bid'
+          ? 'Teklifin gizli · ' + me.bid
+          : 'Elin kilitli';
+  return `<h2>${title}</h2>
+    ${m.mine ? locked() : `<div class="peek">${sortCards(m.hand).map(card).join('')}</div>`}
+    <div class="row wrap">${jokerList(me.held)}</div>
+    ${
+      bidding
+        ? `<div class="row bids">${[1, 2, 3, 4, 5].map((n) => btn('move:bid:' + n, n, 'goldbtn')).join('')}</div>
+      <p>Teklifin gizli. En yüksek teklifi veren kozu seçer, kazancı ve kaybı ikiye katlanır. Eşitlikte ilk koltuk öncelikli.</p>`
+        : ''
+    }
+    ${
+      choosing
+        ? `<div class="row bids pick-suit">${SUITS.map((s) => btn('move:koz:' + s, suit(s) + '<small>' + suitNames[s] + '</small><small>' + m.hand.filter((c) => hasSuit(c, s)).length + ' kart</small>', '', false, suitNames[s])).join('')}</div>
+      <p>Puan veren koz kartları iki kat fiş kazandırır.</p>`
+        : ''
+    }
+    ${roster()}`;
+}
+
 function draw() {
   const me = m.players[m.seat],
     phase = m.phase,
     host = !m.seat;
   if (phase === 'play' && !me.ready) return board(null, m);
   clearBoard();
-  app.className = '';
+  app.className = 'masa';
   const start = top('Masa · ' + esc(code), 'leave') + '<section class="center">';
   let content = '';
   if (phase === 'lobby')
     content = `<small>MASA KODU</small><h1 class="code">${esc(code)}</h1>
     ${btn('invite', 'Davet bağlantısını kopyala', 'small')}<h3>Oyuncular · ${m.players.length}/6</h3>${roster()}
+    ${host && m.players.length === 1 ? '<p class="inline-note">Bir arkadaşını davet et veya botla başla.</p>' : ''}
     ${host ? btn('bot', '+ Bot ekle', 'wide', m.players.length >= 6) + btn('move:start', 'Maçı başlat', 'goldbtn wide', m.players.length < 2) : '<p>Masa sahibinin başlatması bekleniyor.</p>'}`;
   else if (phase === 'end') {
     const best = ranking()[0];
     content = `<small>MASA SONUCU</small><h1>${ranking()[1].points === best.points ? 'Berabere!' : best === me ? 'Kazandın!' : esc(best.name) + ' kazandı!'}</h1>
+    <small>El puanları · Genel toplam</small>
     ${ranking()
       .map(
         (p, i) =>
-          `<div class="line rule"><span>${i + 1}. ${avatar(p)} ${esc(p.name)}</span><b>${p.points}</b></div>`,
+          `<div class="line rule"><span>${rank(p)}. ${avatar(p)} ${esc(p.name)}${p === me ? ' · Sen' : ''}<small>${esc(p.history?.map(signed).join(' · ') || '')}</small></span><b>${esc(p.points)}</b></div>`,
       )
       .join('')}
     ${btn('share', 'Sonucu kopyala', 'wide goldbtn')}${btn('exit', 'Ana menü', 'wide')}`;
   } else {
     content = `<div class="eyebrow">El ${m.deal} / 3 · Löve ${m.trick} / 5</div>`;
     if (phase === 'reveal') content += reveal();
-    else {
-      const bidding = phase === 'bid' && !me.ready,
-        choosing = phase === 'koz' && m.seat === m.contract;
-      content += `<h2>${bidding ? 'Kaç löve alırsın?' : choosing ? 'Kozu seç' : phase === 'koz' ? esc(m.players[m.contract].name) + ' kozu seçiyor' : phase === 'bid' ? 'Teklifin gizli · ' + me.bid : 'Elin kilitli'}</h2>
-      <div class="peek">${sortCards(m.hand).map(card).join('')}</div>
-      <div class="row wrap">${jokerList(me.held)}</div>
-      ${bidding ? `<div class="row bids">${[1, 2, 3, 4, 5].map((n) => btn('move:bid:' + n, n, 'goldbtn')).join('')}</div><p>En yüksek teklifi veren kozu seçer. Kazancı da kaybı da iki katına çıkar.</p>` : ''}
-      ${choosing ? `<div class="row bids">${SUITS.map((s) => btn('move:koz:' + s, suit(s), '', false, suitNames[s])).join('')}</div>` : ''}
-      ${roster()}`;
-    }
+    else content += promptFor(me);
   }
+  if (!host && m.players[0].offline && ['bid', 'koz', 'play'].includes(phase))
+    content += '<p class="gold">Masa sahibinin bağlantısı kesildi. Geri dönmesi bekleniyor.</p>';
   if (host && ['play', 'bid', 'koz'].includes(phase))
     m.players.forEach((p, i) => {
       if (p.offline && (phase === 'koz' ? m.contract === i : !p.ready))
-        content += btn('auto:' + i, esc(p.name) + ' yerine oynat', 'wide');
+        content += btn('auto:' + i, esc(p.name) + ' dönene kadar bot oynasın', 'wide');
     });
   app.innerHTML = start + content + '</section>';
   if (phase === 'reveal' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -142,16 +216,17 @@ function draw() {
       const tick = { v: 0 };
       gsap.to(tick, {
         v: events.length - 1,
-        delay: i * 0.23,
+        delay: i * 0.19,
         duration: 0.52,
         ease: 'none',
         onUpdate: () => {
           const event = events[Math.floor(tick.v)];
+          el.nextElementSibling.textContent = fmt(event.chips) + ' × ' + fmt(event.mult);
           el.textContent = fmt(Math.floor(event.chips * event.mult));
         },
         onComplete: () => {
           el.textContent = fmt(score);
-          tone(340 + i * 75);
+          if (el.isConnected) tone(340 + i * 75);
         },
       });
     });
@@ -172,6 +247,11 @@ export function masaAction(a, n, k, p, save, home) {
       if (msg.closed || (msg.error && !m)) {
         const reason = error || msg.error || 'Masa kapandı.';
         const prev = code;
+        if (
+          (!msg.error || (msg.error.includes('bulunamadı') && !m)) &&
+          prev === sessionStorage.getItem('bataktro.lastRoom')
+        )
+          sessionStorage.removeItem('bataktro.lastRoom');
         closeRoom();
         error = reason;
         modal.close();
@@ -180,6 +260,13 @@ export function masaAction(a, n, k, p, save, home) {
       else {
         const old = m;
         code = msg.code;
+        if (
+          msg.state.phase === 'end' ||
+          (msg.state.phase === 'lobby' && !msg.state.seat) ||
+          (!lan && !msg.state.seat)
+        )
+          sessionStorage.removeItem('bataktro.lastRoom');
+        else if (/^[A-Z]{4}$/.test(code)) sessionStorage.setItem('bataktro.lastRoom', code);
         m = { ...msg.state, code };
         if (m.phase === 'end' && old?.phase !== 'end') {
           const key = 'bataktro.result.' + code;
@@ -202,7 +289,7 @@ export function masaAction(a, n, k, p, save, home) {
   if (a === 'leave')
     return dialog(
       'Masadan ayrıl?',
-      `<p>${!m?.seat ? 'Masa sahibi ayrılırsa oyun devam edemez.' : 'Oyun sürüyorsa aynı sekmeden kodla geri dönebilirsin.'}</p>${btn('exit', 'Ayrıl', 'vermilion wide')}`,
+      `<p>${!m?.seat ? (lan && m.phase !== 'lobby' ? 'Masa iki dakika açık kalır. Aynı sekmede Masa’ya girerek geri dönebilirsin.' : 'Ayrılırsan masa kapanır.') : 'Oyun sürüyorsa aynı sekmeden kodla geri dönebilirsin.'}</p>${btn('exit', 'Ayrıl', 'vermilion wide')}`,
     );
   if (a === 'exit') {
     modal.close();

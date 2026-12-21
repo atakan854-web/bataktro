@@ -1,6 +1,6 @@
 // @ts-check
 import { build, check, colors } from './destem.js';
-import { SUITS } from './cards.js';
+import { SUITS, hasSuit } from './cards.js';
 import { createRound, discardCards, playCards } from './round.js';
 import { effects } from './jokers.js';
 
@@ -16,7 +16,19 @@ export function join(m, { name, color, changes }) {
   const { cards, held, budget } = build(changes);
   let label = name;
   for (let n = 2; m.players.some((p) => p.name === label); n++) label = name + ' ' + n;
-  m.players.push({ name: label, color, cards, held, budget, points: 0, taken: 0, bid: 0, locked: null, delta: 0 });
+  m.players.push({
+    name: label,
+    color,
+    cards,
+    held,
+    budget,
+    points: 0,
+    history: [],
+    taken: 0,
+    bid: 0,
+    locked: null,
+    delta: 0,
+  });
 }
 function deal(m) {
   m.phase = 'bid';
@@ -36,13 +48,18 @@ export function settlement(p, contract) {
   const base = hit ? 10 * p.bid * (p.held.includes('ihale') ? 2 : 1) + p.taken - p.bid : -10 * p.bid;
   return base * (contract ? 2 : 1);
 }
+// Only the owner sees this until every player has committed.
+function lockedPlay(p) {
+  const cards = p.locked.map((id) => p.round.hand.find((c) => c.id === id));
+  const { result, state } = playCards(p.round, p.locked, { jokers: effects(p.held, p.round) });
+  return { shown: { cards, result }, state };
+}
 function resolve(m) {
   m.phase = 'reveal';
   m.reveal = m.players.map((p) => {
-    const cards = p.locked.map((id) => p.round.hand.find((c) => c.id === id));
-    const { result, state } = playCards(p.round, p.locked, { jokers: effects(p.held, p.round) });
+    const { shown, state } = lockedPlay(p);
     p.round = state;
-    return { cards, result };
+    return shown;
   });
   const scores = m.reveal.map((r) => r.result.score);
   m.winner = scores.indexOf(Math.max(...scores));
@@ -51,6 +68,7 @@ function resolve(m) {
     m.players.forEach((p, i) => {
       p.delta = settlement(p, i === m.contract);
       p.points += p.delta;
+      p.history.push(p.delta);
     });
   }
 }
@@ -129,11 +147,13 @@ export function viewFor(m, seat) {
       held: p.held,
       budget: p.budget,
       points: p.points,
+      history: [...p.history],
       taken: p.taken,
       delta: p.delta,
       bid: phase === 'bid' && seat !== i ? null : p.bid,
       ready: phase === 'bid' ? !!p.bid : !!p.locked,
     })),
+    mine: phase === 'play' && me.locked ? lockedPlay(me).shown : null,
     hand: me.round?.hand,
     left: me.round?.discardsLeft,
     used: me.round?.discardsUsed,
@@ -142,9 +162,17 @@ export function viewFor(m, seat) {
 
 export function auto(m, i) {
   const p = m.players[i];
-  if (m.phase === 'bid' && !p.bid) action(m, i, { type: 'bid', value: 2 });
+  if (m.phase === 'bid' && !p.bid) {
+    const hand = p.round.hand;
+    const pairs = hand.length - new Set(hand.map((c) => c.rank)).size;
+    const suited = Math.max(...SUITS.map((s) => hand.filter((c) => hasSuit(c, s)).length));
+    // A big table leaves fewer tricks per person. Do not inspect opponents' cards or bids.
+    const strong = pairs >= 2 || suited >= 5;
+    const bid = m.players.length <= 3 ? (strong ? 3 : 2) : strong || suited === 4 ? 2 : 1;
+    action(m, i, { type: 'bid', value: bid });
+  }
   if (m.phase === 'koz' && m.contract === i) {
-    const count = (s) => p.round.hand.filter((c) => c.suit === s).length;
+    const count = (s) => p.round.hand.filter((c) => hasSuit(c, s)).length;
     action(m, i, { type: 'koz', value: [...SUITS].sort((a, b) => count(b) - count(a))[0] });
   }
   if (m.phase === 'play' && !p.locked) {

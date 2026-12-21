@@ -41,13 +41,23 @@ try {
   await b.emulateMedia({ reducedMotion: 'no-preference' });
   await click(b, 'solo');
   await snap(b, 'bid');
+  assert.equal(await b.locator('.first-hand .trump').count(), 3);
+  await click(b, 'hands');
+  assert.equal(await b.locator('dialog .sample').count(), 9);
+  await click(b, 'close');
   await click(b, 'bid:0');
   await b.waitForTimeout(750);
   await snap(b, 'play');
   const space = await b.locator('#space').boundingBox();
   await b.mouse.click(space.x + space.width * 0.095, space.y + space.height - 68);
   await b.waitForFunction(() => !document.querySelector('[data-go="play"]').disabled);
+  await b.keyboard.press('7');
+  await b.keyboard.press('8');
+  assert.match(await b.locator('#impact').innerText(), /1 kart puansız/);
   await snap(b, 'selected');
+  await click(b, 'clear');
+  assert.ok(await el(b, 'play').isDisabled());
+  await b.keyboard.press('1');
   await click(b, 'discard');
   await b.waitForFunction(() => document.querySelector('[data-go="discard"]').textContent.includes('2'));
   await b.reload();
@@ -60,7 +70,7 @@ try {
   await b.waitForFunction(() => document.querySelector('#score').textContent !== '0');
   await b.waitForFunction(() => !document.querySelector('#keys button[disabled]'));
   await b.emulateMedia({ reducedMotion: 'reduce' });
-  await click(b, 'pause');
+  await b.keyboard.press('Escape');
   await click(b, 'quit');
   await click(b, 'retire');
   await click(b, 'finish');
@@ -86,7 +96,8 @@ try {
       await snap(b, 'secret');
       await b.reload();
       await click(b, 'masa');
-      await b.fill('#room', code);
+      assert.equal(await b.locator('#room').inputValue(), code);
+      assert.equal(await el(b, 'join').innerText(), 'Masaya dön');
       await click(b, 'join');
       await el(b, 'move:bid:1').waitFor();
       console.log('seat recovered');
@@ -99,6 +110,7 @@ try {
         await p.keyboard.press('1');
         await p.keyboard.press('2');
         await click(p, 'play');
+        if (p === a) await a.locator('.commitment').waitFor();
       }
       await el(a, 'move:next').waitFor();
       if (t === 5) await snap(b, 'result' + deal);

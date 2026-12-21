@@ -68,10 +68,10 @@ function drawFace(g, card) {
     g.fillStyle = ink;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `700 78px ${SERIF}`;
-    g.fillText(label, 64, 74);
-    g.font = `62px ${SERIF}`;
-    g.fillText(suit, 64, 140);
+    g.font = `700 96px ${SERIF}`;
+    g.fillText(label, 74, 78, 93);
+    g.font = `82px ${SERIF}`;
+    g.fillText(suit, 74, 157);
   };
   corner();
   g.save();

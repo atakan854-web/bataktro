@@ -978,3 +978,9 @@ progress::-webkit-progress-value {
     top: 23%;
   }
 }
+.help-tabs {display:flex;gap:8px;position:sticky;top:-22px;padding-block:10px;background:#10483f;z-index:2}
+.help-tabs button {flex:1;padding:6px}
+.sample {display:flex;gap:6px;font-size:15px;font-variant-numeric:tabular-nums}
+.shortcuts {font-size:13px;color:#ebd6ac}
+@media(pointer:coarse){.shortcuts{display:none}}
+@media(max-width:390px){.sample{font-size:13px;gap:4px}}

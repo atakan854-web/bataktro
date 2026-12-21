@@ -37,6 +37,8 @@ export function newRun(seed, changes, dev = false) {
     bid: 0,
     boss: '',
     reward: null,
+    lastHand: null,
+    purchased: [],
   };
   prepare(run);
   return run;
@@ -66,6 +68,7 @@ function prepare(r) {
     hands: heavy ? 5 : 4,
     discards: r.boss === 'sessiz' ? 0 : 3,
   });
+  r.lastHand = null;
   r.phase = 'bid';
 }
 export function bid(r, n) {
@@ -82,6 +85,7 @@ export function play(r, ids, discard = false) {
   }
   const { held } = deckOf(r);
   const { state, result } = playCards(r.round, ids, { jokers: effects(held, r.round), handLevels: r.levels });
+  r.lastHand = { name: result.handName, score: result.score, cards: state.usedPile.slice(-ids.length) };
   r.round = state;
   if (state.status === 'lost') r.phase = 'bank';
   if (state.status === 'won') {
@@ -109,6 +113,7 @@ function dealShop(r) {
   const ids = rng.shuffle(Object.keys(jokers).filter((id) => !held.includes(id)));
   const kind = rng.pick(Object.keys(services));
   const hand = rng.pick(Object.keys(HANDS));
+  r.purchased = [];
   r.offers = [
     ...ids.slice(0, 2).map((id) => ({ kind: 'joker', id, price: price(id) })),
     { kind: 'level', id: hand, price: 3 },
@@ -155,6 +160,8 @@ export function buy(r, i, id = '', value = '') {
   build(changes, false);
   r.changes = changes;
   r.money -= o.price;
+  r.purchased ??= [];
+  r.purchased[i] = { ...o, cardId: id, value };
   r.offers[i] = null;
 }
 
@@ -172,8 +179,25 @@ export function options(r) {
 export function bank(r, profile, index) {
   const c = options(r)[index];
   check(r.phase === 'bank' && picks(r) > 0 && c);
+  const before = profile.changes.filter((x) => affected(c, x));
   const next = apply(profile.changes, c);
   build(next);
   profile.changes = next;
-  r.picked.push(c);
+  r.picked.push({ ...c, previous: before });
+}
+
+// Store only the edits displaced by each pick. Undoing one pick must preserve
+// unrelated permanent edits and picks, including changes made after a reload.
+function affected(pick, change) {
+  return pick.id === change.id && (['drop', 'remove', 'copy'].includes(pick.kind) || pick.kind === change.kind);
+}
+
+export function unbank(run, profile, index) {
+  const pick = run.picked[index];
+  check(run.phase === 'bank' && pick);
+  const previous = pick.previous ?? run.initial.filter((c) => affected(pick, c));
+  const next = [...profile.changes.filter((c) => !affected(pick, c)), ...previous];
+  build(next);
+  profile.changes = next;
+  run.picked = run.picked.filter((c) => !affected(pick, c));
 }

@@ -1,0 +1,91 @@
+.masa .commitment {
+  margin: 12px auto;
+  padding: 14px;
+  background: #00292480;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.masa .commitment .peek {
+  margin: 0 auto 8px;
+  gap: 5px;
+}
+.masa .commitment .paper {
+  max-width: 64px;
+}
+.masa .commitment > b {
+  font-size: 19px;
+  color: var(--gold);
+}
+.masa .commitment small {
+  margin-top: 6px;
+}
+.masa .pick-suit button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 3px;
+}
+.masa .pick-suit .suit {
+  font-size: 32px;
+}
+.masa .pick-suit small {
+  font-size: 13px;
+}
+.masa .reveal {
+  gap: 4px;
+  padding: 9px 5px;
+}
+.masa .reveal .mini {
+  flex: none;
+}
+.masa .reveal .kicker {
+  opacity: 0.53;
+  transform: translateY(4px);
+}
+.masa .reveal .mini .paper {
+  width: clamp(17px, 5.7vw, 33px);
+  font-size: clamp(11px, 3.1vw, 17px);
+  line-height: 1.1;
+  overflow: hidden;
+}
+.masa .result-total {
+  flex: none;
+  text-align: right;
+  min-width: 52px;
+}
+.masa .result-total small {
+  font-size: 12px;
+}
+.masa .rule {
+  padding-block: 10px;
+}
+.masa .role-label {
+  font-size: 13px;
+  margin: 0;
+}
+.masa [data-go='move:next'] {
+  position: sticky;
+  bottom: 20px;
+  z-index: 2;
+}
+.masa [data-go='bot'] {
+  margin-top: 0;
+}
+.masa .center {
+  overflow-wrap: anywhere;
+}
+.masa .suit {
+  font-size: 1.22em;
+}
+.masa .paper .suit {
+  font-size: 1em;
+}
+.masa .inline-note {
+  font-size: 14px;
+  margin: 5px auto 10px;
+}
+.masa .peek {
+  gap: 3px;
+}
+.masa .peek .paper {
+  min-width: 0;
+}

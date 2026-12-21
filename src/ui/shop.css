@@ -1,0 +1,196 @@
+.shop .receipt summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 600;
+}
+.shop .receipt small {
+  margin: 4px 0;
+}
+.shop .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shop .item:disabled,
+.choice:disabled {
+  opacity: 1;
+  background: #153d37;
+  color: #c4d9ce;
+  border-color: #ffffff29;
+}
+.shop .item em {
+  display: block;
+  color: #ffc998;
+  font-size: 12px;
+  font-style: normal;
+}
+.shop .sold {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  flex-direction: column;
+  color: #c4d9ce;
+  gap: 6px;
+  line-height: 1.15;
+}
+.shop .sold span {
+  font-size: 13px;
+}
+.shop .sold b {
+  color: #a2deb5;
+  font-size: 14px;
+}
+.shop-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: 10px 0 max(20px, env(safe-area-inset-bottom));
+  margin-bottom: -18px;
+  background: linear-gradient(transparent, #07332e 30%);
+}
+.shop-foot button {
+  padding-inline: 10px;
+}
+.vault .choice {
+  text-align: left;
+  justify-content: space-between;
+}
+.vault .choice b {
+  flex-shrink: 0;
+}
+.vault .choice small {
+  color: inherit;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.vault .choice .reason {
+  color: #ffbd99;
+  font-weight: 600;
+}
+.vault h3 + small {
+  margin-bottom: 12px;
+}
+.catalog .suit-label {
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 16px;
+}
+.catalog .collection {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 5px;
+  margin-block: 6px;
+}
+.catalog .collection > * {
+  position: relative;
+}
+.catalog .collection i {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--gold);
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: bold;
+  font-style: normal;
+}
+.catalog .collection .paper {
+  height: auto;
+}
+.catalog .collection .paper small {
+  max-width: 100%;
+  line-height: 1;
+  white-space: normal;
+  text-align: center;
+  font-size: 9px;
+}
+dialog:has(.catalog) select {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
+.profile #colors button {
+  min-height: 43px;
+  flex: 1;
+}
+.profile #colors {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.profile #colors .avatar {
+  width: 34px;
+  height: 34px;
+}
+@media (max-width: 430px), (max-height: 760px) {
+  .shop h2 {
+    font-size: 24px;
+    margin: 4px 0;
+  }
+  .shop .money {
+    font-size: 25px;
+  }
+  .shop .receipt summary {
+    font-size: 15px;
+  }
+  .shop .grid {
+    gap: 9px;
+    margin: 10px 0;
+  }
+  .shop .item,
+  .shop .sold {
+    padding: 8px 6px;
+    gap: 4px;
+    min-height: 122px;
+  }
+  .shop .item strong {
+    font-size: 19px;
+  }
+  .shop .rule {
+    padding: 7px 0;
+  }
+  .shop .item small {
+    font-size: 10px;
+  }
+  .shop-foot button {
+    font-size: 14px;
+  }
+  .profile .stats {
+    margin: 8px 0;
+  }
+  .profile p {
+    font-size: 14px;
+    margin: 4px 0;
+  }
+  .profile h3 {
+    margin: 12px 0 4px;
+  }
+  .profile textarea {
+    min-height: 64px;
+  }
+}
+.profile h2 {
+  overflow-wrap: anywhere;
+}
+.shop .item span,
+.shop .sold span {
+  text-wrap: balance;
+}
+.shop .item b {
+  white-space: nowrap;
+}
+.shop .item b em {
+  white-space: normal;
+}
+.vault .choice {
+  overflow-wrap: anywhere;
+}
+.catalog .collection button {
+  scroll-margin-block: 68px 24px;
+}
+.shop .tag,
+.shop .item,
+.shop .small {
+  scroll-margin-bottom: 88px;
+}

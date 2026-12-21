@@ -17,6 +17,7 @@ export class Room {
       this.seats.push(slot);
     }
     check(!slot.send, 'Bu oyuncu zaten masada.');
+    slot.substitute = false;
     slot.send = send;
     this.publish();
     return slot;
@@ -47,7 +48,8 @@ export class Room {
       check(
         !i && Number.isInteger(msg.value) && msg.value > 0 && this.seats[msg.value] && !this.seats[msg.value].send,
       );
-      auto(this.match, msg.value);
+      check(['bid', 'koz', 'play'].includes(this.match.phase) && !this.seats[msg.value].bot);
+      this.seats[msg.value].substitute = true;
     } else {
       if (msg.type === 'start') check(this.seats.every((s) => s.send || s.bot));
       action(this.match, i, msg);
@@ -56,15 +58,19 @@ export class Room {
   }
   publish() {
     // Choosing trump may enable every bot to play, including lower seat indices.
-    for (let pass = 0; pass < 2; pass++)
+    for (let pass = 0; pass < 3; pass++)
       this.seats.forEach((s, i) => {
-        if (s.bot) auto(this.match, i);
+        if (s.bot || s.substitute) auto(this.match, i);
       });
     this.seats.forEach((s, i) => {
       if (!s.send) return;
       const state = viewFor(this.match, i);
       state.players.forEach((p, k) =>
-        Object.assign(p, { bot: !!this.seats[k].bot, offline: !this.seats[k].send && !this.seats[k].bot }),
+        Object.assign(p, {
+          bot: !!this.seats[k].bot,
+          substitute: !!this.seats[k].substitute,
+          offline: !this.seats[k].send && !this.seats[k].bot && !this.seats[k].substitute,
+        }),
       );
       s.send({ state });
     });

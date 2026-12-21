@@ -71,25 +71,54 @@ export async function copy(value) {
     modal.querySelector('textarea').select();
   }
 }
-export function help(levels = {}) {
-  dialog(
-    'Nasıl oynanır?',
-    `<h3>Yalnız</h3>
-  <p>Her turda hedefi en fazla dört elde geç. İhalede kaç elde bitireceğini söyle. Riski sevmiyorsan pas geç. Altı bölümün her birinde üç masa var.</p>
-  <p>1–5 kart seç. Yalnızca kombinasyonu oluşturan kartlar puan verir. <b>Koz</b> simgeli kartlar iki kat fiş verir. Fişleri çarpanla çarp, puanı bul. Elini beğenmediysen seçtiklerini değiştir.</p>
-  <p>Dükkânda joker al, Fal ile kombinasyonlarını yükselt veya Usta ile desteni düzenle. Kaybetsen de Kasa’da değişikliklerini kalıcı yapabilirsin. Başta bir seçim hakkın var. Her iki bölüm sonunda bir hak daha alırsın. Son masayı geçersen bonusla birlikte beş hakkın olur.</p>
-  <h3>Masa</h3><p>Herkes kendi destesini getirir. Beş löveden kaçını alacağını gizlice söyle. En yüksek teklifi veren kozu seçer. Her lövede en yüksek puanlı kombinasyon kazanır. Eşitlikte ilk koltuk öndedir.</p>
-  <p>Teklifini tutturursan her vaat ettiğin löve +10, fazlası +1. Tutmazsa teklifinin 10 katını kaybedersin. Kozu seçenin sonucu ikiye katlanır. Üç el sonunda en çok puanı toplayan kazanır.</p>
-  <h3>Fiş × çarpan</h3>${Object.entries(HANDS)
+const examples = [
+  'A♠',
+  '9♠ 9♥',
+  '9♠ 9♥ 4♦ 4♣',
+  '7♠ 7♥ 7♦',
+  '2♣ 3♥ 4♦ 5♠ 6♥',
+  '2♥ 4♥ 7♥ 9♥ K♥',
+  '5♠ 5♥ 5♦ K♣ K♥',
+  '8♠ 8♥ 8♦ 8♣',
+  '5♣ 6♣ 7♣ 8♣ 9♣',
+];
+export function help(levels = {}, section = 'solo') {
+  const tabs = { solo: 'Yalnız', table: 'Masa', hands: 'Eller' };
+  const bar = `<div class="help-tabs">${Object.entries(tabs)
+    .map(([id, name]) => btn('guide:' + id, name, id === section ? 'goldbtn' : ''))
+    .join('')}</div>`;
+  const hands = Object.entries(HANDS)
     .map(([id, h], i) => {
       const n = (levels[id] || 1) - 1;
-      return `<div class="line rule"><span>${h.name} <small>${['En büyük kart', 'Aynı değerden iki', 'İki farklı per', 'Üç eş', 'Beş ardışık', 'Aynı simgeden beş', 'Üçlü ve per', 'Dört eş', 'Aynı simgede kent'][i]}</small></span><b>${h.chips + n * h.levelChips} × ${h.mult + n * h.levelMult}</b></div>`;
+      const sample = examples[i]
+        .split(' ')
+        .map((x) => `<span class="${/[♥♦]/.test(x) ? 'red' : ''}">${x}︎</span>`)
+        .join(' ');
+      return `<div class="line rule"><div><b>${h.name}${n ? ' · Sv. ' + (n + 1) : ''}</b><small class="sample">${sample}</small></div><b class="gold">${h.chips + n * h.levelChips} × ${h.mult + n * h.levelMult}</b></div>`;
     })
-    .join('')}<p>As 11, resimli kartlar 10, diğerleri üstündeki sayı kadar fiş verir.</p>
-  ${Object.keys(enh)
-    .map((k) => `<div class="line rule"><b>${ENHANCEMENTS[k].name}</b>${enh[k]}</div>`)
-    .join('')}
-  <p>Klavye · 1–8 kart seçer, Enter oynar, D değiştirir, S sıralar.</p>`,
+    .join('');
+  const guide = {
+    solo: `<h3>Hedefe ulaş</h3><p>Altı bölümün her birinde üç masa var. Puanın her masada sıfırlanır. Normalde dört elin ve üç değişim hakkın var.</p>
+    <h3>İhale ver</h3><p>İlk sekiz kartına bak. İki el dersen ilk iki elde hedefe ulaşmak 4 ₺ kazandırır. Daha geç bitirirsen ödülünden 2 ₺ düşer. Pas geçersen bu risk yok.</p>
+    <h3>Kart seç</h3><p>1–5 kart seç. Oyna ile puan kazanırsın. Değiştir ile seçtiklerinin yerine yeni kart çekersin ve el hakkın kalır. Kullanılmayan her el tur sonunda 1 ₺ getirir.</p>
+    <h3>Desteni geliştir</h3><p>Dükkânda joker al, Fal ile bir elin seviyesini yükselt veya Usta ile kartını düzenle. Fal yalnızca koşu boyunca geçerli.</p>
+    <p>Kaybetsen de Kasa’da kalıcı bir seçim yaparsın. İki bölümde bir ek hak, son zaferle toplam beş hak kazanırsın. Kalıcı desten en fazla üç joker ve 30 puanlık değişiklik taşıyabilir.</p>`,
+    table: `<h3>Arkadaşlarınla veya botla oyna</h3><p>Masa kurup daveti paylaş ya da bot ekle. Herkes kendi kalıcı destesiyle oynar. Bir maç üç el, her el beş lövedir.</p>
+    <h3>Teklifini gizlice ver</h3><p>Kaç löve alacağını söyle. En yüksek teklifi veren kozu seçer. Eşitlikte önce oturan oyuncu öndedir.</p>
+    <h3>Löveyi al</h3><p>1–5 kart seçip kilitle. Herkes kilitlediğinde kartlar açılır. En yüksek puanlı kombinasyon löveyi kazanır. Her el üç kez kart değiştirebilirsin.</p>
+    <h3>El hesabı</h3><p>Teklifini tutturursan söz verdiğin her löve +10, fazlası +1. Tutmazsa teklifinin 10 katını kaybedersin. Kozu seçenin sonucu iki katına çıkar.</p>
+    <p>Örneğin iki dedin ve üç aldın. 21 puan kazanırsın. Kozu sen seçtiysen 42 puan alırsın. Üç elin toplamında en yüksek puan kazanır.</p>`,
+    hands: `<h3>Fiş × çarpan</h3><p>Başlangıç değerlerine puan veren kartları ekle. As 11, resimli kartlar 10, diğerleri üzerlerindeki sayı kadar fiş verir. Kozun kart değeri iki kez eklenir.</p>
+    ${hands}<p>Örnek · Koz maça ise 9♠ ve 9♥ ile birinci seviye per (10 + 18 + 9) × 2 = 74 puan eder. Beşli kentte as hem en küçük hem en büyük kart olabilir.</p>
+    <h3>Güçlendirmeler</h3>${Object.keys(enh)
+      .map((k) => `<div class="line rule"><b>${ENHANCEMENTS[k].name}</b>${enh[k]}</div>`)
+      .join('')}`,
+  };
+  dialog(
+    'Nasıl oynanır?',
+    bar +
+      guide[section] +
+      '<p class="shortcuts">1–8 kart seçer · Enter oynar · D değiştirir · S sıralar · Esc seçimi temizler</p>',
   );
 }
 

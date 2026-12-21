@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { build, apply, backup, restore, fresh, undo } from '../src/core/destem.js';
-import { bank, newRun, buy, picks, play, bid, nextRound, sell, reroll } from '../src/core/run.js';
+import { unbank, bank, newRun, buy, picks, play, bid, nextRound, sell, reroll } from '../src/core/run.js';
 import { createMatch, join, action, auto, viewFor, settlement } from '../src/core/match.js';
 import { Room } from '../src/net/room.js';
 import { simulate } from '../tools/simulate.js';
@@ -150,4 +150,46 @@ it('can lose on the opening table and still reach Kasa', () => {
   expect(r.phase).toBe('bank');
   expect(r.cleared).toBe(0);
   expect(picks(r)).toBe(1);
+});
+
+it('returns a Kasa pick even after saving and allows choosing a different item', () => {
+  const p = fresh(),
+    r = newRun('KOZ7', []);
+  r.phase = 'bank';
+  r.changes = [
+    { kind: 'copy', id: 'S14#1' },
+    { kind: 'joker', id: 'fincan' },
+  ];
+  bank(r, p, 0);
+  const saved = JSON.parse(JSON.stringify(r));
+  unbank(saved, p, 0);
+  expect(picks(saved)).toBe(1);
+  expect(p.changes).toEqual([]);
+  bank(saved, p, 1);
+  expect(build(p.changes).held).toEqual(['fincan']);
+});
+it('undoing a copy refunds dependent picks but keeps unrelated choices', () => {
+  const p = fresh(),
+    r = newRun('KOZ7', []);
+  r.cleared = 18;
+  r.phase = 'bank';
+  r.changes = [
+    { kind: 'copy', id: 'S14#1' },
+    { kind: 'joker', id: 'cay' },
+    { kind: 'boost', id: 'S14#1', value: 'cifte' },
+  ];
+  for (let i = 0; i < 3; i++) bank(r, p, 0);
+  unbank(r, p, 0);
+  expect(picks(r)).toBe(4);
+  expect(p.changes).toEqual([{ kind: 'joker', id: 'cay' }]);
+});
+it('restores replaced enhancements on unbank', () => {
+  const c = { kind: 'boost', id: 'S14', value: 'wild' };
+  const p = { ...fresh(), changes: [c] },
+    r = newRun('test', p.changes);
+  r.phase = 'bank';
+  r.changes = [{ ...c, value: 'kizil' }];
+  bank(r, p, 0);
+  unbank(r, p, 0);
+  expect(p.changes).toEqual([c]);
 });
