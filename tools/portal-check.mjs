@@ -50,6 +50,7 @@ try {
     await p.reload();
     await click('solo');
     await snap('portal');
+    assert.match(await p.locator('.epilogue').innerText(), /You win the map/);
     assert.ok(
       await p
         .locator('.company .critter')
@@ -80,6 +81,18 @@ try {
     await click('atlas');
     await snap('fire-map');
     await click('close');
+    const firstLoss = structuredClone(run);
+    firstLoss.duels[0] = { rival: 3, you: 1, them: 4, broken: 1 };
+    await p.evaluate((data) => localStorage.setItem('bataktro.v1', JSON.stringify(data)), {
+      run: firstLoss,
+      profile: fresh(),
+    });
+    await p.reload();
+    await click('solo');
+    const line = await p.locator('.epilogue').innerText();
+    assert.match(line, /Kai wins 4–1.+map slips out/);
+    assert.doesNotMatch(line, /You win the map/);
+    await snap('lost-map');
     assert.deepEqual(errors, []);
     await p.close();
   }

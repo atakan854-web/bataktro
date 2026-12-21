@@ -42,35 +42,7 @@ try {
       if (cmd === 'next') {
         if (count === 1) await snap('keepsake');
         if (!count) await snap('shop');
-        if (count === 2) {
-          const { run: before } = await read();
-          assert.match(await el('reroll').innerText(), /Free reroll/i);
-          await snap('triple-score');
-          await click('reroll');
-          const { run: after } = await read();
-          assert.equal(before.money, after.money);
-          assert.equal(before.seals, after.seals);
-          assert.equal(after.refresh, 1);
-          assert.doesNotMatch(await el('reroll').innerText(), /Free reroll/i);
-          // Spend the seals in an isolated copy so the main route can still use them at a binding bid.
-          const fork = await browser.newPage({
-            storageState: await p.context().storageState(),
-            reducedMotion: 'reduce',
-          });
-          try {
-            await fork.goto(url);
-            await fork.locator('[data-go="solo"]').first().click();
-            await fork.locator('[data-go="reroll"]').first().click();
-            const paid = await fork.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')).run);
-            assert.equal(paid.money, after.money);
-            assert.equal(paid.seals, after.seals - 3);
-            assert.equal(paid.refresh, 2);
-            console.log('Second roll spent three seals, balance', paid.money, paid.seals);
-          } finally {
-            await fork.close();
-          }
-          console.log('Free reroll preserved', after.money, 'coins and', after.seals, 'seals');
-        }
+        // Threefold boss rewards have their own explicit fixture in rivalry-check.
         await click('gate');
         assert.equal((await read()).run.phase, 'portal');
         if (count === 1) assert.match(await p.locator('.epilogue').innerText(), /map tears/);

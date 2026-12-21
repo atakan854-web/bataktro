@@ -1,16 +1,18 @@
 // @ts-check
+import { announce } from './rivalry.js';
 import { swapPlan, swapSelection, toggleSwap } from './swap.js';
 import { createRng } from './rng.js';
 import { SUITS, mirrorCard, createStandardDeck } from './cards.js';
 import { check } from './destem.js';
 import { suitOf } from './trick.js';
 
+export const mirrorSlot = (seed, n) => createRng(seed + ':mirror').int(n * 4 + 4);
 export function layCache(round, seed) {
   // Keep the reserve and Sidecard completely separate from the four sealed cards.
   round.cache = round.drawPile.splice(-4);
   const hands = [round.hand, ...round.others, round.cache];
   const n = round.hand.length;
-  const slot = createRng(seed + ':mirror').int(n * 4 + 4);
+  const slot = mirrorSlot(seed, n);
   hands[Math.floor(slot / n)][slot % n] = mirrorCard();
 }
 
@@ -61,6 +63,7 @@ export function bury(r, ids, koz) {
   delete s.buryIds;
   delete s.swapIds;
   s.koz = koz;
+  if (s.stop > 0 && s.rival && s.contract === 0) announce(s);
   r.phase = 'play';
 }
 export function toggleBury(r, id) {

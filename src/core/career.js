@@ -1,4 +1,5 @@
 // @ts-check
+import { HANDS } from './evaluate.js';
 import { hashSeed } from './rng.js';
 export const styles = {
   classic: ['Paddler', 'A balanced start with two swaps per blind.', 'cay'],
@@ -30,11 +31,16 @@ export const stampCount = (p) => Object.keys(styles).reduce((sum, id) => sum + (
 export const tierLimit = (p, id) => Math.min(8, 1 + (p.stamps[id] || 0));
 export const dailyStyle = (day) => Object.keys(styles)[hashSeed(day) % Object.keys(styles).length];
 export const dayKey = (date = new Date()) =>
-  [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join(
-    '-',
-  );
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+export const carriedCard = (r) => r.picked?.findLast((c) => ['copy', 'boost', 'suit'].includes(c.kind))?.id;
 export function record(p, r) {
   if (r.dev) return;
+  if (!r.daily && carriedCard(r)) p.openingCard = carriedCard(r);
+  if (!r.daily && r.highlight?.handType && r.cleared > 0) p.echo = r.highlight.handType;
   const id = r.style || 'classic';
   if (r.endless) p.longest = Math.max(p.longest || 0, r.cleared - 18);
   if (r.cleared >= 18) p.stamps[id] = Math.max(p.stamps[id] || 0, r.tier || 1);
@@ -83,4 +89,9 @@ export function collectCombo(p, run, trick) {
   };
   trick.record = best ? 'Personal best' : 'New combo';
   if (!best) trick.discovered = Object.keys(p.combos).length;
+}
+export function applyEcho(p, r) {
+  if (r.daily || !p.echo || !Object.hasOwn(HANDS, p.echo) || r.echo || r.dev) return;
+  r.echo = p.echo;
+  r.levels[r.echo] = (r.levels[r.echo] || 1) + 1;
 }

@@ -30,6 +30,10 @@ export function winReason(table, winner, koz) {
   const index = table.findIndex((t) => t.seat === winner);
   if (index < 0) return '';
   const best = table[index].card;
+  if (best.copied)
+    return index === 0
+      ? 'Mirror opened as the trump Ace.'
+      : 'Mirror Joker copied ' + rankLabel(best.rank) + SUIT_SYMBOL[best.suit] + '︎ and won the tie.';
   const previous = leader(table.slice(0, index), koz)?.card;
   const trump = suitOf(best, koz) === koz;
   if (previous?.rank === best.rank && (suitOf(previous, koz) === koz) === trump)
@@ -64,7 +68,10 @@ export function toast(msg) {
   node.textContent = msg;
   node.classList.add('on');
   clearTimeout(hide);
-  hide = setTimeout(() => node.classList.remove('on'), 2700);
+  hide = setTimeout(() => {
+    node.classList.remove('on');
+    node.textContent = '';
+  }, 2700);
 }
 modal.addEventListener('close', () => {
   const node = $('toast');
@@ -127,16 +134,39 @@ export function help(levels = {}, section = 'solo', records = {}) {
   <p>Trump beats every other suit. Only another trump can beat it or tie it. If you can’t match or raise, follow the first suit. Out of that suit? Play trump and beat any trump you can. Out of both? Play anything. The winner starts the next trick. Wild cards play as trump.</p><p>One playable Mirror Joker replaces a random card in a hand or the hidden four. It copies the current winner, including trump. Lead it as the trump Ace. This is separate from your permanent Jokers.</p>`;
   const guide = {
     solo: `${btn('lesson:0', 'Learn in 3 moves', 'goldbtn wide')}
-    <h3>Win a trick</h3><p>You and three rivals each play one card. Those four cards are a trick. The bidder leads. Tap a bright card twice or pick it and press Play.</p>
-    ${trickRules}
-    <h3>Raise or defend</h3><p>The highest bidder sees the four hidden cards. Swap up to four with cards in your hand, choose trump and lead. Win at least your bid for the green reward. Fall short and pay the red amount. Pass to let the rival choose trump and lead. You earn 1 ¤ per trick and 3 ¤ extra if the bidder falls short. You have no bid to miss. Bid and defense payments carry over to a retry, even if your balance goes below zero.</p>
-    <h3>Turn wins into points</h3><p>Win and the four cards join the Sidecard. Your best combo scores automatically, plus 20 chips per win. After each loss you gain 1 Grit. Each Grit adds 1 to your next winning multiplier, then resets.</p>
-    <p>When leading, swap a card from your hand with the Sidecard. When following, swap the Sidecard for the next card shown instead. On defense, if the Sidecard can legally take the lead, select a playable card and tap Swap in to trade it for the Sidecard. This costs one swap. Undo refunds it until you play or redraw.</p>
-    <h3>The stolen sunrise</h3><p>Win 18 gates to bring morning back to the pond. Each boss frees one ray. Win more tricks than the opening bidder and clear the blind to earn a seal. Three seals buy a shop reroll. After shopping, enter the next portal. Carry an item and complete its challenge. The first qualifying combo gains a level when you clear and either make your bid or defend. Fire raises the target by 20% for 4 to 14 extra coins on a clear. At Dawn Gate, fire adds a Vault pick. Beat the opening bidder in suns at that last gate. Each trick earns one sun, and the eighth earns three. Ties lose.</p><h3>Beat the blind</h3><p>Each stage is a blind. Reach the target within eight tricks. Your bid is how many you promise to win. Meet both goals to finish early. Defenders play all eight tricks. Win at least two tricks on bosses and from gate 7 onward. After missing a bid, your next raise needs one extra trick to clear the gate. Miss twice in a row and your next raise is binding. Make it or lose that deal. Pass and clear to reset, or spend three seals before bidding. The Pact requires you to make your own bid or stop the rival.</p>
-    <p>Every two unused tricks earn 1 ¤. You earn 1 ¤ interest per 5 ¤ saved, up to 5 ¤. Bonus Trick risks some reward on one more trick to upgrade the combo that cleared the blind.</p>
-    <h3>Build your deck</h3><p>Buy jokers, change cards and level up combos in the shop. After the first boss you can spend spare coins before bidding to choose a new Sidecard from three reserves. Pick a perk after each boss. You can retry one lost blind per run.</p>
-    <p>Even after a loss, save a change in the Vault. Earn extra picks every two nights, up to five on victory or six for a fire finish. Collect 14 jokers and equip three. Your permanent deck has a 30-point budget.</p>
-    <h3>Keep exploring</h3><p>Clear 18 blinds to win and unlock Endless for that run. Try six styles with eight tiers each. Daily Deal follows your device clock. Solo works offline.</p>`,
+    <div class="solo-help">
+    <h3>First deal</h3>
+    <p>Score 160 in eight tricks on Tier 1. Win a trick to score the four cards on the table plus your Sidecard. The game finds the best combo for you.</p>
+    <p><b>Raise</b> to choose trump, swap up to four hidden cards and lead. Promise only as many tricks as you think you can win.</p>
+    <p><b>Pass</b> to let the rival choose trump. You earn 1 ¤ per win and 3 ¤ more if they miss.</p>
+    <p>Tap a bright card twice to play it. The winner leads next.</p>
+    <details><summary>Which card wins?</summary>${trickRules}</details>
+    <details><summary>Sidecard, Grit and Rescue</summary>
+    <p>Each win adds 20 chips. Each loss gives 1 Grit. Add your Grit to your next winning multiplier, then reset it.</p>
+    <p>When leading, trade a hand card with the Sidecard. When following, redraw the Sidecard from the reserve. Each costs one swap.</p>
+    <p>On defense, select a legal card and tap <b>Swap in</b> to take the lead with the Sidecard. Undo refunds that swap until you play or redraw.</p>
+    <p>Keyboard · D trades a card or undoes a defensive trade. R uses Redraw or Rescue.</p>
+    <p>After two consecutive losses, Rescue can draw a legal winning reply to the side for free once per deal. Swapping it into your hand costs one swap.</p></details>
+    <details><summary>Score, bids and penalties</summary>
+    <p>Reach the target to open a gate. Take at least two tricks on the fire path and from gate 3 onward. Meet your bid too and you can finish early. Defense normally lasts eight tricks.</p>
+    <p>A missed bid costs the amount in red plus all gate pay, bonus coins and interest. Bid and defense payments carry into a retry, even below zero.</p>
+    <p>After a miss, your next raise needs one more trick to clear. After two misses, meet your next bid or lose the gate. Defend and clear to reset, or spend three seals before raising.</p>
+    <p>The Pact requires you to meet your bid or stop the bidder. It ends when you can no longer win.</p></details>
+    <details><summary>Shop and Card Lab</summary>
+    <p>Take one free Joker at the first shop. Your last copy, suit change or enhancement goes into your next opening hand. Three seals buy a reroll. After the first boss you can buy a choice of three reserve cards before bidding.</p>
+    <p>Make your bid to earn 1 ¤ per two unused tricks. Savings earn 1 ¤ per 5 ¤ up to 5 ¤. Bonus Trick lets you risk part of your reward to level the combo you just scored.</p></details>
+    <details><summary>Rivals, marked cards and pins</summary>
+    <p>Outscore the opening bidder in tricks and clear the gate to earn a seal and their pin. Wear one pin on your next Solo run. Change pins in My deck or the Vault.</p>
+    <p>From gate two, win the marked trick to gain a swap. Blackout blocks swaps. Get 3 ¤ on clear if you defended or met your bid.</p></details>
+    <details><summary>Portals and Showdown</summary>
+    <p>Recover six rays across 18 gates. Each boss frees one ray. Carry a keepsake to level a qualifying combo, or Brave the fire for a 20% higher target and 4–14 extra coins. Clear on defense or meet your bid to earn either reward.</p>
+    <p>In Showdown, hit the score target and take more tricks than the opener. If you bid, you must make it. Win an extra Vault pick once per night, twice per run.</p>
+    <p>After a Showdown win, Hunt all three can appear at a Big Blind. Pay 12 ¤ once to reveal a marked card from each rival after the swap. Clear on defense or meet your bid. Each capture raises the winning combo one level and collects that rival’s pin in regular Solo.</p>
+    <p>At Dawn Gate beat the opener in suns. Each trick earns one sun, the last earns three. Ties lose. Fire adds a Vault pick if you defend or meet your bid.</p></details>
+    <details><summary>What survives a run?</summary>
+    <p>Retry one lost deal per run on tiers 1–6. Even after losing, keep a change at the Vault. Gain another pick every two nights and one more on victory. Collect 14 Jokers and equip three within your 30-point budget.</p>
+    <p>After a clear, your best combo starts one level higher next run. Win at least two tricks from the start. Score 2,400 in your first deal and defend or make your bid for an extra Vault pick. Your last saved Card Lab edit starts in your opening hand. Pins and combo boosts stay out of Daily Deal and multiplayer. Try six styles, eight tiers and Endless after a win. Daily Deal uses your device clock. Solo works offline.</p></details>
+    </div>`,
     table: `<h3>Play with friends or bots</h3><p>Host a room and share the invite or add bots. Bring your own deck. Each match lasts three rounds of five tricks.</p>
     <h3>Bid in secret</h3><p>Bid or pass. Only the highest bidder sees the four hidden cards. They can swap up to four cards, choose trump and play first. Equal bids go to the earlier seat. If everyone passes, the lead rotates and everyone scores as a defender.</p>
     <h3>Play one card each</h3>${trickRules}

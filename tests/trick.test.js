@@ -168,7 +168,7 @@ it('lets the player protect the cleared blind or risk exactly 3 and earn a level
   }
   expect(outcomes.size).toBe(2);
 });
-it('settles a decided blind without extra rewards, but preserves the Pact', () => {
+it('settles a decided blind without extra rewards and ends an impossible Pact immediately', () => {
   for (const boss of ['', 'zor']) {
     const r = newRun('ÇAY', []),
       s = r.round;
@@ -190,8 +190,11 @@ it('settles a decided blind without extra rewards, but preserves the Pact', () =
       [c(5, 'C'), c(12, 'D')],
     ];
     play(r, ['C14']);
-    if (boss) play(r, ['D2']);
-    else {
+    if (boss) {
+      expect(s.handsLeft).toBe(1);
+      expect(s.loss).toBe('missed');
+      expect(() => play(r, ['D2'])).toThrow();
+    } else {
       expect(s.handsLeft).toBe(1);
       expect(r.reward.spare).toBe(0);
     }

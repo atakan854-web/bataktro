@@ -14,11 +14,12 @@ import {
   pickTrait,
   perkOptions,
   bonusGoal,
+  bonusLevel,
 } from '../src/core/run.js';
 import { makeCard } from '../src/core/cards.js';
 import { bury } from '../src/core/auction.js';
 import { legalCards, signature } from '../src/core/trick.js';
-import { lostMemory, relic, voice } from '../src/core/fables.js';
+import { lostMemory, mapEnding, relic, voice } from '../src/core/fables.js';
 import { dawnDuel, firePay, tellLine } from '../src/core/voyage.js';
 import { simulate } from '../tools/simulate.js';
 function four(streak = 0, promise = 4, fire = false) {
@@ -121,8 +122,28 @@ it('exercises the former nine-miss trace with a real choice between defending an
   expect(r.retry).toBe(0);
   expect(r.duels[9].broken).toBe(0);
 });
+function lastDawnCard(tie) {
+  const r = newRun('DAWN', []),
+    s = r.round;
+  r.step = s.stop = r.cleared = 17;
+  r.phase = 'play';
+  r.boss = 'final';
+  s.rival = { seat: 1, bid: 4 };
+  s.contract = 1;
+  s.promise = 4;
+  s.history = (tie ? [0, 1, 3, 2, 1, 3, 0] : [0, 1, 2, 3, 0, 1, 0]).map((winner) => ({ winner }));
+  s.taken = [0, 1, 2, 3].map((i) => s.history.filter((t) => t.winner === i).length);
+  s.handsPlayed = 7;
+  s.handsLeft = 1;
+  s.score = s.target + 1;
+  s.koz = 'C';
+  s.hand = [makeCard(2, 'S')];
+  s.others = [[makeCard(tie ? 5 : 14, 'S')], [makeCard(tie ? 14 : 5, 'S')], [makeCard(3, 'S')]];
+  play(r, ['S2']);
+  return r;
+}
 it('counts the eighth trick for three suns without inflating contract tricks', () => {
-  const r = simulate('KOZ99');
+  const r = lastDawnCard(false);
   expect(r.phase).toBe('bank');
   expect(r.step).toBe(17);
   expect(r.round.score).toBeGreaterThan(r.round.target);
@@ -132,9 +153,9 @@ it('counts the eighth trick for three suns without inflating contract tricks', (
   expect(r.round.status).toBe('lost');
 });
 it('a tied duel keeps the last gate shut even if the score is high', () => {
-  const r = simulate('KOZ231');
+  const r = lastDawnCard(true);
   expect(r.round.score).toBeGreaterThan(r.round.target);
-  expect(dawnDuel(r)).toMatchObject({ you: 4, them: 4, won: false });
+  expect(dawnDuel(r)).toMatchObject({ you: 2, them: 2, won: false });
   expect(r.cleared).toBe(17);
   expect(r.round.status).toBe('lost');
 });
@@ -144,7 +165,7 @@ it('pays more fire coins each chapter and leaves Vault capacity unchanged until 
   expect(r.round.history).toHaveLength(8);
   expect(dawnDuel(r).won).toBe(true);
   expect(picks(r)).toBe(5);
-  const fire = simulate('KOZ2', [], [], 'classic', 1, [18]);
+  const fire = simulate('KOZ7', [], [], 'classic', 1, [18]);
   expect(fire.round.target).toBe(72000);
   expect(fire.reward.gate).toBe(14);
   expect(fire.round.status).toBe('won');
@@ -175,4 +196,30 @@ it('triple score grants one free boss shop roll before any seals are spent', () 
   expect(r.seals).toBe(seals - 3);
   expect(bonusGoal({ ...r, step: 17 })).toBe(0);
   expect(freeRoll(finish(four()))).toBe(false);
+});
+it('keeps the promised bonus level consistent when Brass key and Bonus Trick boost the same combo', () => {
+  const r = four(),
+    s = r.round;
+  r.step = s.stop = 2;
+  const id = r.lastHand.result.handType;
+  s.keepsake = { id, trick: 4 };
+  expect(bonusLevel(r)).toBe(3);
+  claim(r, true);
+  expect(bonusLevel(r)).toBe(3);
+  s.hand = [makeCard(14, 'D')];
+  s.others = [[makeCard(2, 'D')], [makeCard(3, 'D')], [makeCard(4, 'D')]];
+  play(r, ['D14']);
+  expect(r.levels[id]).toBe(3);
+  expect(bonusLevel(r)).toBe(3);
+});
+
+it('keeps the map in the story without claiming a win over a stronger opening bidder', () => {
+  expect(mapEnding({ you: 4, them: 1, rival: 3 })).toBe('');
+  expect(mapEnding({ you: 2, them: 2, rival: 1 })).toContain('split');
+  for (const [index, name] of ['Max', 'Luna', 'Kai'].entries()) {
+    const line = mapEnding({ you: 1, them: 4, rival: index + 1 });
+    expect(line).toContain(name);
+    expect(line).toContain('map');
+    expect(line).not.toContain('win');
+  }
 });

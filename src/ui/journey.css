@@ -1323,7 +1323,8 @@ body:has(.marsh[data-stop]) {
 }
 .crossing .portal-nav {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 0 clamp(6px, 2vw, 20px);
   justify-content: center;
 }
 .baize .seat .duel-mark {
@@ -1809,4 +1810,172 @@ body:has(.marsh[data-stop]) dialog:has(.atlas) {
     padding-block: max(9px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
     gap: 5px;
   }
+}
+#app .paths .showdown {
+  background: #362351;
+  color: #f3e1ff;
+  border-color: #ce9af0;
+  --edge: #22152e;
+}
+#app .paths:has(.showdown) {
+  margin-top: 7px;
+  gap: 7px;
+}
+#app .paths:has(.showdown) button {
+  min-height: 51px;
+  padding-block: 5px;
+}
+#app .paths:has(.showdown) strong {
+  font-size: clamp(17px, 2.7dvh, 23px);
+}
+#app .item.starter-gift {
+  color: #fff5d2;
+  border-color: #f0c266;
+  box-shadow: inset 0 0 0 2px #ffc25733;
+  background: linear-gradient(165deg, #493a21, #0c241e);
+}
+#app .item.starter-gift > b,
+.welcome-gift {
+  color: #ffd56b;
+}
+.welcome-gift {
+  display: block;
+  text-align: center;
+  font-size: 16px;
+}
+@media (max-width: 700px) {
+  #app .crossing:has(.showdown) .threshold {
+    max-height: 27dvh;
+  }
+  #app .crossing:has(.showdown) .sun-gate {
+    max-width: 26dvh;
+  }
+}
+.again {
+  display: grid;
+  gap: 7px;
+  text-align: center;
+  padding: 14px;
+  max-width: 480px;
+  margin: 8px auto;
+  border-block: 1px dashed #fbd47291;
+}
+.again b {
+  color: #ffda85;
+}
+.chapter .route-link {
+  position: relative;
+  z-index: 3;
+}
+@media (max-height: 760px) and (max-width: 700px) {
+  #app .rival-promise {
+    font-size: 12px;
+    line-height: 1.12;
+  }
+}
+.rival-promise {
+  display: block;
+  max-width: 32ch;
+  margin: 4px auto 0;
+  color: #fceac0;
+}
+#app .baize .paper.marked-card {
+  outline: 3px solid #ffe063;
+  box-shadow: 0 0 16px 4px #ffbb39aa;
+}
+#app .baize .paper.marked-card:before {
+  content: '◆';
+  position: absolute;
+  top: 3%;
+  right: 6%;
+  font-size: 16px;
+  color: #923512;
+  text-shadow: 0 0 4px #ffce43;
+}
+#app .baize .paper.echoed:before {
+  content: 'Mirror';
+  position: absolute;
+  bottom: 2%;
+  left: 0;
+  right: 0;
+  font: 600 10px Rubik;
+  letter-spacing: 0.3px;
+  color: #fff;
+  background: #743267;
+  text-align: center;
+}
+.pin-drop,
+.wear-pin {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  font: 600 15px/1.2 Rubik;
+  min-height: 56px;
+  padding: 7px 10px;
+}
+.pin-drop,
+.wear-pin:not(.goldbtn) {
+  background: #1d3430;
+  color: #ffdf8c;
+  border-block: 1px dashed #dca85a;
+}
+.pin-drop small,
+.wear-pin small {
+  display: block;
+  margin-top: 3px;
+  font: 500 13px/1.2 Rubik;
+}
+.pin-drop small,
+.wear-pin:not(.goldbtn) small {
+  color: #fff1da;
+}
+.pin-face {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #21443b;
+  border: 3px solid #f6c05b;
+  box-shadow:
+    0 3px #774326,
+    inset 0 0 0 2px #0b1c1a;
+}
+.pin-face > .critter,
+.pin-face > svg {
+  width: 40px;
+  height: 40px;
+  max-width: 100%;
+  max-height: 100%;
+}
+dialog .wear-pin {
+  margin: 8px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pin-drop .pin-face {
+    animation: pin-on 0.48s cubic-bezier(0.2, 1.6, 0.6, 1);
+  }
+}
+@keyframes pin-on {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) rotate(-32deg) scale(1.45);
+  }
+}
+.solo-help details {
+  border-top: 1px solid #e7dbab45;
+}
+.solo-help summary {
+  color: var(--gold);
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.solo-help p b {
+  color: var(--light);
 }

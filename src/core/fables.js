@@ -214,3 +214,17 @@ const losses = [
 export function lostMemory(r) {
   return r.round.keepsake && r.broken && !r.reward?.relic ? losses[r.step] || '' : '';
 }
+
+// Clearing the score gate does not mean the player beat the opening bidder.
+export function mapEnding(duel) {
+  if (!duel || duel.you > duel.them) return '';
+  if (duel.you === duel.them) return 'You split the find. They take the bottle, you take the map.';
+  return (
+    [
+      '',
+      'Max hauls in the bottle. You pull the map from a knot in his net.',
+      'Luna sails off with the bottle. The map sticks to your paddle.',
+      'Kai pockets the bottle. The map slips out into the reeds.',
+    ][duel.rival] || 'You find the map in the reeds.'
+  );
+}

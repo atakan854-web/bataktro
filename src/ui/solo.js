@@ -2,11 +2,13 @@
 import './ihale.css';
 import { sealed, mirrorRule } from './auction.js';
 import { destination, crew, dawnDuel, tellLine } from '../core/voyage.js';
+import { badge, pinButton } from './pins.js';
+import { pin, hasSkill } from '../core/rivalry.js';
 import { lostMemory, voice, relic } from '../core/fables.js';
 import { keeper } from './keepers.js';
 import { gate, company, landscape } from './world.js';
 import { nightNo, rays, goalText, rayPrize } from './journey.js';
-import { styles } from '../core/career.js';
+import { styles, carriedCard } from '../core/career.js';
 import './shop.css';
 import { token } from './tokens.js';
 import { SUIT_SYMBOL, hasSuit, SUITS, ENHANCEMENTS, rankLabel, sortCards } from '../core/cards.js';
@@ -16,10 +18,17 @@ import { loadout, craftLimit, pvpText } from '../core/pvp.js';
 import { canEquip, apply, build, points } from '../core/destem.js';
 import {
   payout,
+  gift,
+  inDuel,
   bonusGoal,
+  openingGoal,
+  bonusLevel,
   freeRoll,
   binding,
+  mustBid,
   minimum,
+  rescueCard,
+  canCounter,
   canScan,
   scanCost,
   risk,
@@ -38,6 +47,8 @@ import {
   stages,
   services,
   options,
+  finalPicks,
+  trophyAvailable,
   picks,
 } from '../core/run.js';
 import {
@@ -78,7 +89,7 @@ export function bidding(r) {
     .join('');
   const choices = Array.from({ length: 8 - rival.bid }, (_, i) => {
     const n = rival.bid + i + 1;
-    const gain = bonus[n] * (held.includes('ihale') ? 2 : 1);
+    const gain = bonus[n] * (held.includes('ihale') ? 2 : 1) + (hasSkill(r, 2) ? 3 : 0);
     return btn(
       'bid:' + n,
       `<strong>${n}</strong><small>+${gain}</small><small>−${penalty[n]}</small>`,
@@ -96,19 +107,30 @@ export function bidding(r) {
     <h1>${d.place}</h1>
     <p>${r.step === 0 ? d.story : `<b>${rivalName}</b> “${voice(r.step, rival.seat)}”`}</p>
     <small class="read-rival">${rivalName} · ${tellLine(r.step, rival.seat)}</small>
+    ${r.step === 0 && r.echo ? '<small class="gold">' + styles[r.style][0] + ' · ' + HANDS[r.echo].name + ' Lv. ' + r.levels[r.echo] + ' from last run</small>' : ''}
+    ${pin(r.pin) ? '<small class="rival-promise">◆ ' + pin(r.pin).name + ' · ' + pin(r.pin).desc + '</small>' : ''}
+    ${s.hunt ? '<small>One mark per rival. Each capture gives +1 combo level' + (r.daily || r.dev ? '.' : ' and their pin.') + '</small>' : r.step > 0 ? '<small class="rival-promise">Marked card · +3 ¤ on clear if you defend or meet bid.</small>' : ''}
    </div>
   </div>
   <section class="bid-book">
    <div class="objective"><div><small>Score to open</small><strong>${fmt(s.target)}</strong></div>
     <div><small>Tricks</small><strong>8</strong></div><div><small>Swaps</small><strong>${s.discardsLeft}</strong></div>
     <div><small>Purse</small><strong>${r.money} ¤</strong></div></div>
-   ${goalText(r) ? '<b class="hazard">' + goalText(r) + (r.flareAt === r.step ? '' : ' → +1 level') + '</b>' : ''}
+   ${s.hunt ? '<b class="hazard">Hunt · Clear on defense or meet your bid to keep upgrades.</b>' : inDuel(r) ? '<b class="hazard">Showdown · Beat ' + rivalName + ' on tricks. ' + (r.showdown.binding ? 'Any bid you make must hold.' : 'Win +1 Vault pick.') + '</b>' : goalText(r) ? '<b class="hazard">' + goalText(r) + (r.flareAt === r.step || inDuel(r) ? '' : ' → +1 level') + '</b>' : ''}
    ${r.step === 17 ? `<strong class="final-oath">Beat ${rivalName} in suns · 1 per trick, 3 for the last. Ties lose.</strong>` : ''}
-   ${binding(r) ? `<div class="oath">Two missed bids. Meet your next bid or pass.${r.seals >= 3 ? btn('redeem', 'Lift rule · 3 seals', 'small') : ''}</div>` : r.broken ? '<small>Missed bid · Raise needs ' + minimum(r, true) + ' wins. Pass needs ' + minimum(r, false) + '.</small>' : ''}
-   ${!r.broken && !r.boss && minimum(r, false) > 1 ? '<small>Win at least two tricks to clear.</small>' : ''}
+   ${binding(r) && !inDuel(r) && r.boss !== 'zor' ? `<div class="oath">Two missed bids. Meet your next bid or pass.${r.seals >= 3 ? btn('redeem', 'Lift rule · 3 seals', 'small') : ''}</div>` : r.broken ? '<small>Missed bid · Raise needs ' + minimum(r, true) + ' wins. Pass needs ' + minimum(r, false) + '.</small>' : ''}
+   ${openingGoal(r) ? '<b class="hazard">Win 2+ tricks. Extra Vault pick at 2,400 if you defend or meet bid.</b>' : !r.broken && !r.boss && minimum(r, false) > 1 ? '<small>Win at least two tricks to clear.</small>' : ''}
    ${r.boss ? `<p class="mission-note"><b>♛ ${bosses[r.boss][0]}</b> · ${r.broken && !binding(r) ? '' : 'Win 2+ tricks. '}${bosses[r.boss][1]}${bonusGoal(r) ? ' Free reroll at ' + fmt(bonusGoal(r)) + ' points.' : ''}</p>` : ''}
-   ${r.style !== 'classic' ? '<small>' + styles[r.style][0] + ' · ' + styles[r.style][1] + '</small>' : ''}
-   <div class="line hand-label"><b>Your hand</b>${btn('hands', 'Combos ↗', 'text gold')}</div>
+   ${r.style !== 'classic' ? '<small>' + styles[r.style][0] + ' · ' + (r.style === 'pair' ? 'Pair Lv. ' + r.levels.PAIR + ' · Two Pair Lv. ' + r.levels.TWO_PAIR + ' · High Card scores half.' : styles[r.style][1]) + '</small>' : ''}
+   <div class="line hand-label"><b>Your hand${
+     s.lab
+       ? (r.step ? ' · Lab ' : ' · Vault ') +
+         s.hand
+           .filter((c) => c.id === s.lab)
+           .map((c) => rankLabel(c.rank) + SUIT_SYMBOL[c.suit])
+           .join('')
+       : ''
+   }</b>${btn('hands', 'Combos ↗', 'text gold')}</div>
    <div class="deal-eight">${first}</div>
    ${mirrorRule(s.hand)}
    ${held.length || upgrades ? `<details class="loadout"><summary>${held.length} Joker${held.length === 1 ? '' : 's'} · ${Object.keys(r.levels).length} upgrade${Object.keys(r.levels).length === 1 ? '' : 's'}</summary><div class="perks">${jokerList(held)}${upgrades}</div></details>` : ''}
@@ -116,8 +138,8 @@ export function bidding(r) {
      <div>${sealed()}<span><b>Win the bid</b>Swap up to 4.<br>Pick trump.</span></div>
      ${btn('sideInfo', card(s.side) + '<span><b>Sidecard</b>Joins every<br>trick you win.</span>', 'bare', false, 'How does the Sidecard work?')}
    </div>
-   ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + scanCost(r) + ' ¤', 'text gold', r.money < scanCost(r)) : ''}
-   <div class="rival-raise"><h2>${rivalName} bids ${rival.bid}</h2><span>${binding(r) ? 'Miss = defeat' : 'Raise to lead'}</span></div>
+   ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + (scanCost(r) ? scanCost(r) + ' ¤' : 'Free'), 'text gold', !!scanCost(r) && r.money < scanCost(r)) : ''}
+   <div class="rival-raise"><h2>${rivalName} bids ${rival.bid}</h2><span>${mustBid(r) ? 'Miss = defeat' : 'Raise to lead'}</span></div>
    <div class="duel-line">Beat ${rivalName} on tricks to win a seal <b>${seals(r.seals)}</b></div>
    <div class="offer-row"><div><strong>Bid</strong><small>Win ¤</small><small>Miss ¤</small></div>${choices}</div>
    ${btn('bid:0', `<strong>Pass</strong><span>Stop ${rivalName} for +${stopBonus} ¤<br>Earn 1 ¤ per trick</span>`, 'pass-bid wide')}
@@ -151,25 +173,27 @@ function product(r, i, full, size) {
             services[o.kind],
             o.cardId
               ? cardLabel(o.cardId) + (crafted ? ' → ' + crafted : '')
-              : 'Choose a card from your deck.',
+              : o.kind === 'remove'
+                ? 'Thin your deck for this run.'
+                : 'Deal this card to you next gate.',
           ];
   const art = token(o.kind === 'joker' ? o.id : o.kind);
   if (!current) {
     const sold = o.kind === 'joker' && !deckOf(r).held.includes(o.id);
-    return `<div class="sold">${art}<strong>${name}</strong><span>${desc}</span><b>${sold ? 'Sold' : o.traded ? '✓ Traded' : '✓ Bought'} · ${o.price} ¤</b></div>`;
+    return `<div class="sold">${art}<strong>${name}</strong><span>${desc}</span><b>${sold ? 'Sold' : o.traded ? '✓ Traded' : '✓ Bought'} · ${o.price ? o.price + ' ¤' : 'Free'}</b></div>`;
   }
   let reason = '';
   const replace = o.kind === 'joker' && full;
   if (replace) reason = 'Replace…';
   else if (o.kind === 'remove' && size <= 40) reason = 'Keep at least 40 cards';
   else if (o.kind === 'copy' && size >= 60) reason = '60 cards max';
-  else if (r.money < o.price) reason = o.price - r.money + ' ¤ short';
+  else if (!gift(r, i) && r.money < o.price) reason = o.price - r.money + ' ¤ short';
   return btn(
     'buy:' + i,
     `<small>${['Joker', 'Joker', 'Upgrade · This run', 'Card Lab'][i]}</small>
     ${art}<strong>${name}</strong><span>${desc}</span>
-    <b>${o.price} ¤${reason ? '<em>' + reason + '</em>' : ''}</b>`,
-    'item item' + i,
+    <b>${gift(r, i) ? 'Take free' : o.price + ' ¤'}${reason ? '<em>' + reason + '</em>' : ''}</b>`,
+    'item item' + i + (gift(r, i) ? ' starter-gift' : ''),
     !!reason && !replace,
   );
 }
@@ -217,8 +241,11 @@ export function inspectOffer(r, i) {
               );
             })
             .join('')
-        : `<p>Balance after purchase · ${r.money - o.price} ¤</p>` +
-          btn('purchase:' + i, 'Buy · ' + o.price + ' ¤', 'wide goldbtn', r.money < o.price)) +
+        : gift(r, i)
+          ? '<p>Choose one free Joker. The other stays in the shop at its regular price.</p>' +
+            btn('purchase:' + i, 'Take ' + jokers[o.id][0] + ' free', 'wide goldbtn')
+          : `<p>Balance after purchase · ${r.money - o.price} ¤</p>` +
+            btn('purchase:' + i, 'Buy · ' + o.price + ' ¤', 'wide goldbtn', r.money < o.price)) +
       btn('close', 'Cancel', 'text wide'),
   );
 }
@@ -235,23 +262,32 @@ export function shop(r) {
     : !r.bid
       ? 'Passed'
       : wager > 0
-        ? 'Bid met +' + wager + ' ¤'
+        ? 'Bid met +' + (wager + (r.reward.pinPay || 0)) + ' ¤'
         : 'Bid missed −' + Math.abs(wager) + ' ¤';
   return `${top('Shop')}<section class="shop">
-    <div class="line"><div><h2>${destination(r.step).place} cleared!</h2><small>${title(r)} ${r.reward.gate ? ' · Fire +' + r.reward.gate + ' ¤' : ''}</small></div>
+    <div class="line"><div><h2>${r.broken ? 'Gate clear · Bid lost' : destination(r.step).place + ' cleared!'}</h2><small>${title(r)} ${r.reward.gate ? ' · Fire +' + r.reward.gate + ' ¤' : ''}</small></div>
     <strong class="money">${r.money} ¤</strong></div>
     ${duel ? `<div class="duel-result">${keeper(r.step, duel.rival)}<b>You ${duel.you} – ${duel.them} ${crew(r.round)[duel.rival]}</b><span>${duel.you > duel.them ? 'Seal won · ' : ''}${seals(r.seals)}</span></div>` : ''}
     ${r.reward.relic ? `<small class="reward-line">${relic(r.step).name} · ${HANDS[r.reward.relic].name} ↑ Lv. ${r.levels[r.reward.relic]}<br>${relic(r.step).memory}</small>` : r.broken ? `<small class="reward-line">${lostMemory(r) ? relic(r.step).name + ' lost · ' : 'Missed bid · '} ${binding(r) ? 'Next raise must succeed. Pass to reset.' : 'Next raise needs ' + tricks(minimum(r, true, r.step + 1)) + '.'}</small>` : ''}
+    ${r.reward.blind === 0 ? '<small class="red">No gate pay, interest or bonus coins</small>' : ''}
     <details class="receipt"><summary>${fmt(r.round.score)} / ${fmt(r.round.target)} points · ${total >= 0 ? '+' : ''}${total} ¤</summary>
     <div class="dealt-scores">${crew(r.round)
       .map((name, i) => `<span>${keeper(r.step, i)}${name} <b>${r.round.taken[i]}</b></span>`)
       .join('')}</div>
-    <small>Blind +${3 + (r.step % 3)}${r.reward.gate ? ' · Fire +' + r.reward.gate : ''} · Unused tricks +${r.reward.spare ?? r.round.handsLeft} · Interest +${interest} ${r.reward.stake ? '· Bonus Trick −' + r.reward.stake + ' ' : ''}· ${defend(r.round) ? 'Defense' : 'Bid'} ${wager > 0 ? '+' : ''}${wager}</small>
+    <small>Blind +${r.reward.blind ?? 3 + (r.step % 3)}${r.reward.gate ? ' · Fire +' + r.reward.gate : ''}${r.reward.bounty ? ' · Capture +3' : ''} · Unused tricks +${r.reward.spare ?? r.round.handsLeft} · Interest +${interest} ${r.reward.stake ? '· Bonus Trick −' + r.reward.stake + ' ' : ''}· ${defend(r.round) ? 'Defense' : 'Bid'} ${wager > 0 ? '+' : ''}${wager}${r.reward.pinPay ? ' · Blitz +3' : ''}</small>
     <small>${defend(r.round) ? defenseLine(r.round) : 'Bid · ' + bids[r.bid]} · Tricks played · ${r.round.handsPlayed}</small>
     </details>
-    ${r.press ? `<p class="press-award">Bonus Trick ${r.press.won ? 'won' : 'lost'} · ${r.press.won ? HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : '−' + r.reward.stake + ' ¤'}</p>` : ''}
+    ${r.press ? `<p class="press-award">Bonus Trick ${r.press.won ? 'won' : 'lost'} · ${r.press.won ? HANDS[r.press.id].name + ' Lv. ' + bonusLevel(r) : '−' + r.reward.stake + ' ¤'}</p>` : ''}
     ${r.endless ? btn('quit', 'End run · Open Vault', 'text gold') : ''}
     <div class="line shop-win">${last?.table ? btn('history', 'Last trick · ' + (last.score ? last.name + ' +' + fmt(last.score) : crew(r.round)[last.winner] + ' won') + ' ↗', 'text') : ''}<b class="${wager < 0 ? 'red' : 'gold'}">${outcome}</b></div>
+    ${duel?.newPin != null ? '<div class="pin-drop">' + badge(duel.newPin, 'Next run · ') + '</div>' : ''}
+    ${duel?.unlockedPins?.length > 1 ? '<small class="gold">Pins collected · ' + duel.unlockedPins.map((id) => pin(id).name).join(' · ') + '</small>' : ''}
+    ${r.reward.pinPay ? '<small class="gold">Bid includes Blitz +3 ¤</small>' : ''}
+    ${r.reward.gift ? '<b class="welcome-gift">Pick one free Joker before leaving</b>' : ''}
+    ${r.round.hunt ? '<small class="gold">Hunt · ' + (r.reward.hunt?.length ? r.reward.hunt.map((id) => HANDS[id].name + ' +1').join(' · ') : 'No levels earned') + '</small>' : ''}
+    ${r.reward.challenge ? '<b class="welcome-gift">2,400 reached · +1 permanent Vault pick</b>' : ''}
+    ${r.reward.trophy ? (trophyAvailable(r) ? (options(r).length ? btn('trophy', 'Showdown won · Keep one upgrade now and play on', 'goldbtn showdown-prize') : '<b class="welcome-gift">Showdown · Extra pick saved for the Vault</b>') : btn('trophy', 'Saved to My deck · Review pick', 'showdown-prize')) : ''}
+    ${r.reward.bounty ? '<small class="gold">Captured ' + crew(r.round)[r.round.mark.seat] + '’s card · +3 ¤</small>' : ''}
     <div class="grid">${r.offers.map((_, i) => product(r, i, held.length === 5, cards.length)).join('')}</div>
     <div class="line rule"><b>Jokers · ${held.length}/5</b>${btn('reroll', freeRoll(r) ? 'Free reroll · 3× score' : r.seals >= 3 ? 'Reroll · 3 seals' : 'Reroll · ' + (5 + r.refresh) + ' ¤', 'small', !freeRoll(r) && !(r.seals >= 3) && r.money < 5 + r.refresh)}</div>
     <div class="row wrap">${
@@ -278,7 +314,7 @@ export function service(r, i) {
   };
   dialog(
     services[o.kind] + ' · ' + o.price + ' ¤',
-    `<p>${notes[o.kind]}</p>
+    `<p>${notes[o.kind]}${o.kind === 'remove' ? '' : ' Your latest Lab edit starts in your next hand.'}</p>
     ${
       o.kind === 'boost'
         ? `<select aria-label="Card enhancement" id="value">${Object.keys(enh)
@@ -369,6 +405,7 @@ export function inventory(p, r) {
     <small>Multiplayer uses your equipped Jokers and the first ${craftLimit} points of card changes. ${r ? '' : 'Prioritize the changes you want to use first.'}</small>
     ${records(p, !r, [], !r) || '<p>You start with a standard deck. Save card changes and Jokers in the Vault after a run.</p>'}
     ${btn('hands', 'Combo collection · ' + Object.keys(p.combos).length + '/9', 'wide')}
+    ${pinButton(p)}
     <h3>Joker album · ${p.album.length}/${Object.keys(jokers).length}</h3>
     <small>Jokers you save in the Vault stay here. Equip up to 3 at once. Select a Joker to see its effect.</small>
     <div class="album">${Object.keys(jokers)
@@ -418,11 +455,30 @@ function highlight(h) {
     <div>${cards.map((t) => `<span class="${h.scoringIds.includes(t.card.id) ? 'shines' : 'dim'}">${destination(h.step ?? 0).names[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
     <small>${fmt(h.chips)} chips × ${fmt(h.mult)} multiplier</small></div>`;
 }
+export function trophyDialog(r, p) {
+  const i = r.picked.findIndex((c) => c.earlyAt === r.step);
+  const { budget } = build(p.changes);
+  dialog(
+    'Showdown prize',
+    '<div class="vault"><p>Keep one upgrade in My deck and continue this run. This uses your extra pick. You keep any remaining retry and can still reach Endless.</p>' +
+      (i < 0
+        ? options(r)
+            .map((c, index) => candidate(p, c, index, budget))
+            .join('')
+        : '<p>' + edit(r.picked[i]) + '</p>' + btn('unbank:' + i, 'Undo this pick', 'wide')) +
+      btn('close', i < 0 ? 'Save the pick for later' : 'Continue', 'wide') +
+      '</div>',
+  );
+}
 export function banking(r, p) {
   const opts = options(r),
     n = Math.min(picks(r), opts.length);
   const { budget, held } = build(p.changes);
   const previous = records(p, true, r.picked);
+  const wins = r.duels?.filter((x) => x && x.you > x.them).length || 0;
+  const carry = build(p.changes).cards.find((c) => c.id === ((!r.daily && carriedCard(r)) || p.openingCard));
+  const again = r.style === 'pair' ? 'classic' : 'pair';
+  const echo = (!r.daily && r.cleared && r.highlight?.handType) || p.echo;
   const finalScore = r.round.handsPlayed
     ? fmt(r.round.score) + ' / ' + fmt(r.round.target) + ' points · '
     : r.previousScore
@@ -430,26 +486,27 @@ export function banking(r, p) {
       : '';
   return `<section class="center vault">
     ${r.cleared >= 18 ? `<div class="trophy">${token(styles[r.style][2])}</div><p class="gold">${styles[r.style][0]} · Tier ${r.tier} cleared ✓</p>` : ''}
-    <h1>${r.endless ? 'Endless · ' + (r.cleared - 18) + ' cleared' : r.cleared === 18 ? 'Run complete!' : r.round.status === 'lost' ? 'Out of tricks' : 'Run ended'}</h1>
-    <p>Vault · ${Math.min(r.cleared, 18)} / 18 blinds cleared${r.duels?.length ? ` · ${r.duels.filter((x) => x && x.you > x.them).length} seals won` : ''}<br>${finalScore}${esc(r.seed)}</p>
+    <h1>${r.endless ? 'Endless · ' + (r.cleared - 18) + ' cleared' : r.cleared === 18 ? 'Run complete!' : r.round.loss ? 'Gate lost' : r.round.status === 'lost' ? 'Out of tricks' : 'Run ended'}</h1>
+    <p>Vault · ${Math.min(r.cleared, 18)} / 18 blinds cleared${r.duels?.length ? ` · ${wins} ${wins === 1 ? 'seal' : 'seals'} won` : ''}<br>${finalScore}${esc(r.seed)}</p>
     ${r.cleared === 18 && !r.endless ? rayPrize(r) : ''}
     ${r.cleared === 18 && !r.endless && dawnDuel(r) ? '<small class="gold">Suns · You ' + dawnDuel(r).you + '–' + dawnDuel(r).them + ' ' + dawnDuel(r).name + (r.fireVault ? ' · Fire +1 Vault pick' : '') + '</small>' : ''}
     ${r.cleared >= 18 ? highlight(r.highlight) : ''}
-    ${!r.endless && r.cleared === 18 && !r.picked.length ? btn('endless', 'Continue in Endless', 'goldbtn wide') + '<small>Keep your win and all Vault picks. Each new target rises by 24%. Choose Endless before making a Vault pick.</small>' : ''}
+    ${!r.endless && r.cleared === 18 && !finalPicks(r) ? btn('endless', 'Continue in Endless', 'goldbtn wide') + '<small>Keep your win and all Vault picks. Each new target rises by 24%. Choose Endless before making a Vault pick.</small>' : ''}
     ${r.round.contractPay !== undefined ? `<small class="gold">${defend(r.round) ? defenseLine(r.round) : 'Your bid · ' + r.round.taken[0] + '/' + r.bid} · ${r.round.contractPay >= 0 ? '+' : ''}${r.round.contractPay} ¤</small>` : ''}
     ${r.round.history?.length ? btn('history', 'Review tricks', 'text') : ''}
+    ${r.round.contractPay > 0 && r.round.status === 'lost' ? '<small>Contract pay stays in your purse even if the gate was lost.</small>' : ''}
     ${btn('hands', 'Combo collection · ' + Object.keys(p.combos).length + '/9', 'text gold')}
     ${
       r.round.status === 'lost' && r.round.others
-        ? `<p>${r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : dawnDuel(r) && !dawnDuel(r).won ? 'Dawn duel · You ' + dawnDuel(r).you + '–' + dawnDuel(r).them + ' ' + dawnDuel(r).name + '. You needed more suns.' : r.round.taken[0] < minimum(r) ? 'Only ' + tricks(r.round.taken[0]) + ' won. You needed ' + minimum(r) + '.' : defend(r.round) ? crew(r.round)[r.round.contract] + ' made the bid. The Pact required you to stop it.' : 'You won fewer tricks than you bid.'}</p>
-    ${r.retry && !r.picked.length ? btn('retry', 'Retry with new cards · 1 left', 'wide goldbtn') + '<small>Keep the same target. You can’t retry after making a Vault pick.</small>' : ''}`
+        ? `<p>${r.round.loss === 'stopped' ? crew(r.round)[r.round.contract] + ' made the bid. The Pact ended the deal. You keep your defense pay.' : r.round.loss === 'missed' ? 'Your bid was out of reach. You needed ' + tricks(r.bid) + '.' : inDuel(r) && r.round.taken[0] <= r.round.taken[r.round.rival.seat] ? 'Showdown lost. You needed more tricks than ' + crew(r.round)[r.round.rival.seat] + '.' : r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : dawnDuel(r) && !dawnDuel(r).won ? 'Dawn duel · You ' + dawnDuel(r).you + '–' + dawnDuel(r).them + ' ' + dawnDuel(r).name + '. You needed more suns.' : r.round.taken[0] < minimum(r) ? 'Only ' + tricks(r.round.taken[0]) + ' won. You needed ' + minimum(r) + '.' : defend(r.round) ? crew(r.round)[r.round.contract] + ' made the bid. The Pact required you to stop it.' : 'You won fewer tricks than you bid.'}</p>
+    ${r.retry && !finalPicks(r) ? btn('retry', inDuel(r) && r.showdown.seat ? 'Rematch ' + crew(r.round)[r.showdown.seat] + ' · 1 left' : 'Retry with new cards · 1 left', 'wide goldbtn') + '<small>New cards, same target. Making a new pick here ends your retry.</small>' : ''}`
         : ''
     }
     <div class="line rule"><b>${n ? n + (n === 1 ? ' pick left' : ' picks left') : r.picked.length ? 'Picks saved' : 'Vault'}</b><b class="gold">${budget} / 30 pts</b></div>
     <small>Joker album · ${p.album.length}/14 · Equipped ${held.length}/3 · ${30 - budget} pts left</small>
     ${
       opts.length && n
-        ? '<p>Choose what to keep in your deck. If there’s no room for a Joker, it goes into your album.</p>' +
+        ? `<p>Choose what to keep. Extra Jokers go to your album.${r.daily ? '' : ' Your last saved copy, suit change or enhancement starts in your next hand.'}</p>` +
           opts.map((c, i) => candidate(p, c, i, budget)).join('')
         : !r.picked.length
           ? '<p>Nothing to save yet. Buy a Joker or edit a card in the shop to keep it after a run.</p>'
@@ -472,7 +529,13 @@ export function banking(r, p) {
     }
     ${r.cleared < 18 ? highlight(r.highlight) : ''}
     ${previous ? '<h3>Previous picks</h3>' + previous : ''}
-  </section>${btn('finish', 'Close Vault', 'wide')}${r.daily ? '<small>Open the Daily Deal in your Run Log to replay today’s starting cards.</small>' : ''}`;
+  </section>
+  <aside class="again">${pinButton(p)}
+  <b>${echo ? 'Carry ' + HANDS[echo].name + ' · +1 level next run' : 'A fresh deal at Night Pond'}</b>
+  ${carry ? '<b>Next opening hand · ' + rankLabel(carry.rank) + SUIT_SYMBOL[carry.suit] + (carry.enhancement ? ' · ' + ENHANCEMENTS[carry.enhancement].name : '') + '</b>' : ''}
+  <small>${styles[again][1]}</small>
+  ${btn('again:' + again, 'New run · ' + styles[again][0], 'wide goldbtn')}
+  </aside>${btn('finish', 'Close Vault', 'wide')}${r.daily ? '<small>Open the Daily Deal in your Run Log to replay today’s starting cards.</small>' : ''}`;
 }
 
 export function profilePage(p, r = null) {
@@ -502,7 +565,7 @@ export function profilePage(p, r = null) {
 }
 export function rewards(r) {
   return `${top('Perk', 'pause')}<section class="center mastery"><small>${bosses[r.boss][0]} cleared · ${fmt(r.round.score)} points${r.reward?.over ? ' · Free reroll earned!' : ''}</small>${rayPrize(r)}
-${r.press ? `<small class="gold">${r.press.won ? 'Bonus Trick · ' + HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : 'Bonus Trick · ' + crew(r.round)[r.lastHand.winner] + ' won · −' + r.reward.stake + ' ¤'}</small>` : ''}
+${r.press ? `<small class="gold">${r.press.won ? 'Bonus Trick · ' + HANDS[r.press.id].name + ' Lv. ' + bonusLevel(r) : 'Bonus Trick · ' + crew(r.round)[r.lastHand.winner] + ' won · −' + r.reward.stake + ' ¤'}</small>` : ''}
 ${defend(r.round) ? `<small>${defenseLine(r.round)}</small>` : ''}<p>Pick a perk for the rest of this run.</p>${perkOptions(
     r,
   )
@@ -545,12 +608,24 @@ export function scan(r) {
   ${btn('close', 'Keep current Sidecard', 'wide')}`,
   );
 }
-export function sideInfo() {
+export function sideRestriction(r) {
+  const s = r.round;
+  if (r.phase !== 'play' || !s.table.length || s.trade || r.classicTable) return '';
+  if (!s.discardsLeft) return 'No swaps left.';
+  if (!defend(s) && !hasSkill(r, 4)) return 'You took the bid. Trade only when you lead.';
+  if (canCounter(r)) return '';
+  return 'A defensive swap must follow suit rules and take the lead.';
+}
+export function sideInfo(r) {
+  const restriction = sideRestriction(r);
+  const reserve = rescueCard(r) && r.round.drawPile[0];
   dialog(
     'Sidecard',
-    `<p>Win a trick and this extra card joins the four played cards. Only cards in your best combo score. The Sidecard stays on the table and never decides who wins.</p>
+    `${restriction ? '<p class="gold">' + restriction + '</p>' : ''}<p>Win a trick and this extra card joins the four played cards. Only cards in your best combo score. The Sidecard stays on the table and never decides who wins.</p>
+    ${reserve ? '<p>Rescue draws a legal winning answer for free. To keep Rescue for later, redraw normally for one swap.</p>' + btn('turnSide', 'Redraw ' + rankLabel(reserve.rank) + SUIT_SYMBOL[reserve.suit] + ' · 1 swap', 'wide') : ''}
     <p><b>When you lead</b>, you can swap a card in your hand for the Sidecard before you play. Try leaving a 9 here and winning with another 9. Those two cards form a pair.</p>
     <p><b>When a rival leads</b>, you can swap the Sidecard for the next card shown on the swap button. On defense, a Sidecard that can take the lead shows <b>Swap in</b>. Select a playable card and tap the Sidecard to trade. It costs one swap. Undo refunds the swap until you play or redraw.</p>
+    <p>Keyboard · D to trade or undo a defensive trade. R to redraw or use Rescue.</p>
     ${btn('hands', 'How scoring works', 'wide')}`,
   );
 }
@@ -611,11 +686,11 @@ ${
     .reverse()
     .map(
       (
-        { table, result, winner, side },
+        { table, result, winner, side, capture },
         i,
       ) => `<div class="trick-log"><b>Trick ${s.history.length - i} · ${winner ? crew(s)[winner] + ' won' : 'You won'}</b>
-<div>${[...table, { seat: 4, card: side }].map((t) => `<span class="${winner === t.seat ? 'gold' : ''}">${crew(s)[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
-<small>${winReason(table, winner, s.koz)}</small>
+<div>${[...table, { seat: 4, card: side }].map((t) => `<span class="${winner === t.seat ? 'gold' : ''}">${t.card.copied ? 'Mirror · ' : ''}${crew(s)[t.seat] || 'Sidecard'}${card(t.card)}</span>`).join('')}</div>
+<small>${winReason(table, winner, s.koz)}${capture ? ' · Bounty won' : ''}</small>
 ${
   result
     ? `<small>Chips · ${chipLine({ result, table, side })} = ${fmt(result.chips)}</small><small>Multiplier · ${multiplierLine(factors(result, r), result.mult)}</small><details><summary>${result.handName} · ${fmt(result.chips)} × ${fmt(result.mult)} → +${fmt(result.score)}</summary>${result.events
@@ -638,17 +713,17 @@ export function claimPage(r) {
     d = r.lastHand,
     res = d.result;
   const cards = [...d.table, { seat: 4, card: d.side }];
-  const level = (r.levels[res.handType] ?? 1) + Number(s.keepsake?.id === res.handType);
+  const level = bonusLevel(r);
   const payoff = payout(r).total;
   const gain = HANDS[res.handType],
     cost = risk(r);
   return `${top('Bonus Trick', 'pause')}<section class="claim center">
  <small>${title(r)} · ${tricks(s.taken[0])} won</small><h1>${fmt(s.score)} / ${fmt(s.target)} ✓</h1>
- ${bonusGoal(r) ? '<small class="gold">' + (s.score >= bonusGoal(r) ? 'Free reroll earned!' : fmt(bonusGoal(r) - s.score) + ' more points for a free reroll') + '</small>' : ''}
+ ${openingGoal(r) ? '<small class="gold">' + (s.score >= openingGoal(r) ? 'Extra Vault pick earned!' : fmt(openingGoal(r) - s.score) + ' points to an extra Vault pick') + '</small>' : bonusGoal(r) ? '<small class="gold">' + (s.score >= bonusGoal(r) ? 'Free reroll earned!' : fmt(bonusGoal(r) - s.score) + ' more points for a free reroll') + '</small>' : ''}
  <div class="trick-log"><div>${cards.map((t) => `<span class="${t.seat === 0 ? 'gold' : ''}">${crew(s)[t.seat] || 'Sidecard'}${card(t.card)}<small>${res.scoringIds.includes(t.card.id) ? 'Scores' : ' '}</small></span>`).join('')}</div></div>
  ${btn('history', d.name + ' · ' + fmt(res.chips) + ' × ' + fmt(res.mult) + ' → +' + fmt(d.score) + ' ↗', 'text gold')}
  <small class="bill">${chipLine(d)}</small><small class="bill">${factors(res, r)}</small>
- ${s.keepsake ? '<small class="reward-line">' + relic(r.step).name + ' · ' + HANDS[s.keepsake.id].name + ' +1 level secured</small>' : ''}<h2>One more trick?</h2><p>Win to upgrade <b class="gold">${d.name} to Lv. ${level + 1}</b>.<br>+${gain.levelChips} chips · +${gain.levelMult} multiplier</p>
+ ${s.keepsake ? '<small class="reward-line">' + relic(r.step).name + ' · ' + HANDS[s.keepsake.id].name + ' +1 level secured</small>' : ''}<h2>One more trick?</h2><p>Win to upgrade <b class="gold">${d.name} to Lv. ${level}</b>.<br>+${gain.levelChips} chips · +${gain.levelMult} multiplier</p>
  <div class="first-hand leftovers">${sortCards(s.hand, 'suit')
    .map((c) => `<span class="${hasSuit(c, s.koz) ? 'trump' : ''}">${card(c)}</span>`)
    .join('')}</div>

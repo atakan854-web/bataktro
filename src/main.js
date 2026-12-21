@@ -18,16 +18,30 @@ import { lesson } from './ui/lesson.js';
 import { entrance } from './ui/home.js';
 import { ENHANCEMENTS } from './core/cards.js';
 import { randomSeed } from './core/rng.js';
+import { HANDS } from './core/evaluate.js';
+import { collectPins, wearPin, pin } from './core/rivalry.js';
+import { pinsDialog } from './ui/pins.js';
 import { setup } from './ui/career.js';
-import { styles, locks, tierLimit, record, collectCombo, dayKey, dailyStyle } from './core/career.js';
+import {
+  styles,
+  locks,
+  tierLimit,
+  applyEcho,
+  record,
+  collectCombo,
+  dayKey,
+  dailyStyle,
+} from './core/career.js';
 
 import { pvpText } from './core/pvp.js';
 import { equip, fresh, validate, colors, undo, build, backup, restore } from './core/destem.js';
 import { jokers, price } from './core/jokers.js';
 import {
   newRun,
+  takeDelivery,
   afterHours,
   turnSide,
+  rescue,
   counter,
   undoCounter,
   chooseSide,
@@ -77,10 +91,12 @@ import {
   rewards,
   logbook,
   sideInfo,
+  sideRestriction,
   scan,
   bidding,
   title,
   banking,
+  trophyDialog,
   inventory,
   profilePage,
   collection,
@@ -145,6 +161,7 @@ function save() {
       localStorage.setItem(tableKey, JSON.stringify(r));
       return;
     }
+    collectPins(p, r);
     localStorage.setItem(storage, JSON.stringify({ profile: p, run: r }));
   } catch {
     toast('Could not save on this device. Back up your profile.');
@@ -237,7 +254,7 @@ function commit() {
   save();
   show();
 }
-function finish() {
+function finish(again = '') {
   const before = { ...p, album: r.owned ?? p.album, stamps: { ...p.stamps }, stats: { ...p.stats } };
   const wasOpen = Object.keys(styles).filter((id) => locks[id][1](before));
   const oldLimit = tierLimit(p, r.style);
@@ -254,6 +271,19 @@ function finish() {
   r = null;
   save();
   home();
+  if (again) {
+    style = again;
+    if (!locks[style]?.[1](p)) style = 'classic';
+    tier = 1;
+    r = newRun(randomSeed(), p.changes, false, style, tier);
+    r.owned = [...p.album];
+    takeDelivery(p, r);
+    applyEcho(p, r);
+    wearPin(p, r);
+    save();
+    show('solo');
+    return;
+  }
   if (notice && !first) toast(notice);
   if (first)
     dialog(
@@ -267,6 +297,16 @@ async function route(cmd) {
   const [a, n, k] = cmd.split(':'),
     i = Number(n);
   if (blocked()) return;
+  if (a === 'pins') return pinsDialog(p);
+  if (
+    a === 'wear' &&
+    (i === -1 || p.pins?.includes(i)) &&
+    (page === 'setup' || page === 'deck' || r?.phase === 'bank')
+  ) {
+    if (i === -1) delete p.wearing;
+    else p.wearing = pin(i).id;
+    return commit();
+  }
   if (a === 'close') return modal.close();
   if (a === 'sound') {
     toggleSound();
@@ -303,7 +343,15 @@ async function route(cmd) {
       return commit();
     }
   }
-  if (a === 'help' && page === 'home') return classicGuide(true);
+  if (a === 'help' && page === 'home')
+    return dialog(
+      'How to play',
+      '<p>The highest bidder sees four hidden cards, can exchange up to four and chooses trump.</p>' +
+        btn('lesson:0', 'Play a practice trick', 'goldbtn wide') +
+        btn('guide:solo', 'Solo Run · 8 tricks per gate', 'wide') +
+        btn('batakHelp', 'Batak · 12 tricks per deal', 'wide') +
+        btn('guide:table', 'Multiplayer · 2–6 players', 'wide'),
+    );
   if (a === 'lesson') return lesson(i || 0, k, page === 'home' ? (r ? 'Continue run' : 'Start Solo') : '');
   if (a === 'lessonStart' && page === 'home') {
     modal.close();
@@ -412,6 +460,11 @@ async function route(cmd) {
 
     r = newRun(seed, p.changes, params.has('dev'), day ? dailyStyle(day) : style, day ? 1 : tier);
     r.daily = day;
+    if (!params.has('seed')) {
+      takeDelivery(p, r);
+      applyEcho(p, r);
+      wearPin(p, r);
+    }
     r.owned = [...p.album];
     save();
     return show('solo');
@@ -425,7 +478,7 @@ async function route(cmd) {
   if (a === 'quit')
     return dialog(
       'End this run?',
-      `<p>Choose which changes to keep in your permanent deck at the Vault.</p>${btn('retire', 'Open Vault', 'wide vermilion')}`,
+      `${r.phase === 'portal' && r.reward?.trophy ? btn('trophy', 'Showdown pick · Keep playing', 'goldbtn wide') : ''}<p>Choose what to keep in your permanent deck.${r.highlight && r.cleared && !r.daily ? ' Start your next run with +1 level in ' + HANDS[r.highlight.handType].name + '.' : ''}</p>${btn('close', 'Keep playing', 'wide')}${btn('retire', 'Open Vault', 'wide vermilion')}`,
     );
   if (a === 'retire') {
     if (r.phase === 'claim') claim(r);
@@ -451,8 +504,10 @@ async function route(cmd) {
     save();
     return board(r, false, restoredPick);
   }
-  if (a === 'turnSide') {
-    turnSide(r);
+  if (a === 'turnSide' || a === 'rescue') {
+    if (a === 'rescue') rescue(r);
+    else turnSide(r);
+    modal.close();
     save();
     return handAction('renew', 0);
   }
@@ -475,13 +530,19 @@ async function route(cmd) {
   if (a === 'history') return logbook(r);
   if (a === 'scan') return scan(r);
   if (a === 'sidePick') chooseSide(r, i);
-  if (a === 'sideInfo') return sideInfo();
+  if (a === 'sideInfo') return sideInfo(r);
   if (a === 'runDeck') return dialog('Run deck', collection(deckOf(r).cards));
+  if (a === 'draw') {
+    const action = app.querySelector('#buttons [data-go="rescue"], #buttons [data-go="turnSide"]');
+    if (action && r.phase === 'play') return route(action.getAttribute('data-go'));
+    return;
+  }
   if (a === 'discard' && r.phase === 'play' && r.round.table.length) {
-    if (!r.round.discardsLeft) return;
-    turnSide(r);
-    save();
-    return handAction('renew', 0);
+    if (r.classicTable) return;
+    if (r.round.trade) return route('undoCounter');
+    if (app.querySelector('.side[data-go="counter"]')) return route('counter');
+    if (!r.round.discardsLeft) return toast('No swaps left.');
+    return toast((sideRestriction(r) || 'Choose a card other than Mirror.') + ' R to draw.');
   }
   if (a === 'play' || a === 'discard') {
     const ids = ordered();
@@ -543,18 +604,29 @@ async function route(cmd) {
   if (a === 'redeem') redeem(r);
   if (a === 'gate') openPortal(r);
   if (a === 'returnShop' && r.phase === 'portal') r.phase = 'shop';
-  if ((a === 'next' || a === 'flare') && r.phase === 'portal') {
+  if ((a === 'next' || a === 'flare' || a === 'showdown' || a === 'hunt') && r.phase === 'portal') {
     crossing = true;
     try {
       await passThrough(a === 'flare');
-      nextRound(r, a === 'flare');
+      nextRound(r, a === 'flare', a === 'showdown', a === 'hunt');
     } finally {
       crossing = false;
     }
   }
   if (a === 'endless') afterHours(r);
+  if (a === 'trophy' && r.reward?.trophy && ['shop', 'portal'].includes(r.phase)) return trophyDialog(r, p);
   if (a === 'bank') bank(r, p, i);
   if (a === 'unbank') unbank(r, p, i);
+  if (a === 'again' && r.phase === 'bank' && Object.hasOwn(styles, n)) {
+    if (picks(r) && options(r).length)
+      return dialog(
+        'Leave unused picks behind?',
+        btn('againConfirm:' + n, 'Start ' + styles[n][0] + ' anyway', 'wide vermilion') +
+          btn('close', 'Back to Vault', 'wide'),
+      );
+    return finish(n);
+  }
+  if (a === 'againConfirm' && r.phase === 'bank' && Object.hasOwn(styles, n)) return finish(n);
   if (a === 'finish' && picks(r) && options(r).length)
     return dialog('Leave unused picks behind?', btn('confirm', 'Close Vault', 'wide vermilion'));
   if (a === 'finish' || a === 'confirm') return finish();
@@ -594,7 +666,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (!active() || modal.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const cmd =
-    { enter: 'play', d: 'discard', s: 'sort' }[e.key.toLowerCase()] ||
+    { enter: 'play', d: 'discard', r: 'draw', s: 'sort' }[e.key.toLowerCase()] ||
     ('1234567890-='.includes(e.key) && e.key.length === 1 ? 'card:' + '1234567890-='.indexOf(e.key) : null);
   if (cmd) {
     e.preventDefault();

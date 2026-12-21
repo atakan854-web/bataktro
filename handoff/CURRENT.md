@@ -1,9 +1,9 @@
-# Bataktro · The Stolen Sunrise v2.1
+# Bataktro · The Stolen Sunrise v2.2
 
-Durum: active — codex — 2026-12-21 19:59
+Durum: active — codex — 2026-12-21 21:28
 Son agent: codex (gpt-6.3-astra, effort high)
-Son oturum: 2026-12-21 19:59
-Son log: handoff/log/2026-12-21-1959-codex.md
+Son oturum: 2026-12-21 21:28
+Son log: handoff/log/2026-12-21-2128-codex.md
 
 ## Güncel sürüm
 
@@ -13,8 +13,9 @@ Son log: handoff/log/2026-12-21-1959-codex.md
 - Eşitlikte en son eşleşen kart kazanır. İlk renk sabit, koz üstün. Pas veren rakibi batırmaya çalışır. Solo savunmasında yasal açık kart takası ve Undo var. İhale ödemesi tekrar denemeye taşınır.
 - Solo gerçek dört kişilik löve, Sidecard, 18 blind, altı gece, 6 tarz, 48 damga, Daily Deal ve Endless içeriyor. Kayıtlar yerel. İlk öğretici How to play düğmesinde. [Kılavuz](../README.md).
 - Aynı ağda 2–6 oyunculu PvP. Kalıcı desteden 4 puan kart değişikliği ve 3 joker taşınıyor. Tur bonusu en fazla +4. Kayıt farklı cihazlara Profile içindeki kodla aktarılıyor.
-- 17 yol eşyası, 54 rakip için açılış ve hamle tercihleri, artan ateş ödülü, bağlayıcı ihale, boss’ta üç kat skorla ücretsiz yenileme ve son lövesi üç güneşlik final düellosu. Üç yeni ajan farklı destelerde kendi hamleleriyle 82 löve oynadı. Hiçbiri yeni koşu başlatmadı. [Bağımsız değerlendirme](log/2026-12-21-1959-codex.md).
-- 128 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Önceki teknik testler](log/2026-12-21-1939-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
+- 17 yol eşyası, 54 rakip için açılış ve hamle tercihleri, artan ateş ödülü, bağlayıcı ihale, boss’ta üç kat skorla ücretsiz yenileme ve son lövesi üç güneşlik final düellosu.
+- İlk mağazada ücretsiz Joker, artan hedefler, işaretli kartlar, Rescue, Showdown, Hunt ve 54 rozet var. Gate 2’de yeni ateş seçimleri en az iki löve istiyor. D takas ve savunma takasını geri alma, R kart çekme veya Rescue. Günlük ve PvP’de rozet etkisi yok.
+- [Beş tur bağımsız değerlendirme ve denge ölçümleri](log/2026-12-21-2128-codex.md). 15 ajan 500 löve oynadı. Yedisi tekrar denedi, ikisi yeni koşu açtı. Son grubun sarma ortalaması 7,2 ve tekrar açma ortalaması 5,7. 154 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Önceki teknik testler](log/2026-12-21-1939-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
 - Motor değişmedi. Remote değiştirilmedi. Yayın ve push yok.
 
 ## Sıradaki

@@ -9,6 +9,8 @@ import {
   play,
   nextRound,
   buy,
+  tradeIn,
+  gift,
   deckOf,
   pickTrait,
   retry,
@@ -65,18 +67,39 @@ function chooseCard({ hand, table, koz, side, usedPile }, deck) {
 
 // Save joker slots for effects that fire often in four-player tricks.
 const priority = ['yildiz', 'cay', 'simit', 'aga', 'nazar', 'kibrit', 'lale'];
-function shop(r, trace) {
+function shop(r, trace, trade) {
   const order = [0, 1].sort((a, b) => priority.indexOf(r.offers[a].id) - priority.indexOf(r.offers[b].id));
   for (const i of [...order, 2]) {
     const offer = r.offers[i];
-    if (offer.price > r.money) continue;
-    if (offer.kind === 'joker' && (!priority.includes(offer.id) || deckOf(r).held.length >= 5)) continue;
+    if (!gift(r, i) && offer.price > r.money) continue;
+    if (offer.kind === 'joker') {
+      if (!priority.includes(offer.id)) continue;
+      const { held } = deckOf(r);
+      if (held.length >= 5) {
+        // Only change the sale decision. Keep the same affordability test and
+        // purchase order so the difference measures the cost of a locked slot.
+        const out = trade && held.find((id) => !priority.includes(id));
+        if (out) {
+          trace.push('replace:' + i + ':' + out);
+          tradeIn(r, i, out);
+        }
+        continue;
+      }
+    }
     trace.push('buy:' + i);
     buy(r, i);
   }
 }
 
-export function simulate(seed, changes = [], trace = [], style = 'classic', tier = 1, fireGates = []) {
+export function simulate(
+  seed,
+  changes = [],
+  trace = [],
+  style = 'classic',
+  tier = 1,
+  fireGates = [],
+  trade = false,
+) {
   const r = newRun(seed, changes, false, style, tier);
   // The public deck list includes copies and wild cards. This policy buys only
   // jokers and levels, so the list of playable cards never changes.
@@ -97,7 +120,7 @@ export function simulate(seed, changes = [], trace = [], style = 'classic', tier
       pickTrait(r, id);
     }
     if (r.phase === 'shop') {
-      shop(r, trace);
+      shop(r, trace, trade);
       const fire = fireGates.includes(r.step + 2);
       openPortal(r);
       trace.push(fire ? 'flare' : 'next');

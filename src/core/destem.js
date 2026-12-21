@@ -69,7 +69,10 @@ export function build(changes, permanent = true) {
 
 export function apply(changes, c) {
   if (c.kind === 'remove' || c.kind === 'drop')
-    return [...changes.filter((x) => x.id !== c.id), ...(!c.id.includes('#') && c.kind === 'remove' ? [c] : [])];
+    return [
+      ...changes.filter((x) => x.id !== c.id),
+      ...(!c.id.includes('#') && c.kind === 'remove' ? [c] : []),
+    ];
   const rest = changes.filter((x) => key(x) !== key(c));
   return c.kind === 'suit' && c.value === c.id[0] ? rest : [...rest, c];
 }
@@ -89,6 +92,20 @@ export function validate(p) {
   );
   for (const k of Object.keys(fresh().stats)) check(Number.isSafeInteger(p.stats[k]) && p.stats[k] >= 0);
   const { held } = build(p.changes);
+  if (p.pins != null)
+    check(
+      Array.isArray(p.pins) &&
+        p.pins.length <= 54 &&
+        new Set(p.pins).size === p.pins.length &&
+        p.pins.every((x) => Number.isInteger(x) && x >= 0 && x < 54),
+    );
+  if (p.wearing != null) check(!!p.pins?.includes(p.wearing));
+  if (p.openingCard != null)
+    check(
+      typeof p.openingCard === 'string' &&
+        /^[SHDC](?:[2-9]|1[0-4])(?:#[1-9][0-9]{0,3})?$/.test(p.openingCard),
+    );
+  if (p.echo != null) check(typeof p.echo === 'string' && Object.hasOwn(HANDS, p.echo));
   p.album ??= [];
   p.stamps ??= {};
   p.combos ??= {};
@@ -121,7 +138,8 @@ export function validate(p) {
             Number.isInteger(c.rank) &&
             c.rank >= 2 &&
             c.rank <= 14 &&
-            (!c.enhancement || (typeof c.enhancement === 'string' && Object.hasOwn(ENHANCEMENTS, c.enhancement))),
+            (!c.enhancement ||
+              (typeof c.enhancement === 'string' && Object.hasOwn(ENHANCEMENTS, c.enhancement))),
         ),
     );
   }

@@ -39,12 +39,9 @@
   font-size: 14px;
 }
 .shop-foot {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
+  position: relative;
   padding: 10px 0 max(20px, env(safe-area-inset-bottom));
   margin-bottom: -18px;
-  background: linear-gradient(transparent, var(--felt) 32%);
 }
 .shop-foot button {
   padding-inline: 10px;
@@ -310,4 +307,45 @@ button .token {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+@media (max-height: 900px), (max-width: 440px) {
+  .shop:has(.pin-drop) .grid :is(.item, .sold) {
+    min-height: 114px;
+    gap: 2px;
+    padding: 6px 4px;
+  }
+  .shop:has(.pin-drop) .grid .token {
+    width: 26px;
+    height: 26px;
+    margin: 0 auto;
+  }
+}
+@media (min-width: 850px) {
+  #app:has(.shop) {
+    max-width: min(976px, 95vw);
+    gap: 12px;
+    padding-block: clamp(14px, 3vh, 36px);
+  }
+  .shop .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .shop .grid :is(.item, .sold) {
+    justify-content: center;
+    padding: 10px 6px;
+  }
+  .shop .grid :is(.item, .sold) strong {
+    font-size: 24px;
+  }
+  .shop .row.wrap {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+}
+.showdown-prize {
+  width: 100%;
+  font-size: 15px;
+  min-height: 42px;
+  margin-block: 5px;
 }

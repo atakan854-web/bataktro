@@ -1,18 +1,36 @@
-// Same 500 deals for each decision. This policy uses public cards and never peeks at opposing hands.
-import { newRun, play, bid, canCounter, counter, stopped } from '../src/core/run.js';
+// Same deals for each decision. This policy uses public cards and never peeks at opposing hands.
+import {
+  newRun,
+  nextRound,
+  play,
+  bid,
+  canCounter,
+  counter,
+  rescue,
+  rescueCard,
+  stopped,
+} from '../src/core/run.js';
 import { planHand, bury } from '../src/core/auction.js';
 import { leader, legalCards, suitOf, resolveCard } from '../src/core/trick.js';
 const count = Number(process.argv[2] || 500);
-for (const mode of ['pass', 'counter', 'bid']) {
+// Replicate gate two after a missed bid and a free Halo, with no further purchases.
+const fireTrial = process.argv.includes('--fire');
+for (const mode of fireTrial ? ['map', 'prior-fire', 'fire'] : ['pass', 'counter', 'rescue', 'bid']) {
   let cleared = 0,
     stops = 0,
     forced = 0,
     counters = 0,
+    rescues = 0,
     turns = 0,
     made = 0;
   for (let i = 0; i < count; i++) {
-    const r = newRun('KOZ' + i, []),
-      s = r.round;
+    const r = newRun('KOZ' + i, fireTrial ? [{ kind: 'joker', id: 'simit' }] : []);
+    if (fireTrial) {
+      Object.assign(r, { phase: 'portal', cleared: 1, broken: 1, money: -1 });
+      nextRound(r, mode !== 'map');
+      if (mode === 'prior-fire') delete r.fireFloor;
+    }
+    const s = r.round;
     bid(r, mode === 'bid' ? s.rival.bid + 1 : 0);
     if (r.phase === 'cache') {
       const { ids, koz } = planHand([...s.hand, ...s.cache]);
@@ -24,7 +42,11 @@ for (const mode of ['pass', 'counter', 'bid']) {
       const win = cards.find(
         (c) => leader([...s.table, { seat: 0, card: resolveCard(c, s.table, s.koz) }], s.koz).seat === 0,
       );
-      const available = mode === 'counter' && canCounter(r);
+      if ((fireTrial || mode === 'rescue') && rescueCard(r)) {
+        rescue(r);
+        rescues++;
+      }
+      const available = (fireTrial || mode === 'counter' || mode === 'rescue') && canCounter(r);
       forced += Number(cards.length === 1 && !available);
       turns++;
       if (available && !win) {
@@ -41,5 +63,5 @@ for (const mode of ['pass', 'counter', 'bid']) {
     cleared += Number(s.status === 'won');
     stops += Number(stopped(s));
   }
-  console.log(mode, { count, cleared, stops, forced, turns, counters, made });
+  console.log(mode, { count, cleared, stops, forced, turns, counters, rescues, made });
 }
