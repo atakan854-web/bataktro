@@ -41,6 +41,7 @@ export function setup(p, id, tier) {
  ${carry ? '<b class="gold">Next opening hand · ' + rankLabel(carry.rank) + SUIT_SYMBOL[carry.suit] + '</b>' : ''}
  ${pinButton(p)}
  ${btn('start', 'Start · ' + styles[id][0] + ' · Tier ' + tier, 'wide goldbtn', !unlocked)}
+ ${p.stats.runs ? btn('glassStart', 'Glass opening · Win the last of 3', 'wide', !unlocked) : ''}
  ${btn('daily', 'Daily Deal · ' + styles[dailyStyle(day)][0] + ' · Best ' + (p.daily?.day === day ? p.daily.best : 0) + '/18', 'wide')}
  <small>${esc(day)} · Play offline. Same starting cards all day.</small>
  </section>`;

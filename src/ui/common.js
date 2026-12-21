@@ -141,23 +141,28 @@ export function help(levels = {}, section = 'solo', records = {}) {
     <p><b>Pass</b> to let the rival choose trump. You earn 1 ¤ per win and 3 ¤ more if they miss.</p>
     <p>Tap a bright card twice to play it. The winner leads next.</p>
     <details><summary>Which card wins?</summary>${trickRules}</details>
+    <details><summary>Shadow and escapes</summary>
+    <p>Only one legal card? Tap Shadow or press F once per deal to spend it as a Mirror. Copy the current leader or open as a trump Ace. If a trail needs one last win and every legal reply loses, you can use your unused Shadow on any of them. A later match can still beat you. On a Lose step, if you play last and every reply wins, Shadow can copy a losing card on the table instead. From gate 2, double the score target to unlock one more Shadow. Burn spends points equal to the target and can cost you a boss reroll. At scored gates 2–17, if you play last and your final card loses with no swaps or Burn left, you may pay 3 Grit for a second Shadow. If you have less Grit, it costs one seal instead.</p>
+    <p>Steal the key after the first shop. More escapes open after bosses. You lead with your strongest suit as trump. Win a gold Win step or let any rival take a Lose step. Switch trades the two numbered goals once. Undo until you play. Two mistakes end the escape. A perfect escape pays 5 extra coins and levels up your best combo. A missed bid still affects your next raise.</p>
+    <p>A Glass opening leads to One quiet theft. Take exactly one of three tricks there. The Glass table shows all three rival hands. Set trump before leading. A gold rank is trump and ✦ is a Mirror. You have two spare cards. Win the last trick to escape. Reach the bonus score too for 5 more coins and a level for your best combo.</p>
+    <p>On defense, tap Gate safe to leave once you can clear. The bidder takes all remaining tricks. Check the seal and coins before accepting.</p></details>
     <details><summary>Sidecard, Grit and Rescue</summary>
     <p>Each win adds 20 chips. Each loss gives 1 Grit. Add your Grit to your next winning multiplier, then reset it.</p>
     <p>When leading, trade a hand card with the Sidecard. When following, redraw the Sidecard from the reserve. Each costs one swap.</p>
     <p>On defense, select a legal card and tap <b>Swap in</b> to take the lead with the Sidecard. Undo refunds that swap until you play or redraw.</p>
     <p>Keyboard · D trades a card or undoes a defensive trade. R uses Redraw or Rescue.</p>
-    <p>After two consecutive losses, Rescue can draw a legal winning reply to the side for free once per deal. Swapping it into your hand costs one swap.</p></details>
+    <p>If you cannot afford a Card Lab edit, one seal covers it once per shop. Your debt stays. After two consecutive losses, Rescue can draw a legal winning reply to the side for free once per deal. Swapping it into your hand costs one swap.</p></details>
     <details><summary>Score, bids and penalties</summary>
     <p>Reach the target to open a gate. Take at least two tricks on the fire path and from gate 3 onward. Meet your bid too and you can finish early. Defense normally lasts eight tricks.</p>
     <p>A missed bid costs the amount in red plus all gate pay, bonus coins and interest. Bid and defense payments carry into a retry, even below zero.</p>
     <p>After a miss, your next raise needs one more trick to clear. After two misses, meet your next bid or lose the gate. Defend and clear to reset, or spend three seals before raising.</p>
     <p>The Pact requires you to meet your bid or stop the bidder. It ends when you can no longer win.</p></details>
     <details><summary>Shop and Card Lab</summary>
-    <p>Take one free Joker at the first shop. Your last copy, suit change or enhancement goes into your next opening hand. Three seals buy a reroll. After the first boss you can buy a choice of three reserve cards before bidding.</p>
+    <p>Take one free Joker at the first shop. Your last copy, suit change or enhancement goes into your next opening hand. Spend three seals to refresh the shop with a Joker of your choice at its regular price. After the first boss you can buy a choice of three reserve cards before bidding.</p>
     <p>Make your bid to earn 1 ¤ per two unused tricks. Savings earn 1 ¤ per 5 ¤ up to 5 ¤. Bonus Trick lets you risk part of your reward to level the combo you just scored.</p></details>
     <details><summary>Rivals, marked cards and pins</summary>
     <p>Outscore the opening bidder in tricks and clear the gate to earn a seal and their pin. Wear one pin on your next Solo run. Change pins in My deck or the Vault.</p>
-    <p>From gate two, win the marked trick to gain a swap. Blackout blocks swaps. Get 3 ¤ on clear if you defended or met your bid.</p></details>
+    <p>From gate two, win the marked trick to gain a swap. In Blackout you start with one swap. Only a scoring Sidecard refills it. Get 3 ¤ on clear if you defended or met your bid.</p></details>
     <details><summary>Portals and Showdown</summary>
     <p>Recover six rays across 18 gates. Each boss frees one ray. Carry a keepsake to level a qualifying combo, or Brave the fire for a 20% higher target and 4–14 extra coins. Clear on defense or meet your bid to earn either reward.</p>
     <p>In Showdown, hit the score target and take more tricks than the opener. If you bid, you must make it. Win an extra Vault pick once per night, twice per run.</p>

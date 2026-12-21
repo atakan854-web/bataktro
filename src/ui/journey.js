@@ -1,4 +1,5 @@
 // @ts-check
+import { call, canEscape } from '../core/escape.js';
 import { destination, chapterNames, firePay, dawnDuel, openingLine, tells, tell } from '../core/voyage.js';
 import { caught, markedName, pin, pinKey } from '../core/rivalry.js';
 import {
@@ -26,6 +27,7 @@ export const nightNo = (step) => (step >= 18 ? 'Endless ' + (step - 17) : 'Gate 
 export const rays = (n) =>
   `<span class="rays" aria-label="${Math.min(6, Math.floor(n / 3))} of 6 rays">${Array.from({ length: 6 }, (_, i) => `<i class="${n >= 3 * i + 3 ? 'lit' : n >= 3 * i ? 'now' : ''}"></i>`).join('')}</span>`;
 export function goalText(r, step = r.step) {
+  if (r.round.escape && step === r.step) return r.round.escape.name;
   if (r.round.hunt && step === r.step) return 'Hunt · ' + caught(r.round).length + '/3 caught';
   if (inDuel(r) && step === r.step) {
     const seat = r.round.rival.seat;
@@ -69,12 +71,12 @@ export function road(r) {
    .map((i) => {
      const k = chapter + i,
        b = bossAt(r, k);
-     return `<div class="line leg ${step === k ? 'here' : ''}"><span>${k + 1} · ${destination(k).place}</span><b>${k < r.cleared ? '✓' : fmt(targetAt(r, k))} ${b ? '♛' : ''}</b></div>`;
+     return `<div class="line leg ${step === k ? 'here' : ''}"><span>${k + 1} · ${destination(k).place}</span><b>${k < r.cleared ? '✓' : k === r.step && r.round.escape ? r.round.escape.name : fmt(targetAt(r, k))} ${b ? '♛' : ''}</b></div>`;
    })
    .join('')}
  ${[1, 2, 3].map((seat) => `<div class="line scout">${keeper(step, seat)}<b>${d.names[seat]}</b><span>${openingLine(step, seat)}<br><b>${tells[tell(step, seat)][0]}</b> · ${tells[tell(step, seat)][1]}</span></div>`).join('')}
  <p>${bosses[bossAt(r, chapter + 2)][0]} · Win at least two tricks at the third gate. ${bosses[bossAt(r, chapter + 2)][1]}</p>
- <p>Win more tricks than the opening bidder and clear the gate to earn a seal. Spend three seals to reroll the shop or lift a binding bid.</p>
+ <p>Win more tricks than the opening bidder and clear the gate to earn a seal. Spend three seals to order a Joker at its usual price or lift a binding bid.</p>
  <small>${styles[r.style][0]} · Tier ${r.tier} · ${esc(r.seed)}</small>${r.phase === 'bid' ? btn('quit', 'End run', 'text wide') : ''}</div>`,
   );
 }
@@ -85,6 +87,8 @@ export function portal(r) {
   const item = relic(step);
   const offer = challengeOffer(r),
     hunt = huntOffer(r);
+  const plan = canEscape(r);
+  const escape = r.round.escape;
   const haul = Math.min(picks(r), options(r).length);
   const duel = r.duels?.[r.step];
   const who = duel ? destination(r.step).names[duel.rival] : '';
@@ -107,17 +111,19 @@ export function portal(r) {
  </div>
  <div class="fork">
  ${btn('atlas', rays(r.cleared) + '<span>' + nightNo(step) + ' ↗</span>', 'text route-link')}
+ ${escape ? `<p class="getaway">${escape.name} · ${escape.exact ? 'Key stolen' : escape.glass ? 'Last trick' : escape.hits + '/' + escape.pattern.length} ✓ · +${r.reward.total} ¤${r.reward.trailLevel ? ' · ' + HANDS[r.reward.trailLevel].name + ' ↑' : ''}</p>${r.reward.trophy ? btn('trophy', 'Keep one upgrade now ↗', 'text gold') : ''}` : ''}
  <p class="epilogue">${recap} ${result || destination(r.step).ending}</p>
  <h1>${d.place}</h1>
  <b class="gold">${b ? '♛ ' + bosses[b][0] : stages[step % 3]} · ${chapterNames[d.chapter]}</b>
  <p>${step === 17 ? 'Beat the opener in suns. One per trick, three for the last.' : b ? 'Win at least 2 tricks. ' + bosses[b][1] : d.story}</p>
  <div class="paths">
- ${btn('next', '<strong>' + (item ? 'Carry the ' + item.name.toLowerCase() : 'Take the path') + '</strong><span>' + fmt(targetAt(r, step, false)) + ' points' + (item ? ' · ' + item.goal + '<br>Clear & meet your bid or defend · +1 level' : '') + '</span>', 'goldbtn')}
- ${btn('flare', '<strong>Brave the fire</strong><span>' + fmt(targetAt(r, step, true)) + ' points' + (step === 1 ? ' · 2+ tricks' : '') + ' · +' + firePay(step) + ' ¤ · Defend or meet bid' + (step === 17 ? ' · +1 Vault pick' : '') + '</span>', 'fire')}
+ ${plan?.glass ? btn('escape', '<strong>' + plan.name + ' · ' + plan.pattern.length + ' tricks</strong><span>' + (plan.exact ? 'Open hands. Take exactly one trick.' : 'See all hands. Set trump. Take the last trick.') + '<br>' + fmt(targetAt(r, step, false)) + ' points for +5 ¤ & best combo ↑</span>', 'goldbtn escape-path') : plan ? btn('escape', '<strong>' + plan.name + ' · ' + plan.pattern.length + ' tricks</strong><span>' + [...plan.pattern].map(call).join(' → ') + ' · Match ' + plan.need + ' to escape<br>Perfect · +5 ¤ & best combo ↑' + (step >= 3 && (r.trophies || 0) < 2 ? ' · +1 Vault pick' : '') + '</span>', 'goldbtn escape-path') : ''}
+ ${btn('next', '<strong>' + (item ? 'Carry the ' + item.name.toLowerCase() : 'Take the path') + '</strong><span>' + fmt(targetAt(r, step, false)) + ' points' + (step === 1 && r.broken ? ' · Raise ' + (r.echo ? 3 : 2) + '+ / Pass ' + (r.echo ? 2 : 1) + '+ tricks' : '') + (item ? ' · ' + item.goal + '<br>Clear & meet your bid or defend · +1 level' : '') + '</span>', plan ? '' : 'goldbtn')}
+ ${btn('flare', '<strong>Brave the fire</strong><span>' + fmt(targetAt(r, step, true)) + ' points' + (step === 1 ? (r.broken ? ' · Raise 3+ / Pass 2+ tricks' : ' · 2+ tricks') : '') + ' · +' + firePay(step) + ' ¤ · Defend or meet bid' + (step === 17 ? ' · +1 Vault pick' : '') + '</span>', 'fire')}
  ${offer ? btn('showdown', '<strong>Showdown · +1 Vault pick</strong><span>' + fmt(offer.target) + ' points · Beat ' + d.names[offer.seat] + ' on tricks. Meet your bid or pass.</span>', 'showdown') : ''}
  ${hunt ? btn('hunt', '<strong>Hunt all three · ' + hunt.cost + ' ¤</strong><span>' + fmt(hunt.target) + (r.daily || r.dev ? ' points · +1 combo level per capture' : ' points · Steal a pin and a combo level per capture') + '</span>', 'showdown', r.money < hunt.cost) : ''}
  </div>
- <div class="portal-nav">${btn('returnShop', '← Shop · ' + r.money + ' ¤', 'text')}${haul && r.cleared >= 3 && !r.endless ? btn('quit', 'Vault · ' + haul + (haul === 1 ? ' pick' : ' picks'), 'text gold') : ''}${btn('home', 'Save & exit', 'text')}</div>
+ <div class="portal-nav">${btn('returnShop', '← Shop · ' + r.money + ' ¤', 'text')}${haul && r.cleared >= 3 && !r.endless ? btn('quit', 'End run · Vault · ' + haul + (haul === 1 ? ' pick' : ' picks'), 'text gold') : ''}${btn('home', 'Save & exit', 'text')}</div>
  </div></section>`;
 }
 export async function passThrough(fire = false) {
@@ -214,13 +220,20 @@ export function journal(r) {
   return dialog(
     d.place,
     `<div class="atlas"><b>${nightNo(r.step)} · ${r.money} ¤ · ${s.discardsLeft} swaps</b>
- <p>${left ? fmt(left) + ' points to target.' : 'Score target reached.'} ${minimum(r) > 1 ? 'Win at least ' + minimum(r) + ' tricks.' : ''} ${r.boss ? bosses[r.boss][1] : ''} ${mustBid(r) && !defend(s) ? 'Your bid is binding. Miss it and the gate stays shut.' : ''}</p>
+ ${
+   s.escape?.glass
+     ? `<p>${s.escape.story} Tap Trump before leading to change suit. Gold cards are trump. A star is a Mirror. Score ${fmt(s.target)} and escape to gain 5 extra coins and a level for your best combo. The winner of each trick leads the next one.</p>`
+     : s.escape
+       ? `<p>${s.escape.story}</p><p>Win means take the trick. Lose means let any rival win. Follow the trail from left to right. Switch trades the two numbered goals once. Undo until you play. Match ${s.escape.need} for a safe escape. A perfect escape pays 5 extra coins and upgrades your best combo here.</p><p>Score ${fmt(s.score)} · Up to 5 extra coins from combos. You lead with your strongest suit as trump.</p>`
+       : `<p>${left ? fmt(left) + ' points to target.' : 'Score target reached.'} ${minimum(r) > 1 ? 'Win at least ' + minimum(r) + ' tricks.' : ''} ${r.boss ? bosses[r.boss][1] : ''} ${mustBid(r) && !defend(s) ? 'Your bid is binding. Miss it and the gate stays shut.' : ''}</p>
  <p class="gold">${goalText(r)}${!s.hunt && !inDuel(r) && relic(r.step) && r.flareAt !== r.step ? ' · Clear with a successful bid or play defense to level that combo once.' : ''}</p>
  ${s.hunt ? '<p>' + s.marks.map((m) => d.names[m.seat] + ' · ' + markedName(m) + ' · ' + (m.claimed === null ? 'In play' : m.claimed === 0 ? HANDS[m.combo].name + ' +1' : d.names[m.claimed] + ' won')).join('<br>') + '</p><p>Clear on defense or meet your bid to keep these levels.</p>' : ''}
  ${s.mark ? '<p>' + d.names[s.mark.seat] + ' will lead ' + markedName(s.mark) + ' if still held, or use it to take the lead. Win that trick for +3 ¤ if you clear on defense or meet your bid' + (r.boss === 'sessiz' ? '.' : ' and one extra swap this deal.') + '</p>' : ''}
  ${dawnDuel(r) ? '<p>Beat ' + dawnDuel(r).name + ' in suns. Each trick is worth one sun except the last, worth three. A tie loses the gate.</p>' : ''}
- ${stats}<p>${defend(s) ? 'Win 1 ¤ per trick and 3 ¤ more if the bidder falls short.' : 'Meet your bid to earn coins. A missed bid costs ' + r.bid + ' ¤.'}</p>
- <p>◆ ${r.seals ?? 0} seals · You ${s.taken[0]} – ${s.taken[s.rival?.seat] ?? 0} ${d.names[s.rival?.seat] ?? 'Rival'}. Beat the opening bidder on tricks to earn a seal.</p>
+ ${stats}<p>${defend(s) ? 'Win 1 ¤ per trick and 3 ¤ more if the bidder falls short.' : 'Meet your bid to earn coins. A missed bid costs ' + r.bid + ' ¤.'}</p>`
+ }
+ <p>◆ ${r.seals ?? 0} seals · You ${s.taken[0]} – ${s.taken[s.rival?.seat] ?? 0} ${d.names[s.rival?.seat] ?? 'Rival'}. Beat the rival on tricks to earn a seal.</p>
+ <p>Shadow · ${s.burned ? 'Spent' : s.shadowUsed ? (s.escape || !r.step ? 'Used' : 'Burn at ' + fmt(2 * s.target) + ' points') : 'Ready'} · Once free per deal with one legal card, spend it as a Mirror. Copy the leader or open as a trump ace.</p>
  <p>${styles[r.style][0]} · ${styles[r.style][1]}</p>
  ${btn('atlas', 'Map & rivals', 'wide')}${btn('runDeck', 'Deck · ' + deckOf(r).cards.length, 'text wide')}</div>`,
   );

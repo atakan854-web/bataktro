@@ -1979,3 +1979,175 @@ dialog .wear-pin {
 .solo-help p b {
   color: var(--light);
 }
+
+/* The trail replaces the score meter during an escape. */
+#app.playing .trail {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1vw, 12px);
+  justify-content: center;
+}
+.trail b {
+  background: #102a29;
+  color: #c4d5cc;
+  text-align: center;
+  width: min(15vw, 94px);
+  font: 600 clamp(13px, 2.4dvh, 21px)/1.9 Rubik;
+  border-block: 2px solid #557e71;
+  clip-path: polygon(0 0, 90% 0, 100% 50%, 90% 100%, 0 100%, 10% 50%);
+}
+.trail b.current {
+  background: #ffd076;
+  color: #301c2d;
+  border-color: #ffae47;
+}
+.trail b.hit {
+  color: #adffa1;
+}
+.trail b.miss {
+  color: #ff8b7d;
+}
+#app .trail button.switch {
+  min-height: 34px;
+  padding: 3px 8px;
+  font: 600 clamp(12px, 2dvh, 17px)/1.12 Rubik;
+}
+#app .paths:has(.escape-path) {
+  margin-top: 6px;
+  gap: 8px;
+}
+#app .paths:has(.escape-path) button {
+  padding: 5px 7px;
+  min-height: 54px;
+}
+#app .paths:has(.escape-path) strong {
+  font-size: clamp(17px, 2.7dvh, 23px);
+}
+#app .fork .getaway {
+  color: #ffd976;
+  font-weight: 600;
+}
+#app.playing #buttons .shadow-play {
+  background: #38204f;
+  color: #ffdfff;
+  border-color: #dda2ff;
+  --edge: #201737;
+}
+@media (max-width: 570px) {
+  #app.playing #buttons:has(.shadow-play) {
+    gap: 4px;
+  }
+  #app.playing #buttons:has(.shadow-play) button:not(.square) {
+    font-size: clamp(13px, 4.2vw, 20px);
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+    padding: 3px;
+    line-height: 1.05;
+  }
+  #app.playing #buttons:has(.shadow-play) button.turn-side:not(.square) {
+    font-size: clamp(13px, 4.2vw, 19px);
+  }
+  .trail b {
+    flex: 1;
+  }
+}
+#app.playing #mission .safe-exit {
+  padding: 4px 12px;
+  min-height: 28px;
+  font: 600 clamp(13px, 2dvh, 17px)/1.1 Rubik;
+  color: #ffe2a4;
+}
+@media (max-width: 700px) {
+  #app .crossing:has(.escape-path) .threshold {
+    max-height: 24dvh;
+  }
+  #app .crossing:has(.escape-path) .sun-gate {
+    max-width: 24dvh;
+  }
+}
+.glass-hands {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.glass-hands section {
+  background: #121628cb;
+  border-block: 2px solid #a1dfd8;
+}
+.glass-hands small {
+  color: #abe9df;
+  font: 600 clamp(11px, 1.8dvh, 15px) Rubik;
+}
+.glass-hands div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  font: 600 clamp(12px, 3.45vw, 20px)/1.35 Rubik;
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  #app.playing:has(.glass-hands, .trail) .tally {
+    align-self: start;
+    height: calc(100% - 56px);
+    min-height: 56px;
+    padding-block: 2px;
+  }
+  #app.playing:has(.glass-hands, .trail) {
+    grid-template-rows: 42px minmax(116px, 1fr) 44px 85px 42px;
+  }
+  #app.playing :is(.glass-hands, .trail) {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+  }
+  #app.playing .glass-hands div {
+    font-size: 12px;
+  }
+  #app.playing .trail {
+    gap: 2px;
+  }
+  #app.playing .trail b {
+    font-size: 11px;
+    flex: 1;
+  }
+  #app.playing .trail .switch {
+    padding: 3px;
+    max-width: 72px;
+  }
+  #app.playing #buttons:has(.shadow-play) button:not(.square) {
+    font-size: clamp(12px, 2.4vw, 18px);
+  }
+  #app.playing:has(.glass-hands, .trail) #mission {
+    line-height: 1.12;
+  }
+}
+#app.playing .trump-cell .suit-change {
+  padding: 1px;
+  min-height: 20px;
+  font: inherit;
+  color: var(--gold);
+  border-bottom: 1px dashed currentColor;
+}
+.vault-path,
+.vault-fold {
+  margin: 14px auto;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.vault-path > summary,
+.vault-fold > summary {
+  cursor: pointer;
+  padding: 10px;
+  color: var(--gold);
+  text-align: center;
+}
+.vault-path > summary {
+  border: 1px solid #f7c88280;
+  border-radius: 10px;
+  background: #30231580;
+  font-weight: 700;
+}
+.vault-path[open] > summary {
+  margin-bottom: 9px;
+}

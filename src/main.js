@@ -4,6 +4,8 @@ import '@fontsource/bree-serif/latin-400.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import './style.css';
+import { crew } from './core/voyage.js';
+import { shift, undoShift, glassTrump, glassOpening } from './core/escape.js';
 import './ui/cache.css';
 import { newTable, tableDeal, confirmSwap, toggleBury } from './core/auction.js';
 import {
@@ -16,7 +18,7 @@ import {
 } from './ui/auction.js';
 import { lesson } from './ui/lesson.js';
 import { entrance } from './ui/home.js';
-import { ENHANCEMENTS } from './core/cards.js';
+import { ENHANCEMENTS, SUITS, SUIT_SYMBOL } from './core/cards.js';
 import { randomSeed } from './core/rng.js';
 import { HANDS } from './core/evaluate.js';
 import { collectPins, wearPin, pin } from './core/rivalry.js';
@@ -55,10 +57,13 @@ import {
   services,
   buy,
   reroll,
+  shopPrice,
   tradeIn,
   sell,
   deckOf,
-  nextRound,
+  enterGate,
+  exitOffer,
+  walkAway,
   openPortal,
   redeem,
   bank,
@@ -254,7 +259,7 @@ function commit() {
   save();
   show();
 }
-function finish(again = '') {
+function finish(again = '', glass = false) {
   const before = { ...p, album: r.owned ?? p.album, stamps: { ...p.stamps }, stats: { ...p.stats } };
   const wasOpen = Object.keys(styles).filter((id) => locks[id][1](before));
   const oldLimit = tierLimit(p, r.style);
@@ -280,6 +285,7 @@ function finish(again = '') {
     takeDelivery(p, r);
     applyEcho(p, r);
     wearPin(p, r);
+    if (glass) glassOpening(r, p);
     save();
     show('solo');
     return;
@@ -453,7 +459,7 @@ async function route(cmd) {
     tier = i;
     return show();
   }
-  if (!r && (a === 'solo' || (page === 'setup' && ['daily', 'start'].includes(a)))) {
+  if (!r && (a === 'solo' || (page === 'setup' && ['daily', 'start', 'glassStart'].includes(a)))) {
     const day = a === 'daily' ? dayKey() : '';
     const seed = day ? 'DAILY-' + day : (params.get('seed') || randomSeed()).toUpperCase().slice(0, 30);
     if (!day && (!locks[style][1](p) || tier > tierLimit(p, style))) return;
@@ -466,6 +472,7 @@ async function route(cmd) {
       wearPin(p, r);
     }
     r.owned = [...p.album];
+    if (a === 'glassStart') glassOpening(r, p);
     save();
     return show('solo');
   }
@@ -478,7 +485,7 @@ async function route(cmd) {
   if (a === 'quit')
     return dialog(
       'End this run?',
-      `${r.phase === 'portal' && r.reward?.trophy ? btn('trophy', 'Showdown pick · Keep playing', 'goldbtn wide') : ''}<p>Choose what to keep in your permanent deck.${r.highlight && r.cleared && !r.daily ? ' Start your next run with +1 level in ' + HANDS[r.highlight.handType].name + '.' : ''}</p>${btn('close', 'Keep playing', 'wide')}${btn('retire', 'Open Vault', 'wide vermilion')}`,
+      `${r.phase === 'portal' && r.reward?.trophy ? btn('trophy', 'Vault pick · Keep playing', 'goldbtn wide') : ''}<p>Choose what to keep in your permanent deck.${r.highlight && r.cleared && !r.daily ? ' Start your next run with +1 level in ' + HANDS[r.highlight.handType].name + '.' : ''}</p>${btn('close', 'Keep playing', 'wide')}${btn('retire', 'Open Vault', 'wide vermilion')}`,
     );
   if (a === 'retire') {
     if (r.phase === 'claim') claim(r);
@@ -544,10 +551,45 @@ async function route(cmd) {
     if (!r.round.discardsLeft) return toast('No swaps left.');
     return toast((sideRestriction(r) || 'Choose a card other than Mirror.') + ' R to draw.');
   }
-  if (a === 'play' || a === 'discard') {
+  if (a === 'exitOffer') {
+    const offer = exitOffer(r);
+    if (!offer) return;
+    const s = r.round,
+      name = crew(s)[s.contract];
+    return dialog(
+      'Leave the table?',
+      `<p>Give ${name} the last ${s.handsLeft} ${s.handsLeft === 1 ? 'trick' : 'tricks'} and clear the gate now.</p><p class="gold">You ${s.taken[0]} – ${offer.them} ${name} · ${offer.seal ? 'Seal won' : 'No seal'}</p><p>Keep playing to win more tricks and coins.</p>${btn('close', 'Keep playing', 'wide')}${btn('walkAway', 'Leave with +' + offer.total + ' ¤', 'goldbtn wide')}`,
+    );
+  }
+  if (a === 'walkAway') walkAway(r);
+  if (a === 'chooseTrump')
+    return dialog(
+      r.round.escape.name,
+      '<p>Choose trump before you lead. ' +
+        (r.round.escape.exact
+          ? 'Take exactly one trick. A second win wakes Pip.'
+          : 'Win the last trick to escape.') +
+        '</p>' +
+        SUITS.map((k) =>
+          btn(
+            'glassTrump:' + k,
+            SUIT_SYMBOL[k] + ' ' + suitNames[k] + (r.round.koz === k ? ' ✓' : ''),
+            r.round.koz === k ? 'goldbtn wide' : 'wide',
+          ),
+        ).join(''),
+    );
+  if (a === 'glassTrump') glassTrump(r, n);
+  if (a === 'shift' || a === 'undoShift') {
+    const [pick] = ordered();
+    if (a === 'shift') shift(r);
+    else undoShift(r);
+    save();
+    return board(r, false, pick);
+  }
+  if (a === 'play' || a === 'discard' || a === 'shadow') {
     const ids = ordered();
     if (!ids.length || r.phase !== 'play' || (a === 'discard' && !r.round.discardsLeft)) return;
-    const result = play(r, ids, a === 'discard');
+    const result = play(r, ids, a === 'discard', a === 'shadow');
     if (!r.classicTable) collectCombo(p, r, result);
     if (result?.record) {
       const best = p.combos[result.result.handType];
@@ -584,14 +626,46 @@ async function route(cmd) {
     dialog(
       services[o.kind],
       `<div class="craft">${card(original)}${after ? (o.kind === 'copy' ? '+' : '→') + card(after) : ''}</div>
-    <p>${effect}</p><p>Balance after purchase · ${r.money - o.price} ¤.</p>
-    ${btn('craft:' + i + ':' + k + ':' + value, 'Confirm · ' + o.price + ' ¤', 'wide goldbtn')}
+    <p>${effect}</p><p>Balance after purchase · ${trial.money} ¤${trial.purchased[i].seal ? ' · ' + trial.seals + ' seals' : ''}.</p>
+    ${btn('craft:' + i + ':' + k + ':' + value, trial.purchased[i].seal ? 'Spend 1 seal' : 'Confirm · ' + o.price + ' ¤', 'wide goldbtn')}
     ${btn('buy:' + i, 'Pick another card', 'wide')}`,
     );
     return;
   }
   if (a === 'craft') buy(r, i, k, cmd.split(':')[3]);
-  if (a === 'reroll') reroll(r);
+  if (a === 'order') {
+    const held = deckOf(r).held;
+    return dialog(
+      'Order a Joker',
+      '<p>Spend 3 seals to refresh the shop with your pick in the first slot. Buy or trade for it at the regular price. You have ' +
+        r.money +
+        ' ¤.</p>' +
+        Object.keys(jokers)
+          .filter((id) => !held.includes(id))
+          .map((id) => {
+            return btn('orderAsk:' + id, jokers[id][0] + ' · ' + shopPrice(r, id) + ' ¤', 'wide');
+          })
+          .join('') +
+        btn('close', 'Cancel', 'text wide'),
+    );
+  }
+  if (a === 'orderAsk') {
+    const trial = structuredClone(r);
+    reroll(trial, n);
+    return dialog(
+      jokers[n][0],
+      '<p>' +
+        jokers[n][2] +
+        '</p><p>Replace all offers. ' +
+        jokers[n][0] +
+        ' will cost ' +
+        trial.offers[0].price +
+        ' ¤.</p>' +
+        btn('reroll:' + n, 'Refresh shop · Spend 3 seals', 'wide goldbtn') +
+        btn('order', 'Back', 'wide'),
+    );
+  }
+  if (a === 'reroll') reroll(r, n || '');
   if (a === 'sellAsk')
     return dialog(
       jokers[n][0],
@@ -604,11 +678,14 @@ async function route(cmd) {
   if (a === 'redeem') redeem(r);
   if (a === 'gate') openPortal(r);
   if (a === 'returnShop' && r.phase === 'portal') r.phase = 'shop';
-  if ((a === 'next' || a === 'flare' || a === 'showdown' || a === 'hunt') && r.phase === 'portal') {
+  if (
+    (a === 'next' || a === 'flare' || a === 'showdown' || a === 'hunt' || a === 'escape') &&
+    r.phase === 'portal'
+  ) {
     crossing = true;
     try {
       await passThrough(a === 'flare');
-      nextRound(r, a === 'flare', a === 'showdown', a === 'hunt');
+      enterGate(r, a);
     } finally {
       crossing = false;
     }
@@ -621,12 +698,15 @@ async function route(cmd) {
     if (picks(r) && options(r).length)
       return dialog(
         'Leave unused picks behind?',
-        btn('againConfirm:' + n, 'Start ' + styles[n][0] + ' anyway', 'wide vermilion') +
-          btn('close', 'Back to Vault', 'wide'),
+        btn(
+          'againConfirm:' + n + (k === 'glass' ? ':glass' : ''),
+          'Start ' + styles[n][0] + ' anyway',
+          'wide vermilion',
+        ) + btn('close', 'Back to Vault', 'wide'),
       );
-    return finish(n);
+    return finish(n, k === 'glass');
   }
-  if (a === 'againConfirm' && r.phase === 'bank' && Object.hasOwn(styles, n)) return finish(n);
+  if (a === 'againConfirm' && r.phase === 'bank' && Object.hasOwn(styles, n)) return finish(n, k === 'glass');
   if (a === 'finish' && picks(r) && options(r).length)
     return dialog('Leave unused picks behind?', btn('confirm', 'Close Vault', 'wide vermilion'));
   if (a === 'finish' || a === 'confirm') return finish();
@@ -666,7 +746,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (!active() || modal.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const cmd =
-    { enter: 'play', d: 'discard', r: 'draw', s: 'sort' }[e.key.toLowerCase()] ||
+    { enter: 'play', f: 'shadow', d: 'discard', r: 'draw', s: 'sort' }[e.key.toLowerCase()] ||
     ('1234567890-='.includes(e.key) && e.key.length === 1 ? 'card:' + '1234567890-='.indexOf(e.key) : null);
   if (cmd) {
     e.preventDefault();

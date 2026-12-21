@@ -135,7 +135,7 @@ export class TableView {
     }
     for (const c of cards) {
       const o = this.ensure(c);
-      if (newIds.includes(c.id)) {
+      if (newIds.includes(c.id) && m.colWidth >= 570) {
         o.position.copy(this.ctx.pxToWorld(m.deck.x, m.deck.y));
         o.rotation.z = -0.6;
       }
@@ -198,7 +198,22 @@ export class TableView {
       data(o).rim.visible = this.selected.has(id);
       setCardOrder(o, i === chosen ? n : i);
       const newIndex = newIds.indexOf(id);
-      this.moveTo(o, pos, -off * 0.035, animate, newIndex >= 0 ? 0.021 * newIndex : 0);
+      // The hand is interactive immediately. On phones deal vertically inside
+      // each card's hit area so even the last card is visible on the first frame.
+      const compactDeal = newIndex >= 0 && m.colWidth < 570;
+      if (compactDeal) {
+        o.position.copy(pos);
+        o.position.y -= 8 * this.ctx.worldPerPx;
+        o.rotation.z = 0;
+      }
+      this.moveTo(
+        o,
+        pos,
+        -off * 0.035,
+        animate,
+        newIndex >= 0 ? (compactDeal ? 0.012 : 0.021) * newIndex : 0,
+        compactDeal ? 0.21 : 0.35,
+      );
     });
   }
 

@@ -1,4 +1,5 @@
 // @ts-check
+import { canEscape, startEscape, judge, shadow, shadowCost, perfect } from './escape.js';
 import { caught, hasSkill, announce, guard, capture, lockedLoss } from './rivalry.js';
 import { markRelic, grantRelic } from './fables.js';
 import { firePay, dawnDuel, safeNames, tactic, tell } from './voyage.js';
@@ -22,7 +23,7 @@ export const names = safeNames;
 export const stages = ['Small Blind', 'Big Blind', 'Boss Blind'];
 export const targets = [160, 1250, 4950, 9000, 16750, 30000];
 export const bosses = {
-  sessiz: ['Blackout', 'The Sidecard is locked. No swaps.'],
+  sessiz: ['Blackout', 'One swap. Score with the Sidecard to refill it.'],
   zor: ['The Pact', 'Make your bid or stop the rival bidder.'],
   sabir: ['Slow Burn', 'The first two tricks score half points. The next six score ×1.5.'],
   yanci: ['Twin Suns', 'Double your score when the Sidecard scores.'],
@@ -185,7 +186,7 @@ export function prepare(r, second = false) {
     hands: 8,
     discards:
       r.boss === 'sessiz'
-        ? 0
+        ? 1
         : (r.style === 'trader' ? 4 : 2) + Number(hasSkill(r, 5)) - (r.tier >= 4 ? 1 : 0),
   });
   // The last Lab edit goes to a fixed slot before anyone sees the deal.
@@ -225,6 +226,7 @@ export function prepare(r, second = false) {
   r.lastHand = null;
   r.reward = null;
   r.phase = 'bid';
+  if (r.escapeAt === r.step) startEscape(r);
 }
 // v1.2 has no opponent cards. Preserve the opening hand and inventory;
 // only an interrupted poker table needs to be dealt again.
@@ -484,11 +486,21 @@ export function minimum(r, raising = !defend(r.round), step = r.step) {
   const base = r.echo || step >= 2 || (step === 1 && r.fireFloor) ? 2 : 1;
   return raising && r.broken ? base + 1 : base;
 }
-export function play(r, ids, swap = false) {
+export function play(r, ids, swap = false, copy = false) {
   check(r.phase === 'play' && ids.length === 1, 'Play one card on your turn.');
   const s = r.round;
   const card = legalCards(s.hand, s.table, s.koz, s.trumpBroken === false).find((c) => c.id === ids[0]);
   check(card, 'Match the leading rank or raise in the first suit if you can.');
+  const shadowCard = copy && shadow(r, card.id);
+  if (
+    copy &&
+    !shadowCard &&
+    s.escape?.glass &&
+    !s.shadowUsed &&
+    legalCards(s.hand, s.table, s.koz).length > 1
+  )
+    check(false, 'Shadow needs one legal card. You can play several.');
+  check(!copy || (shadowCard && !swap), 'Shadow is unavailable.');
   const index = s.hand.indexOf(card);
   if (swap) {
     check(!card.mirror, 'Play the Mirror Joker instead of trading it.');
@@ -501,8 +513,23 @@ export function play(r, ids, swap = false) {
   }
   delete s.trade;
   const before = s.table.length;
+  const cost = shadowCard ? shadowCost(r) : 0;
   s.hand.splice(index, 1);
-  throwToTable(s, 0, card);
+  const burn = typeof cost === 'number' ? cost : 0;
+  if (cost === 'grit') {
+    s.misses -= 3;
+    s.gritSpent = true;
+  }
+  if (cost === 'seal') {
+    r.seals--;
+    s.sealSpent = true;
+  }
+  if (burn) {
+    s.burned = burn;
+    s.score -= burn;
+  }
+  if (shadowCard) s.shadowUsed = true;
+  throwToTable(s, 0, shadowCard || card);
   for (let seat = 1; s.table.length < 4; seat++) respond(s, seat);
   const winner = leader(s.table, s.koz).seat;
   const result = winner === 0 && !r.classicTable ? scoreTrick(r, s.table) : null;
@@ -527,8 +554,22 @@ export function play(r, ids, swap = false) {
     before,
     hirs: !result ? 0 : result.events.find((e) => e.jokerId === 'pot')?.addMult || 0,
   };
+  if (shadowCard) detail.shadow = card;
+  if (burn) detail.burn = burn;
+  if (cost === 'grit') detail.gritSpent = true;
+  if (cost === 'seal') detail.sealSpent = true;
   if (!r.classicTable) {
     capture(r, detail);
+    if (
+      r.boss === 'sessiz' &&
+      !s.discardsLeft &&
+      s.handsLeft &&
+      !r.press &&
+      result?.scoringIds.includes(s.side.id)
+    ) {
+      s.discardsLeft = 1;
+      detail.relit = true;
+    }
     if (
       !winner &&
       hasSkill(r, 1) &&
@@ -542,7 +583,7 @@ export function play(r, ids, swap = false) {
       s.discardsLeft++;
       detail.undertow = true;
     }
-    if (!inDuel(r) && !s.hunt) markRelic(r, detail);
+    if (!inDuel(r) && !s.hunt && !s.escape) markRelic(r, detail);
   }
   s.history.push(detail);
   r.lastHand = detail;
@@ -550,6 +591,13 @@ export function play(r, ids, swap = false) {
   s.table = [];
   if (r.classicTable) {
     if (!s.handsLeft) finishTableDeal(r);
+    else if (winner) for (let seat = winner; seat < 4; seat++) respond(s, seat);
+    return detail;
+  }
+  if (s.escape) {
+    judge(s, detail);
+    if (s.status === 'won') settle(r, true);
+    else if (s.status === 'lost') r.phase = 'bank';
     else if (winner) for (let seat = winner; seat < 4; seat++) respond(s, seat);
     return detail;
   }
@@ -600,6 +648,37 @@ export function play(r, ids, swap = false) {
   }
   return detail;
 }
+// Walk away once the gate is safe. The bidder takes every remaining trick.
+// Never award unused-trick pay, an unearned stop or a provisional seal.
+export function exitOffer(r) {
+  const s = r.round;
+  if (
+    r.phase !== 'play' ||
+    r.classicTable ||
+    !defend(s) ||
+    !s.handsLeft ||
+    s.score < s.target ||
+    s.taken[0] < minimum(r) ||
+    r.step === 17 ||
+    (r.boss === 'zor' && !stopped(s))
+  )
+    return;
+  const them = s.taken[s.contract] + s.handsLeft;
+  const seal = s.taken[0] > them;
+  if (inDuel(r) && !seal) return;
+  const { total, spare } = payout(r, stopped(s));
+  return { seal, them, total: total - spare };
+}
+export function walkAway(r) {
+  const s = r.round;
+  const offer = exitOffer(r);
+  check(offer, 'The gate is not safe.');
+  s.yielded = s.handsLeft;
+  s.taken[s.contract] = offer.them;
+  s.handsLeft = 0;
+  s.status = 'won';
+  settle(r, stopped(s));
+}
 // Show the same promised level at the offer, on the table and after settlement.
 // The level before pressing is kept separately from subsequent shop upgrades.
 export function bonusLevel(r) {
@@ -626,6 +705,12 @@ export const risk = (r) =>
   );
 export function payout(r, hit = true) {
   const s = r.round;
+  if (s.escape) {
+    const blind = 4 + s.escape.hits;
+    const loot = Math.min(5, Math.floor((3 * s.score) / s.target));
+    const clean = perfect(s) ? 5 : 0;
+    return { blind, loot, clean, wager: 0, interest: 0, total: blind + loot + clean };
+  }
   const wager = defend(s)
     ? defensePay(s)
     : hit
@@ -644,12 +729,20 @@ export function payout(r, hit = true) {
   const total = blind + spare + interest + wager - stake + gate + bounty + pinPay;
   return { blind, wager, interest, spare, total, stake, gate, bounty, pinPay };
 }
-export const openingGoal = (r) => (r.step === 0 && r.echo ? 2400 : 0);
+export const openingGoal = (r) => (r.step === 0 && r.echo && !r.round.escape ? 2400 : 0);
 export const bonusGoal = (r) => openingGoal(r) || (r.boss && r.step < 17 ? r.round.target * 3 : 0);
 export const freeRoll = (r) => !!r.reward?.over && !r.refresh;
 function settle(r, hit) {
   r.reward = payout(r, hit);
-  if (inDuel(r)) {
+  if (perfect(r.round)) {
+    const best = r.round.history.filter((t) => t.result).sort((a, b) => b.score - a.score)[0];
+    if (best) {
+      const id = best.result.handType;
+      r.levels[id] = (r.levels[id] ?? 1) + 1;
+      r.reward.trailLevel = id;
+    }
+  }
+  if (inDuel(r) || (perfect(r.round) && !r.round.escape.glass && r.step >= 3 && (r.trophies || 0) < 2)) {
     r.trophies = (r.trophies || 0) + 1;
     r.lastCup = Math.floor(r.step / 3);
     r.reward.trophy = true;
@@ -659,7 +752,7 @@ function settle(r, hit) {
       r.reward.challenge = r.openingPrize = true;
   } else if (bonusGoal(r) && r.round.score >= bonusGoal(r)) r.reward.over = true;
   r.money += r.reward.total;
-  r.broken = !hit && !defend(r.round) ? (r.broken || 0) + 1 : 0;
+  if (!r.round.escape) r.broken = !hit && !defend(r.round) ? (r.broken || 0) + 1 : 0;
   if (r.round.hunt && !r.broken) {
     r.reward.hunt = caught(r.round).map((m) => m.combo);
     for (const id of r.reward.hunt) r.levels[id] = (r.levels[id] ?? 1) + 1;
@@ -684,6 +777,7 @@ function settle(r, hit) {
   r.phase = r.cleared === 18 ? 'bank' : r.boss ? 'trait' : 'shop';
   r.refresh = 0;
   if (r.phase !== 'bank') dealShop(r);
+  if (r.round.escape && r.step > 0) openPortal(r);
 }
 export function afterHours(r) {
   check(
@@ -702,17 +796,30 @@ export function openPortal(r) {
   check(r.phase === 'shop' && !r.classicTable && r.cleared === r.step + 1);
   r.phase = 'portal';
 }
+// Keep the original interface for saved play traces and balance tools.
 export function nextRound(r, flare = false, duel = false, hunt = false) {
-  if (hunt) {
+  check([flare, duel, hunt].filter(Boolean).length <= 1);
+  enterGate(r, flare ? 'flare' : duel ? 'showdown' : hunt ? 'hunt' : 'next');
+}
+export function enterGate(r, route) {
+  check(['next', 'flare', 'showdown', 'hunt', 'escape'].includes(route));
+  check(r.phase === 'portal' || (r.phase === 'shop' && route === 'next'));
+  const flare = route === 'flare';
+  if (route === 'escape') {
+    const routePlan = canEscape(r);
+    check(routePlan);
+    r.quietTheft = !!routePlan.exact;
+    r.escapeAt = r.step + 1;
+  } else delete r.escapeAt;
+  if (route === 'hunt') {
     const offer = huntOffer(r);
-    check(!flare && !duel && r.phase === 'portal' && offer && r.money >= offer.cost);
+    check(offer && r.money >= offer.cost);
     r.money -= offer.cost;
     r.huntAt = r.step + 1;
   } else delete r.huntAt;
-  check(r.phase === 'portal' || (!flare && r.phase === 'shop'));
-  if (duel) {
+  if (route === 'showdown') {
     const offer = challengeOffer(r);
-    check(!flare && offer && r.phase === 'portal');
+    check(offer);
     r.showdown = offer;
   } else delete r.showdown;
   r.step++;
@@ -723,7 +830,12 @@ export function nextRound(r, flare = false, duel = false, hunt = false) {
 }
 
 export const gift = (r, i) => (i === 0 || i === 1) && !!r.reward?.gift;
-function dealShop(r) {
+export const shopPrice = (r, id, slots = deckOf(r).held.length) =>
+  price(id) +
+  Math.floor(slots / 2) +
+  Number(r.tier >= 6) +
+  (r.endless ? 5 + Math.floor(Math.max(0, r.step - 17) / 2) : 0);
+function dealShop(r, request = '') {
   const rng = createRng([r.seed, r.step, 'shop', r.refresh].join(':'));
   const { held } = deckOf(r);
   const ids = rng.shuffle(Object.keys(jokers).filter((id) => !held.includes(id)));
@@ -744,20 +856,32 @@ function dealShop(r) {
       r.reward.gift = true;
     }
   }
+  if (r.step === 0 && !r.refresh && r.round.escape?.glass) {
+    // Glass uses the five Jokers outside the normal opening pool, if available.
+    const special = ids.filter((id) => ['son', 'merdiven', 'ihale', 'cay', 'yildiz'].includes(id));
+    ids.splice(0, ids.length, ...special, ...ids.filter((id) => !special.includes(id)));
+    r.reward.gift = true;
+  }
+  if (request) ids.unshift(...ids.splice(ids.indexOf(request), 1));
   r.purchased = [];
   r.offers = [
-    ...ids.slice(0, 2).map((id) => ({ kind: 'joker', id, price: price(id) + Math.floor(held.length / 2) })),
+    ...ids.slice(0, 2).map((id) => ({ kind: 'joker', id, price: shopPrice(r, id, held.length) })),
     { kind: 'level', id: hand, price: 2 + (r.levels[hand] || 1) },
     { kind, price: { remove: 4, copy: 6, suit: 4, boost: 5 }[kind] },
   ];
-  if (r.tier >= 6) r.offers.forEach((o) => o.price++);
+  if (r.tier >= 6) r.offers.slice(2).forEach((o) => o.price++);
   if (r.endless) {
     const nights = Math.max(0, r.step - 17);
-    for (const o of r.offers) o.price += o.kind === 'level' ? 12 + nights : 5 + Math.floor(nights / 2);
+    for (const o of r.offers.slice(2))
+      o.price += o.kind === 'level' ? 12 + nights : 5 + Math.floor(nights / 2);
   }
 }
-export function reroll(r) {
+export function reroll(r, request = '') {
   check(r.phase === 'shop');
+  if (request)
+    check(
+      !freeRoll(r) && r.seals >= 3 && Object.hasOwn(jokers, request) && !deckOf(r).held.includes(request),
+    );
   if (!freeRoll(r)) {
     if (r.seals >= 3) r.seals -= 3;
     else {
@@ -766,7 +890,7 @@ export function reroll(r) {
     }
   }
   r.refresh++;
-  dealShop(r);
+  dealShop(r, request);
 }
 export function sell(r, id) {
   check(r.phase === 'shop' && deckOf(r).held.includes(id));
@@ -783,10 +907,20 @@ export function tradeIn(r, i, id) {
   draft.purchased[i].price = r.money - draft.money;
   Object.assign(r, draft);
 }
+// A seal can cover one unaffordable Lab service. It never pays off debt.
+export const labSeal = (r, i) =>
+  i === 3 &&
+  r.phase === 'shop' &&
+  r.seals > 0 &&
+  r.labSealAt !== r.step &&
+  !!r.offers[i] &&
+  Object.hasOwn(services, r.offers[i].kind) &&
+  r.money < r.offers[i].price;
 export function buy(r, i, id = '', value = '') {
   const o = r.offers[i];
   const free = gift(r, i);
-  check(r.phase === 'shop' && o && (free || r.money >= o.price));
+  const seal = labSeal(r, i);
+  check(r.phase === 'shop' && o && (free || seal || r.money >= o.price));
   const { cards } = deckOf(r);
   let changes = r.changes;
   let delivery = '';
@@ -823,9 +957,18 @@ export function buy(r, i, id = '', value = '') {
   if (delivery) r.delivery = { id: delivery, step: r.step + 1 };
   if (o.kind === 'remove' && r.delivery?.id === id) delete r.delivery;
   if (free) r.reward.gift = false;
-  else r.money -= o.price;
+  else if (seal) {
+    r.seals--;
+    r.labSealAt = r.step;
+  } else r.money -= o.price;
   r.purchased ??= [];
-  r.purchased[i] = { ...o, price: free ? 0 : o.price, cardId: id, value };
+  r.purchased[i] = {
+    ...o,
+    price: free || seal ? 0 : o.price,
+    cardId: id,
+    value,
+    ...(seal ? { seal: true } : {}),
+  };
   r.offers[i] = null;
 }
 

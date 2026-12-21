@@ -8,7 +8,7 @@ export const jokers = {
   merdiven: ['Ladder', 4, '+80 chips for five ranks in a row, like 5–6–7–8–9.'],
   kale: ['Twins', 6, 'Triple your multiplier for two pairs or a triple and a pair.'],
   aga: ['Crown', 5, 'Add 4 to your multiplier per scoring trump.'],
-  son: ['Eclipse', 6, 'Triple your multiplier on trick 8.'],
+  son: ['Eclipse', 6, 'Triple your multiplier on the last scheduled trick.'],
   gok: ['Prism', 8, 'Triple your multiplier if all 4 suits appear.'],
   nazar: ['Orbit', 7, 'Double your multiplier if 2 or more trumps appear.'],
   simit: ['Halo', 6, 'Double your multiplier for a single high card or one pair.'],

@@ -87,7 +87,7 @@ it('a publicly marked lead is held back when it would lose and never overrides l
   s.table = [{ seat: 0, card: c(7, 'S') }];
   expect(guard(s, 1)).toBe(high);
 });
-it('pays one bounty per deal and Blackout never allows a refill', () => {
+it('pays one bounty per deal and Blackout never refills from capture alone', () => {
   for (const boss of ['', 'sessiz']) {
     const r = newRun('CAPTURE', []);
     r.boss = boss;

@@ -13,6 +13,7 @@
  * @property {Rank} rank
  * @property {Suit} suit
  * @property {Enhancement} enhancement
+ * @property {boolean} [duck]   Shadow copied a losing face to yield the trick
  * @property {boolean} [mirror]
  * @property {boolean} [copied]
  */

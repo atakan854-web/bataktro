@@ -89,8 +89,11 @@ try {
       assert.equal(after.money, triple.money);
       assert.equal(after.seals, triple.seals);
       assert.equal(after.refresh, 1);
-      assert.doesNotMatch(await roll.innerText(), /Free reroll/i);
-      await click('reroll');
+      assert.equal(await roll.count(), 0);
+      await click('order');
+      await click('orderAsk:son');
+      await click('reroll:son');
+      assert.equal((await read()).run.offers[0].id, 'son');
       after = (await read()).run;
       assert.equal(after.money, triple.money);
       assert.equal(after.seals, triple.seals - 3);
@@ -209,9 +212,9 @@ try {
       await page.locator('dialog [data-go="turnSide"]').waitFor();
       await click('close');
       const stuck = (await read()).run.round;
-      const index = await page.locator('#keys button').evaluateAll((bs) =>
-        bs.findIndex((b) => b.classList.contains('chosen')),
-      );
+      const index = await page
+        .locator('#keys button')
+        .evaluateAll((bs) => bs.findIndex((b) => b.classList.contains('chosen')));
       assert.ok(index >= 0);
       await page.keyboard.press(String(index + 1));
       assert.deepEqual((await read()).run.round, stuck);
