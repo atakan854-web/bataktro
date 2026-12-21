@@ -1,13 +1,32 @@
 // @ts-check
-import { destination, chapterNames, gatePay, tactics, tactic } from '../core/voyage.js';
-import { bossAt, bosses, targetAt, stages, deckOf, defend } from '../core/run.js';
-import { btn, top, fmt, dialog, esc, suit, suitNames, tone } from './common.js';
-import { gate, company } from './world.js';
+import { destination, chapterNames, firePay, dawnDuel, openingLine, tells, tell } from '../core/voyage.js';
+import { bossAt, bosses, targetAt, stages, deckOf, defend, binding, minimum } from '../core/run.js';
+import { btn, top, fmt, card, dialog, esc, suit, suitNames, tone } from './common.js';
+import { gate, company, dawn } from './world.js';
 import { keeper } from './keepers.js';
+import { lostMemory, relic, farewell, voice } from '../core/fables.js';
+import { HANDS } from '../core/evaluate.js';
 import { styles } from '../core/career.js';
 export const nightNo = (step) => (step >= 18 ? 'Endless ' + (step - 17) : 'Gate ' + (step + 1) + '/18');
 export const rays = (n) =>
   `<span class="rays" aria-label="${Math.min(6, Math.floor(n / 3))} of 6 rays">${Array.from({ length: 6 }, (_, i) => `<i class="${n >= 3 * i + 3 ? 'lit' : n >= 3 * i ? 'now' : ''}"></i>`).join('')}</span>`;
+export function goalText(r, step = r.step) {
+  const item = relic(step);
+  if (r.flareAt === step) return 'Fire path · +' + firePay(step) + ' ¤ on clear';
+  if (!item) return '';
+  const found = r.round.keepsake;
+  return found
+    ? item.name + ' ✓ · ' + HANDS[found.id].name + (defend(r.round) ? ' +1 on clear' : ' +1 if bid met')
+    : item.name + ' · ' + item.goal;
+}
+export function rayPrize(r) {
+  const n = Math.min(6, Math.floor(r.cleared / 3));
+  if (r.endless) return '<h1>Another dawn</h1>';
+  const last = r.round.history?.findLast((t) => !t.winner);
+  const key = last?.table.find((t) => !t.seat)?.card;
+  return `<div class="dawn"><div class="skyline">${dawn(n)}${key ? `<div class="ray-card">${card(key)}</div>` : ''}</div>
+ <h2>${n === 6 ? 'Morning returns' : 'Ray ' + n + ' of 6 recovered'}</h2><p>${destination(r.step).ending}</p></div>`;
+}
 export function road(r) {
   const step = r.phase === 'portal' ? r.step + 1 : r.step;
   const d = destination(step);
@@ -25,9 +44,9 @@ export function road(r) {
      return `<div class="line leg ${step === k ? 'here' : ''}"><span>${k + 1} · ${destination(k).place}</span><b>${k < r.cleared ? '✓' : fmt(targetAt(r, k))} ${b ? '♛' : ''}</b></div>`;
    })
    .join('')}
- ${[1, 2, 3].map((seat) => `<div class="line scout">${keeper(step, seat)}<b>${d.names[seat]}</b><span>${tactics[tactic(step, seat)]}</span></div>`).join('')}
+ ${[1, 2, 3].map((seat) => `<div class="line scout">${keeper(step, seat)}<b>${d.names[seat]}</b><span>${openingLine(step, seat)}<br><b>${tells[tell(step, seat)][0]}</b> · ${tells[tell(step, seat)][1]}</span></div>`).join('')}
  <p>${bosses[bossAt(r, chapter + 2)][0]} · Win at least two tricks at the third gate. ${bosses[bossAt(r, chapter + 2)][1]}</p>
- <p>Win more tricks than the opening bidder and clear the gate to earn a seal. Three seals pay for a shop reroll.</p>
+ <p>Win more tricks than the opening bidder and clear the gate to earn a seal. Spend three seals to reroll the shop or lift a binding bid.</p>
  <small>${styles[r.style][0]} · Tier ${r.tier} · ${esc(r.seed)}</small>${r.phase === 'bid' ? btn('quit', 'End run', 'text wide') : ''}</div>`,
   );
 }
@@ -35,25 +54,40 @@ export function portal(r) {
   const step = r.step + 1,
     d = destination(step),
     b = bossAt(r, step);
+  const item = relic(step);
+  const duel = r.duels?.[r.step];
+  const who = duel ? destination(r.step).names[duel.rival] : '';
+  const recap = duel
+    ? duel.you > duel.them
+      ? `You beat ${who} ${duel.you}–${duel.them}.`
+      : duel.you < duel.them
+        ? `${who} wins ${duel.them}–${duel.you}. You slip past.`
+        : `You and ${who} tie ${duel.you}–${duel.them}.`
+    : '';
+  const lost = lostMemory(r);
+  const result =
+    r.boss && duel
+      ? [farewell(r.step, duel.rival), lost].filter(Boolean).join(' ')
+      : lost || destination(r.step).ending;
   return `${top('The stolen sunrise', 'returnShop')}
- <section class="crossing">
+ <section class="crossing${r.boss ? ' liberated' : ''}">
  <div class="threshold">
- ${gate(step)}${company(step)}
+ ${gate(step)}${r.boss ? '<div class="sunbeam" aria-hidden="true"><i></i></div>' : ''}${company(step)}
  </div>
  <div class="fork">
  ${btn('atlas', rays(r.cleared) + '<span>' + nightNo(step) + ' ↗</span>', 'text route-link')}
- <p class="epilogue">${destination(r.step).ending}</p>
+ <p class="epilogue">${recap} ${result || destination(r.step).ending}</p>
  <h1>${d.place}</h1>
  <b class="gold">${b ? '♛ ' + bosses[b][0] : stages[step % 3]} · ${chapterNames[d.chapter]}</b>
- <p>${b ? 'Win at least 2 tricks. ' + bosses[b][1] : d.story}</p>
+ <p>${step === 17 ? 'Beat the opener in suns. One per trick, three for the last.' : b ? 'Win at least 2 tricks. ' + bosses[b][1] : d.story}</p>
  <div class="paths">
- ${btn('next', '<strong>Take the path</strong><span>' + fmt(targetAt(r, step, false)) + ' points</span>', 'goldbtn')}
- ${btn('flare', '<strong>Brave the fire</strong><span>' + fmt(targetAt(r, step, true)) + ' points · +' + gatePay + ' ¤ on clear</span>', 'fire')}
+ ${btn('next', '<strong>' + (item ? 'Carry the ' + item.name.toLowerCase() : 'Take the path') + '</strong><span>' + fmt(targetAt(r, step, false)) + ' points' + (item ? ' · ' + item.goal + '<br>Clear & meet your bid or defend · +1 level' : '') + '</span>', 'goldbtn')}
+ ${btn('flare', '<strong>Brave the fire</strong><span>' + fmt(targetAt(r, step, true)) + ' points · +' + firePay(step) + ' ¤ on clear' + (step === 17 ? ' · +1 Vault pick' : '') + '</span>', 'fire')}
  </div>
  <div class="portal-nav">${btn('returnShop', '← Shop · ' + r.money + ' ¤', 'text')}${btn('home', 'Save & exit', 'text')}</div>
  </div></section>`;
 }
-export async function passThrough() {
+export async function passThrough(fire = false) {
   const art = document.querySelector('.threshold');
   if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ring = art.querySelector('.sun-gate');
@@ -61,20 +95,78 @@ export async function passThrough() {
   const dx = innerWidth / 2 - box.left - box.width / 2,
     dy = innerHeight / 2 - box.top - box.height / 2;
   art.parentElement.classList.add('passing');
-  tone(330, 0.22);
-  const chord = setTimeout(() => tone(659, 0.24), 193);
+  const beam = art.querySelector('.sunbeam');
+  if (beam) ring.append(beam);
+  art.parentElement.classList.toggle('burning', fire);
+  ring.insertAdjacentHTML(
+    'beforeend',
+    '<div class="wake">' +
+      Array.from(
+        { length: 24 },
+        (_, i) => '<i style="--angle:' + i * 15 + 'deg;--delay:' + ((i * 71) % 187) + 'ms"></i>',
+      ).join('') +
+      '</div>',
+  );
+  tone(fire ? 196 : 330, 0.22);
+  const chord = setTimeout(() => tone(fire ? 294 : 659, 0.24), 193);
+  const third = setTimeout(() => tone(fire ? 392 : 988, 0.2), 407);
   await ring
     .animate(
       [
         { transform: 'none' },
+        { transform: 'translate(' + dx * 0.08 + 'px,' + dy * 0.08 + 'px) scale(.94)', offset: 0.18 },
         {
           transform: `translate(${dx}px, ${dy}px) scale(${(Math.hypot(innerWidth, innerHeight) * 1.4) / box.width})`,
         },
       ],
-      { duration: 620, easing: 'cubic-bezier(.55,.05,.7,.8)', fill: 'forwards' },
+      { duration: 760, easing: 'cubic-bezier(.55,.05,.7,.8)', fill: 'forwards' },
     )
     .finished.catch(() => {});
   clearTimeout(chord);
+  clearTimeout(third);
+  // Keep moving through the landscape as the next table comes into focus.
+  const veil = document.createElement('div');
+  veil.className = 'arrival' + (fire ? ' ember' : '');
+  veil.setAttribute('aria-hidden', 'true');
+  // Continue the same camera framing. Wipe instead of cross-fading two horizons.
+  const view = ring.querySelector('.vista');
+  const scene = view.getBoundingClientRect();
+  const image = /** @type {SVGElement} */ (view.querySelector('svg').cloneNode(true));
+  Object.assign(image.style, {
+    position: 'absolute',
+    width: scene.width + 'px',
+    height: scene.height + 'px',
+    left: scene.left + 'px',
+    top: scene.top + 'px',
+    rotate: fire ? '12deg' : '0deg',
+  });
+  veil.append(image);
+  document.body.append(veil);
+  veil
+    .animate([{ clipPath: 'circle(105vmax at 50% 50%)' }, { clipPath: 'circle(0 at 50% 50%)' }], {
+      duration: 410,
+      easing: 'ease-out',
+      fill: 'forwards',
+    })
+    .finished.then(
+      () => veil.remove(),
+      () => veil.remove(),
+    );
+}
+export function meet(r, seat) {
+  if (![1, 2, 3].includes(seat)) return;
+  const step = r.step + Number(r.phase === 'portal');
+  const d = destination(step),
+    move = tell(step, seat);
+  return dialog(
+    d.names[seat],
+    `<div class="meet-keeper">${keeper(step, seat)}
+ <blockquote>“${voice(step, seat)}”</blockquote>
+ <b>${openingLine(step, seat)}</b>
+ <p><strong>${tells[move][0]}</strong> · ${tells[move][1]}</p>
+ ${step === r.step ? `<p>You ${r.round.taken[0]} – ${r.round.taken[seat]} ${d.names[seat]}${r.round.rival?.seat === seat ? ' · Rival for the seal' : ''}</p>` : ''}
+ ${btn('atlas', 'Map & rivals', 'wide')}</div>`,
+  );
 }
 export function journal(r) {
   const s = r.round;
@@ -87,7 +179,9 @@ export function journal(r) {
   return dialog(
     d.place,
     `<div class="atlas"><b>${nightNo(r.step)} · ${r.money} ¤ · ${s.discardsLeft} swaps</b>
- <p>${left ? fmt(left) + ' points to open the portal.' : 'Score target reached.'} ${r.boss ? 'Win at least two tricks. ' + bosses[r.boss][1] : ''}</p>
+ <p>${left ? fmt(left) + ' points to target.' : 'Score target reached.'} ${minimum(r) > 1 ? 'Win at least ' + minimum(r) + ' tricks.' : ''} ${r.boss ? bosses[r.boss][1] : ''} ${binding(r) && !defend(s) ? 'Your bid is binding. Miss it and the gate stays shut.' : ''}</p>
+ <p class="gold">${goalText(r)}${relic(r.step) && r.flareAt !== r.step ? ' · Clear with a successful bid or play defense to level that combo once.' : ''}</p>
+ ${dawnDuel(r) ? '<p>Beat ' + dawnDuel(r).name + ' in suns. Each trick is worth one sun except the last, worth three. A tie loses the gate.</p>' : ''}
  ${stats}<p>${defend(s) ? 'Win 1 ¤ per trick and 3 ¤ more if the bidder falls short.' : 'Meet your bid to earn coins. A missed bid costs ' + r.bid + ' ¤.'}</p>
  <p>◆ ${r.seals ?? 0} seals · You ${s.taken[0]} – ${s.taken[s.rival?.seat] ?? 0} ${d.names[s.rival?.seat] ?? 'Rival'}. Beat the opening bidder on tricks to earn a seal.</p>
  <p>${styles[r.style][0]} · ${styles[r.style][1]}</p>

@@ -27,20 +27,53 @@ const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1
 const snap = (id) => p.screenshot({ path: 'renders/review/' + id + '.png', fullPage: true });
 try {
   const trace = [];
-  const run = simulate('KOZ10', [], trace);
+  const run = simulate('KOZ2', [], trace);
   assert.equal(run.cleared, 18);
-  await p.goto(url + '?seed=KOZ10');
+  await p.goto(url + '?seed=KOZ2');
   await click('solo');
   let count = 0,
     scanned = false;
+  const sampled = new Set();
   for (const cmd of trace) {
     if (typeof cmd === 'string') {
       if (cmd === 'claim' && !count) await snap('claim');
       if (cmd === 'trait:tray') await snap('mastery');
+      if (cmd === 'redeem') await snap('binding');
       if (cmd === 'next') {
+        if (count === 1) await snap('keepsake');
         if (!count) await snap('shop');
+        if (count === 2) {
+          const { run: before } = await read();
+          assert.match(await el('reroll').innerText(), /Free reroll/i);
+          await snap('triple-score');
+          await click('reroll');
+          const { run: after } = await read();
+          assert.equal(before.money, after.money);
+          assert.equal(before.seals, after.seals);
+          assert.equal(after.refresh, 1);
+          assert.doesNotMatch(await el('reroll').innerText(), /Free reroll/i);
+          // Spend the seals in an isolated copy so the main route can still use them at a binding bid.
+          const fork = await browser.newPage({
+            storageState: await p.context().storageState(),
+            reducedMotion: 'reduce',
+          });
+          try {
+            await fork.goto(url);
+            await fork.locator('[data-go="solo"]').first().click();
+            await fork.locator('[data-go="reroll"]').first().click();
+            const paid = await fork.evaluate(() => JSON.parse(localStorage.getItem('bataktro.v1')).run);
+            assert.equal(paid.money, after.money);
+            assert.equal(paid.seals, after.seals - 3);
+            assert.equal(paid.refresh, 2);
+            console.log('Second roll spent three seals, balance', paid.money, paid.seals);
+          } finally {
+            await fork.close();
+          }
+          console.log('Free reroll preserved', after.money, 'coins and', after.seals, 'seals');
+        }
         await click('gate');
         assert.equal((await read()).run.phase, 'portal');
+        if (count === 1) assert.match(await p.locator('.epilogue').innerText(), /map tears/);
         if (!count) {
           await snap('portal');
           await p.reload();
@@ -69,6 +102,8 @@ try {
         assert.deepEqual(await read(), beforeScan);
         scanned = true;
       }
+      if (cmd === 'retry' && count === 15)
+        assert.match(await p.locator('body').innerText(), /Only 1 trick won/i);
       await click(cmd);
       if (cmd === 'next') {
         const { run } = await read();
@@ -84,6 +119,33 @@ try {
     if (!count) await snap('hand');
     if (!(await p.locator('#keys .chosen').count()))
       for (const id of cmd.ids) await p.keyboard.press(String(hand.findIndex((c) => c.id === id) + 1));
+    if (cmd.action === 'play' && [3, 8, 17].includes(count) && !sampled.has(count)) {
+      sampled.add(count);
+      for (const [width, height] of [
+        [1280, 800],
+        [1366, 768],
+        [1280, 720],
+        [1440, 900],
+        [390, 844],
+        [375, 720],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await p.evaluate(() => document.fonts.ready);
+        const shape = await p.evaluate(() => {
+          const pos = (q) => document.querySelector(q).getBoundingClientRect();
+          return [
+            pos('header').top,
+            pos('#buttons').bottom,
+            pos('#space').height,
+            document.body.scrollHeight,
+            window.scrollY,
+          ];
+        });
+        console.log('HUD', count, width, height, shape);
+        if ((width === 1280 && height === 800) || width === 390) await snap('hud-' + count + '-' + width);
+        assert.ok(shape[0] >= 0 && shape[1] <= height + 0.5 && shape[4] === 0);
+      }
+    }
     await click(cmd.action);
     await p.waitForFunction(() => !document.querySelector('.playing:not([data-ready])'));
   }

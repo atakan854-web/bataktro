@@ -90,18 +90,20 @@ body:has(.marsh[data-stop]) #app:not(.home) header button {
   text-align: center;
   isolation: isolate;
 }
-.company > div {
+.company > button {
   width: 26%;
   display: grid;
   justify-items: center;
   position: relative;
   filter: drop-shadow(0 4px 0 #061817);
 }
-.company > div:nth-child(2) {
+.company > button:nth-child(2) {
   translate: 0 8%;
 }
 .company .critter {
   width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   display: block;
 }
 .company b {
@@ -542,7 +544,7 @@ body:has(.passing) {
     width: 92%;
     max-width: 20dvh;
   }
-  .poster .company > div {
+  .poster .company > button {
     width: 31%;
   }
   .poster .company b {
@@ -641,7 +643,7 @@ body:has(.passing) {
   .poster .sun-gate {
     width: min(95%, 38dvh);
   }
-  .company > div {
+  .company > button {
     width: 22%;
   }
   .company b {
@@ -1348,4 +1350,463 @@ body:has(.marsh[data-stop]) dialog:has(.atlas) {
 }
 #app .duel-result span {
   text-align: right;
+}
+/* Arriving at the table */
+.postcard {
+  width: 100%;
+  height: min(36dvh, 30vw);
+  mask-image: radial-gradient(ellipse 64% 70%, #000 58%, transparent 72%);
+  margin-bottom: 6%;
+}
+.postcard svg,
+.arrival svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+.arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: var(--deep);
+  overflow: clip;
+}
+.arrival.ember,
+.burning .vista {
+  filter: sepia(0.35) saturate(1.8);
+}
+.burning .rim {
+  color: #ff8c3e;
+  filter: drop-shadow(0 0 8px #ff6017);
+}
+.burning .sun-gate {
+  rotate: 12deg;
+  transition: rotate 0.65s ease-in;
+}
+.wake {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wake i {
+  position: absolute;
+  left: 49%;
+  top: 49%;
+  width: 2.7%;
+  height: 6%;
+  clip-path: polygon(50% 0, 100% 55%, 50% 100%, 0 55%);
+  background: #ffed91;
+  rotate: var(--angle);
+  animation: trail 0.56s var(--delay) both;
+}
+.burning .wake i {
+  background: #ff673a;
+  height: 12%;
+}
+@keyframes trail {
+  from {
+    transform: translateY(-120%) scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-1120%) scale(1.5);
+    opacity: 0;
+  }
+}
+.read-rival,
+.reward-line {
+  font-size: clamp(13px, 2dvh, 17px);
+  color: var(--light);
+  font-weight: 600;
+}
+.oath {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  color: #ffbb9e;
+  font-size: 14px;
+}
+#app .oath button {
+  padding: 3px 8px;
+  min-height: 37px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#app.playing .duel-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  color: var(--ivory);
+  font: 500 clamp(12px, 1.7dvh, 16px)/1.18 Rubik;
+}
+#app.playing .duel-caption .text {
+  font: inherit;
+  padding: 2px;
+  min-height: 20px;
+  color: var(--light);
+}
+#app.playing .duel-caption span:not(:empty) {
+  border-left: 1px solid var(--light);
+  padding-left: 12px;
+}
+.dealt-scores {
+  display: flex;
+  justify-content: space-around;
+  font-size: 13px;
+}
+.dealt-scores .critter {
+  display: block;
+  width: 42px;
+  margin: 0 auto;
+}
+.dealt-scores span {
+  text-align: center;
+}
+#app .atlas .scout span {
+  max-width: 53%;
+}
+.dawn {
+  color: var(--ivory);
+  text-align: center;
+}
+.dawn p {
+  font:
+    400 clamp(15px, 2.3dvh, 19px)/1.22 'Bree Serif',
+    serif;
+  max-width: 36ch;
+  text-wrap: balance;
+  margin: 5px auto 10px;
+}
+.dawn h2 {
+  font:
+    400 clamp(25px, 4dvh, 38px)/1.1 Caprasimo,
+    serif;
+  color: #ffda73;
+  margin: 0;
+}
+.skyline {
+  position: relative;
+  width: min(50dvh, 90%, 360px);
+  margin: auto;
+}
+#app .skyline .sunrise {
+  width: 100%;
+  display: block;
+}
+.ray-card {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: 16%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ray-card .paper {
+  width: 100%;
+  font-size: 26px;
+}
+.ray-card .paper svg {
+  max-width: 100%;
+}
+#app:has(.mastery) {
+  padding-block: 12px;
+  gap: 5px;
+}
+#app .mastery > p {
+  margin: 7px 0 0;
+  font-size: 14px;
+}
+#app .mastery button {
+  padding: 6px 12px;
+  min-height: 50px;
+}
+#app .vault:has(.dawn) > .trophy,
+#app .vault:has(.dawn) > h1 {
+  display: none;
+}
+#app .vault .skyline {
+  width: min(40dvh, 76%, 300px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fresh-ray {
+    animation: light-ray 1.28s both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .new-sun {
+    animation: rise 1s 0.15s both;
+  }
+  .bloom {
+    animation: petals 1.15s 0.7s both;
+  }
+  .ray-card {
+    animation: card-to-sun 1s both;
+  }
+  .dawn h2 {
+    animation: ink-in 0.38s 0.7s both;
+  }
+  .postcard {
+    animation: arrive 0.76s ease-out both;
+  }
+}
+.bloom {
+  rotate: var(--splay);
+}
+@keyframes rise {
+  from {
+    translate: 0 46px;
+    opacity: 0;
+  }
+  to {
+    translate: 0;
+    opacity: 1;
+  }
+}
+@keyframes petals {
+  from {
+    rotate: 0deg;
+    scale: 0.3;
+  }
+  to {
+    rotate: var(--splay);
+    scale: 1;
+  }
+}
+@keyframes light-ray {
+  0%,
+  43% {
+    transform: translateY(72px) scale(0);
+  }
+  69% {
+    transform: translateY(-5px) scale(1.8);
+    filter: drop-shadow(0 0 8px #fff);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes card-to-sun {
+  from {
+    transform: translate(-50%, 40%) rotate(-13deg) scale(0.6);
+    opacity: 0;
+  }
+  24%,
+  43% {
+    transform: translate(-50%, 0) rotate(8deg);
+    opacity: 1;
+  }
+  78%,
+  100% {
+    transform: translate(-50%, -40%) rotate(180deg) scale(0.05);
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 1.18;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (max-width: 820px) and (min-height: 491px), (max-aspect-ratio: 1/1) {
+  .postcard {
+    height: min(17dvh, 36vw);
+    width: 110%;
+    margin: 0;
+  }
+  .read-rival,
+  .oath,
+  .reward-line,
+  #app.playing .duel-caption {
+    font-size: 12px;
+  }
+  .chapter p {
+    font-size: clamp(13px, 3.65vw, 18px);
+  }
+  #app.playing .duel-caption {
+    gap: 5px;
+  }
+  #app.playing .duel-caption span:not(:empty) {
+    padding-left: 6px;
+  }
+  #app .paths {
+    margin: 8px auto 4px;
+    gap: 7px;
+  }
+  #app .paths button {
+    min-height: 53px;
+    padding: 6px 8px 8px;
+  }
+  #app .paths button span {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  .crossing .threshold {
+    margin-bottom: 5px;
+  }
+  #app .crossing .threshold .sun-gate {
+    width: min(31dvh, 71vw);
+  }
+  .fork p {
+    margin: 5px auto;
+  }
+  #app .mastery button {
+    font-size: 18px;
+    margin: 5px 0;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #app.playing .duel-caption {
+    display: none;
+  }
+  .postcard {
+    height: 33dvh;
+  }
+}
+@media (max-height: 660px) {
+  #app.playing .duel-caption {
+    display: none;
+  }
+  .read-rival {
+    font-size: 11px;
+  }
+}
+#app .company > button {
+  gap: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font: inherit;
+  justify-items: center;
+}
+.company button:is(:hover, :focus-visible) b {
+  text-decoration: underline;
+}
+.meet-keeper {
+  text-align: center;
+}
+.meet-keeper .critter {
+  width: min(40%, 145px);
+}
+.meet-keeper blockquote {
+  font:
+    400 22px/1.2 'Bree Serif',
+    serif;
+  text-wrap: balance;
+  margin: 10px auto 18px;
+}
+.meet-keeper b,
+.meet-keeper strong,
+.final-oath {
+  color: var(--light);
+}
+.final-oath {
+  font: 600 clamp(12px, 1.8dvh, 16px)/1.15 Rubik;
+}
+.liberated .sunbeam {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(ellipse closest-side, #000 40%, transparent 92%);
+}
+.sunbeam i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 54%;
+  width: 11%;
+  background: linear-gradient(transparent, #fffaa6);
+  clip-path: polygon(15% 0, 90% 0, 53% 96%, 38% 98%);
+  transform-origin: 45% 98%;
+  rotate: 33deg;
+}
+.sunbeam i:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fffeca;
+  clip-path: polygon(44% 0, 57% 0, 50% 100%);
+}
+.liberated .threshold .rim {
+  filter: drop-shadow(0 0 12px var(--sun));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sunbeam i {
+    animation: ray-travel 1.25s cubic-bezier(0.45, 0.01, 0.26, 1) both;
+  }
+  .passing .sunbeam i {
+    animation: ray-cross 0.58s ease-in both;
+  }
+  @keyframes ray-travel {
+    from {
+      rotate: -68deg;
+      scale: 0 0;
+    }
+    40% {
+      scale: 1.6 1;
+    }
+    to {
+      rotate: 33deg;
+      scale: 1;
+    }
+  }
+  @keyframes ray-cross {
+    to {
+      rotate: 0deg;
+      scale: 3 1.5;
+      opacity: 0;
+    }
+  }
+}
+@media (max-height: 660px) {
+  #app.playing:has(.sun-duel) .duel-caption {
+    display: flex;
+    font-size: 11px;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #app.playing:has(.sun-duel) .duel-caption {
+    display: none;
+  }
+}
+@media (min-height: 491px) {
+  #app.playing:not(.classic-table) {
+    height: 100dvh;
+  }
+  #app.playing:not(.classic-table) #space {
+    flex: 0 1 clamp(100px, 25dvh, 266px);
+    min-height: min(120px, 18dvh);
+  }
+}
+@media (min-height: 571px) and (max-height: 915px) and (min-width: 521px) {
+  #app.playing:not(.classic-table) {
+    padding-block: 10px 14px;
+    gap: 4px;
+  }
+  #app.playing:not(.classic-table) .tally {
+    padding-block: 4px 6px;
+  }
+  #app.playing:not(.classic-table) .baize .seat {
+    width: min(17%, 12.3dvh);
+    gap: 5px;
+  }
+}
+@media (min-height: 571px) and (max-height: 860px) and (max-width: 520px) {
+  #app.playing:not(.classic-table):has(.power-row:not(:empty)) {
+    padding-block: max(9px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+    gap: 5px;
+  }
 }

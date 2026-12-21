@@ -1,4 +1,18 @@
-import { newRun, claim, bid, trump, play, nextRound, buy, deckOf, pickTrait, retry } from '../src/core/run.js';
+import {
+  newRun,
+  binding,
+  redeem,
+  openPortal,
+  claim,
+  bid,
+  trump,
+  play,
+  nextRound,
+  buy,
+  deckOf,
+  pickTrait,
+  retry,
+} from '../src/core/run.js';
 import { swapsForDiscard } from '../src/core/swap.js';
 import { planHand, bury } from '../src/core/auction.js';
 import { SUITS } from '../src/core/cards.js';
@@ -62,7 +76,7 @@ function shop(r, trace) {
   }
 }
 
-export function simulate(seed, changes = [], trace = [], style = 'classic', tier = 1) {
+export function simulate(seed, changes = [], trace = [], style = 'classic', tier = 1, fireGates = []) {
   const r = newRun(seed, changes, false, style, tier);
   // The public deck list includes copies and wild cards. This policy buys only
   // jokers and levels, so the list of playable cards never changes.
@@ -84,18 +98,29 @@ export function simulate(seed, changes = [], trace = [], style = 'classic', tier
     }
     if (r.phase === 'shop') {
       shop(r, trace);
-      trace.push('next');
-      nextRound(r);
+      const fire = fireGates.includes(r.step + 2);
+      openPortal(r);
+      trace.push(fire ? 'flare' : 'next');
+      nextRound(r, fire);
     }
     if (r.phase === 'bid') {
-      const { power } = opening(r.round, SUITS);
-      const n = Math.max(r.round.rival.bid + 1, Math.min(4, Math.floor(power)));
-      trace.push('bid:' + n);
-      bid(r, n);
-      const { ids, koz } = planHand([...r.round.hand, ...r.round.cache]);
-      trace.push(...swapsForDiscard(r.round, ids).map((id) => 'buryCard:' + id), 'trump:' + koz, 'bury');
-      trump(r, koz);
-      bury(r, ids, koz);
+      if (binding(r) && r.seals >= 3) {
+        trace.push('redeem');
+        redeem(r);
+      }
+      if (binding(r)) {
+        trace.push('bid:0');
+        bid(r, 0);
+      } else {
+        const { power } = opening(r.round, SUITS);
+        const n = Math.max(r.round.rival.bid + 1, Math.min(4, Math.floor(power)));
+        trace.push('bid:' + n);
+        bid(r, n);
+        const { ids, koz } = planHand([...r.round.hand, ...r.round.cache]);
+        trace.push(...swapsForDiscard(r.round, ids).map((id) => 'buryCard:' + id), 'trump:' + koz, 'bury');
+        trump(r, koz);
+        bury(r, ids, koz);
+      }
     }
     const s = r.round;
     if (!s.table.length && s.discardsLeft) {

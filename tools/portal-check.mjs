@@ -50,6 +50,15 @@ try {
     await p.reload();
     await click('solo');
     await snap('portal');
+    assert.ok(
+      await p
+        .locator('.company .critter')
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height > 50),
+    );
+    await click('meet:2');
+    assert.match(await p.locator('.meet-keeper').innerText(), /pollen/);
+    await click('close');
     await click('home');
     await click('solo');
     await click('atlas');

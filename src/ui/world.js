@@ -134,7 +134,7 @@ export function gate(step) {
 }
 export function company(step, lead = 0) {
   const { names } = destination(step);
-  return `<div class="company">${[1, 2, 3].map((n) => `<div class="${lead === n ? 'front' : ''}">${keeper(step, n)}<b>${names[n]}</b></div>`).join('')}</div>`;
+  return `<div class="company">${[1, 2, 3].map((n) => `<button type="button" data-go="meet:${n}" aria-label="Meet ${names[n]}" class="${lead === n ? 'front' : ''}">${keeper(step, n)}<b>${names[n]}</b></button>`).join('')}</div>`;
 }
 export function setWorld(step = null) {
   const bg = document.querySelector('.marsh');
@@ -153,4 +153,34 @@ export function setWorld(step = null) {
     document.body.style.setProperty('--' + k, v);
   bg.querySelector('.land')?.remove();
   if (index) bg.insertAdjacentHTML('afterbegin', `<div class="land">${print(index)}</div>`);
+}
+export function landscape(step) {
+  return '<div class="postcard">' + print(step % 18) + '</div>';
+}
+// Six hollow sockets around the horizon. Each new ray flies out of
+// the last scoring card, and the lily turns outwards at the sixth.
+export function dawn(count) {
+  const closing = count >= 6;
+  return `<svg class="sunrise" aria-hidden="true" viewBox="0 0 340 132">
+ <path d="M8 106 Q170 -60 332 106 L294 98 Q170 -6 46 98Z" fill="var(--sky)" opacity=".65"/>
+ <g class="new-sun">${circle(170, 99, 57, '#f49053')}${circle(170, 99, 49, '#ffda73')}${circle(170, 99, 38, '#fff2c6')}</g>
+ ${series(6, (i) => {
+   const a = (i - 2.5) * 0.54,
+     x = 170 + 135 * Math.sin(a),
+     y = 75 - 60 * Math.cos(a);
+   return `<g transform="translate(${x} ${y}) rotate(${(i - 2.5) * 29})">
+ <path d="M0 -16L8 0L0 16L-8 0Z" fill="var(--deep)" stroke="var(--light)" stroke-width="2"/>
+ ${i < count ? `<path class="${i === count - 1 ? 'fresh-ray' : ''}" d="M0 -17L9 0L0 17L-9 0Z" fill="#ffdc4d" stroke="#fffbd1" stroke-width="2"/>` : ''}</g>`;
+ })}
+ <path fill="var(--mid)" d="M10 101L53 62L72 83L94 68L141 99L197 99L243 67L261 83L289 65L331 101Q170 158 10 101"/>
+ <path fill="var(--deep)" d="M4 91Q56 108 129 105L175 99L220 104Q287 103 336 90Q176 171 4 91"/>
+ ${series(5, (i) => path('M' + (128 + 13 * (i % 2)) + ' ' + (104 + i * 5) + 'h' + (83 - i * 10) + 'l-9 2h-47Z', '#fcbf5b'))}
+ ${
+   closing
+     ? `<g transform="translate(170,111)">
+ <ellipse cx="0" cy="2" rx="60" ry="10" fill="#79a847"/>
+ ${series(7, (i) => `<path class="bloom" style="--splay:${(i - 3) * 25}deg" fill="${['#fa7e74', '#ffad96', '#fff0d1'][i % 3]}" stroke="#913948" stroke-width="1.8" d="M0 0Q-24 -12 0 -47Q24 -12 0 0"/>`)}
+ ${circle(0, -6, 8, '#ffd747')}</g>`
+     : ''
+ }</svg>`;
 }

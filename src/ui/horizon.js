@@ -100,7 +100,7 @@ export function horizon(step = 0) {
   return `<div class="pond" aria-hidden="true" data-phase="${step % 4}">
   <svg viewBox="0 0 400 130" preserveAspectRatio="none">
   <path fill="#275547" d="M8 77Q24 19 200 17C382 12 407 66 386 90Q349 126 194 122Q12 122 8 77Z"/>
-  <path fill="none" stroke="#92a755" stroke-width="1.25" d="M51 46Q185 0 341 43M32 86Q61 110 152 114M232 114Q340 110 374 84"/>
+  <path fill="none" stroke="#92a755" stroke-width="1.25" d="M51 46Q185 0 341 43"/>
   <g transform="translate(42 72) scale(.4)">${lily}${flower}</g>
   <g transform="translate(367 54) scale(.32)">${lily}</g>
   </svg></div>`;

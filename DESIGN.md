@@ -29,9 +29,11 @@ typography:
 
 # The Stolen Sunrise
 
-Night Pond menünün, Batak’ın ve ilk Solo masasının evi. Solo’da her dağıtımın bir manzarası, baskı renkleri ve üç rakibi var. Portal bir sonraki dünyanın görüntüsünü taşır. Oyuncu yolunu seçince halka 620 ms içinde kadrajı doldurur. Azaltılmış hareket tercihinde doğrudan ihaleye geçilir.
+Night Pond menünün, Batak’ın ve ilk Solo masasının evi. Solo’da her dağıtımın bir manzarası, baskı renkleri ve üç rakibi var. Portal bir sonraki dünyanın görüntüsünü taşır. Oyuncu yolunu seçince halka 760 ms içinde kadrajı doldurur. Ardından aynı manzara dairesel bir geçişle masayı gösterir. Boss sonrası ışık huzmesi yeni manzarayı tarar. Azaltılmış hareket tercihinde doğrudan ihaleye geçilir.
 
 İhale ekranında eldeki kartlar, kapalı dörtlü ve açık Sidecard farklı gruplarda. Sarı plaka rakibi gösterir. İhaleyi açan rakibin adı oyun sırasında altı çizili kalır. Üstteki sayaçlar sırasıyla hedefi, ihaleyi ve kozu gösterir. Her löveden sonra dolan ve artık kazanılamayacak çentikler güncellenir. Kapı sayacı haritayı ve rakip defterini açar.
+
+Kazanan boss kartı altı ışık yuvasından birine dönüşür. Altı ışın dolduğunda gölette zambak açılır. Rakip portresine dokunmak ya da klavyeden seçmek hikâye ve oyun tarzını açar. Rakip yalnızca birden çok geçerli kart arasından kendine özgü bir hamle yaptığında masada o hamlenin adı görünür.
 
 ## Night Pond
 

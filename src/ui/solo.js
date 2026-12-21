@@ -1,10 +1,11 @@
 // @ts-check
 import './ihale.css';
 import { sealed, mirrorRule } from './auction.js';
-import { destination, crew, gatePay } from '../core/voyage.js';
+import { destination, crew, dawnDuel, tellLine } from '../core/voyage.js';
+import { lostMemory, voice, relic } from '../core/fables.js';
 import { keeper } from './keepers.js';
-import { gate, company } from './world.js';
-import { nightNo, rays } from './journey.js';
+import { gate, company, landscape } from './world.js';
+import { nightNo, rays, goalText, rayPrize } from './journey.js';
 import { styles } from '../core/career.js';
 import './shop.css';
 import { token } from './tokens.js';
@@ -15,6 +16,10 @@ import { loadout, craftLimit, pvpText } from '../core/pvp.js';
 import { canEquip, apply, build, points } from '../core/destem.js';
 import {
   payout,
+  bonusGoal,
+  freeRoll,
+  binding,
+  minimum,
   canScan,
   scanCost,
   risk,
@@ -54,8 +59,7 @@ import {
 const swaps = (s) => s.discardsLeft + (s.discardsLeft === 1 ? ' swap' : ' swaps');
 const tricks = (n) => n + (n === 1 ? ' trick' : ' tricks');
 
-const seals = (n = 0) =>
-  n < 3 ? '◆ ' + n + '/3' : Math.floor(n / 3) + ' free ' + (n < 6 ? 'reroll' : 'rerolls');
+const seals = (n = 0) => (n < 3 ? '◆ ' + n + '/3' : '◆ ' + n + ' seals');
 export const title = (r) =>
   r.endless && r.step >= 18
     ? 'Endless · Blind ' + Math.max(1, r.step - 17)
@@ -86,30 +90,34 @@ export function bidding(r) {
   return `${top((r.daily ? 'Daily · ' : '') + nightNo(r.step) + ' · ' + stages[r.step % 3])}
  <section class="expedition">
   <div class="poster">
-   <div class="threshold">${gate(r.step)}${company(r.step, rival.seat)}</div>
+   <div class="threshold">${r.step ? landscape(r.step) : gate(0)}${company(r.step, rival.seat)}</div>
    <div class="chapter">
-    ${btn('atlas', rays(r.cleared) + 'Map & rivals ↗', 'text route-link')}
+    ${btn('atlas', rays(r.cleared) + 'Meet rivals ↗', 'text route-link')}
     <h1>${d.place}</h1>
-    <p>${d.story}</p>
+    <p>${r.step === 0 ? d.story : `<b>${rivalName}</b> “${voice(r.step, rival.seat)}”`}</p>
+    <small class="read-rival">${rivalName} · ${tellLine(r.step, rival.seat)}</small>
    </div>
   </div>
   <section class="bid-book">
    <div class="objective"><div><small>Score to open</small><strong>${fmt(s.target)}</strong></div>
     <div><small>Tricks</small><strong>8</strong></div><div><small>Swaps</small><strong>${s.discardsLeft}</strong></div>
     <div><small>Purse</small><strong>${r.money} ¤</strong></div></div>
-   ${r.flareAt === r.step ? '<b class="hazard">Fire path · +' + gatePay + ' ¤ on clear</b>' : ''}
-   ${r.boss ? `<p class="mission-note"><b>♛ ${bosses[r.boss][0]}</b> · Win 2+ tricks. ${bosses[r.boss][1]}</p>` : ''}
+   ${goalText(r) ? '<b class="hazard">' + goalText(r) + (r.flareAt === r.step ? '' : ' → +1 level') + '</b>' : ''}
+   ${r.step === 17 ? `<strong class="final-oath">Beat ${rivalName} in suns · 1 per trick, 3 for the last. Ties lose.</strong>` : ''}
+   ${binding(r) ? `<div class="oath">Two missed bids. Meet your next bid or pass.${r.seals >= 3 ? btn('redeem', 'Lift rule · 3 seals', 'small') : ''}</div>` : r.broken ? '<small>Missed bid · Raise needs ' + minimum(r, true) + ' wins. Pass needs ' + minimum(r, false) + '.</small>' : ''}
+   ${!r.broken && !r.boss && minimum(r, false) > 1 ? '<small>Win at least two tricks to clear.</small>' : ''}
+   ${r.boss ? `<p class="mission-note"><b>♛ ${bosses[r.boss][0]}</b> · ${r.broken && !binding(r) ? '' : 'Win 2+ tricks. '}${bosses[r.boss][1]}${bonusGoal(r) ? ' Free reroll at ' + fmt(bonusGoal(r)) + ' points.' : ''}</p>` : ''}
    ${r.style !== 'classic' ? '<small>' + styles[r.style][0] + ' · ' + styles[r.style][1] + '</small>' : ''}
    <div class="line hand-label"><b>Your hand</b>${btn('hands', 'Combos ↗', 'text gold')}</div>
    <div class="deal-eight">${first}</div>
    ${mirrorRule(s.hand)}
-   ${held.length || upgrades ? `<details class="loadout"><summary>${held.length} Jokers · ${Object.keys(r.levels).length} upgrades</summary><div class="perks">${jokerList(held)}${upgrades}</div></details>` : ''}
+   ${held.length || upgrades ? `<details class="loadout"><summary>${held.length} Joker${held.length === 1 ? '' : 's'} · ${Object.keys(r.levels).length} upgrade${Object.keys(r.levels).length === 1 ? '' : 's'}</summary><div class="perks">${jokerList(held)}${upgrades}</div></details>` : ''}
    <div class="blind-loot">
      <div>${sealed()}<span><b>Win the bid</b>Swap up to 4.<br>Pick trump.</span></div>
      ${btn('sideInfo', card(s.side) + '<span><b>Sidecard</b>Joins every<br>trick you win.</span>', 'bare', false, 'How does the Sidecard work?')}
    </div>
    ${canScan(r) ? btn('scan', 'Pick another Sidecard · ' + scanCost(r) + ' ¤', 'text gold', r.money < scanCost(r)) : ''}
-   <div class="rival-raise"><h2>${rivalName} bids ${rival.bid}</h2><span>Raise to lead</span></div>
+   <div class="rival-raise"><h2>${rivalName} bids ${rival.bid}</h2><span>${binding(r) ? 'Miss = defeat' : 'Raise to lead'}</span></div>
    <div class="duel-line">Beat ${rivalName} on tricks to win a seal <b>${seals(r.seals)}</b></div>
    <div class="offer-row"><div><strong>Bid</strong><small>Win ¤</small><small>Miss ¤</small></div>${choices}</div>
    ${btn('bid:0', `<strong>Pass</strong><span>Stop ${rivalName} for +${stopBonus} ¤<br>Earn 1 ¤ per trick</span>`, 'pass-bid wide')}
@@ -230,10 +238,14 @@ export function shop(r) {
         ? 'Bid met +' + wager + ' ¤'
         : 'Bid missed −' + Math.abs(wager) + ' ¤';
   return `${top('Shop')}<section class="shop">
-    <div class="line"><div><h2>${destination(r.step).place} cleared!</h2><small>${title(r)} ${r.reward.gate ? ' · Fire +' + gatePay + ' ¤' : ''}</small></div>
+    <div class="line"><div><h2>${destination(r.step).place} cleared!</h2><small>${title(r)} ${r.reward.gate ? ' · Fire +' + r.reward.gate + ' ¤' : ''}</small></div>
     <strong class="money">${r.money} ¤</strong></div>
     ${duel ? `<div class="duel-result">${keeper(r.step, duel.rival)}<b>You ${duel.you} – ${duel.them} ${crew(r.round)[duel.rival]}</b><span>${duel.you > duel.them ? 'Seal won · ' : ''}${seals(r.seals)}</span></div>` : ''}
+    ${r.reward.relic ? `<small class="reward-line">${relic(r.step).name} · ${HANDS[r.reward.relic].name} ↑ Lv. ${r.levels[r.reward.relic]}<br>${relic(r.step).memory}</small>` : r.broken ? `<small class="reward-line">${lostMemory(r) ? relic(r.step).name + ' lost · ' : 'Missed bid · '} ${binding(r) ? 'Next raise must succeed. Pass to reset.' : 'Next raise needs ' + tricks(minimum(r, true, r.step + 1)) + '.'}</small>` : ''}
     <details class="receipt"><summary>${fmt(r.round.score)} / ${fmt(r.round.target)} points · ${total >= 0 ? '+' : ''}${total} ¤</summary>
+    <div class="dealt-scores">${crew(r.round)
+      .map((name, i) => `<span>${keeper(r.step, i)}${name} <b>${r.round.taken[i]}</b></span>`)
+      .join('')}</div>
     <small>Blind +${3 + (r.step % 3)}${r.reward.gate ? ' · Fire +' + r.reward.gate : ''} · Unused tricks +${r.reward.spare ?? r.round.handsLeft} · Interest +${interest} ${r.reward.stake ? '· Bonus Trick −' + r.reward.stake + ' ' : ''}· ${defend(r.round) ? 'Defense' : 'Bid'} ${wager > 0 ? '+' : ''}${wager}</small>
     <small>${defend(r.round) ? defenseLine(r.round) : 'Bid · ' + bids[r.bid]} · Tricks played · ${r.round.handsPlayed}</small>
     </details>
@@ -241,7 +253,7 @@ export function shop(r) {
     ${r.endless ? btn('quit', 'End run · Open Vault', 'text gold') : ''}
     <div class="line shop-win">${last?.table ? btn('history', 'Last trick · ' + (last.score ? last.name + ' +' + fmt(last.score) : crew(r.round)[last.winner] + ' won') + ' ↗', 'text') : ''}<b class="${wager < 0 ? 'red' : 'gold'}">${outcome}</b></div>
     <div class="grid">${r.offers.map((_, i) => product(r, i, held.length === 5, cards.length)).join('')}</div>
-    <div class="line rule"><b>Jokers · ${held.length}/5</b>${btn('reroll', r.seals >= 3 ? 'Reroll · 3 seals' : 'Reroll · ' + (5 + r.refresh) + ' ¤', 'small', !(r.seals >= 3) && r.money < 5 + r.refresh)}</div>
+    <div class="line rule"><b>Jokers · ${held.length}/5</b>${btn('reroll', freeRoll(r) ? 'Free reroll · 3× score' : r.seals >= 3 ? 'Reroll · 3 seals' : 'Reroll · ' + (5 + r.refresh) + ' ¤', 'small', !freeRoll(r) && !(r.seals >= 3) && r.money < 5 + r.refresh)}</div>
     <div class="row wrap">${
       held
         .map((id) =>
@@ -420,15 +432,16 @@ export function banking(r, p) {
     ${r.cleared >= 18 ? `<div class="trophy">${token(styles[r.style][2])}</div><p class="gold">${styles[r.style][0]} · Tier ${r.tier} cleared ✓</p>` : ''}
     <h1>${r.endless ? 'Endless · ' + (r.cleared - 18) + ' cleared' : r.cleared === 18 ? 'Run complete!' : r.round.status === 'lost' ? 'Out of tricks' : 'Run ended'}</h1>
     <p>Vault · ${Math.min(r.cleared, 18)} / 18 blinds cleared${r.duels?.length ? ` · ${r.duels.filter((x) => x && x.you > x.them).length} seals won` : ''}<br>${finalScore}${esc(r.seed)}</p>
-    ${r.cleared === 18 && !r.endless ? '<small class="ending">' + destination(17).ending + '</small>' : ''}
+    ${r.cleared === 18 && !r.endless ? rayPrize(r) : ''}
+    ${r.cleared === 18 && !r.endless && dawnDuel(r) ? '<small class="gold">Suns · You ' + dawnDuel(r).you + '–' + dawnDuel(r).them + ' ' + dawnDuel(r).name + (r.fireVault ? ' · Fire +1 Vault pick' : '') + '</small>' : ''}
     ${r.cleared >= 18 ? highlight(r.highlight) : ''}
-    ${!r.endless && r.cleared === 18 && !r.picked.length ? btn('endless', 'Continue in Endless', 'goldbtn wide') + '<small>Keep your win and all five Vault picks. Each new target rises by 24%. Choose Endless before making a Vault pick.</small>' : ''}
+    ${!r.endless && r.cleared === 18 && !r.picked.length ? btn('endless', 'Continue in Endless', 'goldbtn wide') + '<small>Keep your win and all Vault picks. Each new target rises by 24%. Choose Endless before making a Vault pick.</small>' : ''}
     ${r.round.contractPay !== undefined ? `<small class="gold">${defend(r.round) ? defenseLine(r.round) : 'Your bid · ' + r.round.taken[0] + '/' + r.bid} · ${r.round.contractPay >= 0 ? '+' : ''}${r.round.contractPay} ¤</small>` : ''}
     ${r.round.history?.length ? btn('history', 'Review tricks', 'text') : ''}
     ${btn('hands', 'Combo collection · ' + Object.keys(p.combos).length + '/9', 'text gold')}
     ${
       r.round.status === 'lost' && r.round.others
-        ? `<p>${r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : r.boss && r.round.taken[0] < 2 ? 'Beat the Boss by winning at least 2 tricks.' : defend(r.round) ? crew(r.round)[r.round.contract] + ' made the bid. The Pact required you to stop it.' : 'You won fewer tricks than you bid.'}</p>
+        ? `<p>${r.round.score < r.round.target ? fmt(r.round.target - r.round.score) + (r.round.target - r.round.score === 1 ? ' point short.' : ' points short.') : dawnDuel(r) && !dawnDuel(r).won ? 'Dawn duel · You ' + dawnDuel(r).you + '–' + dawnDuel(r).them + ' ' + dawnDuel(r).name + '. You needed more suns.' : r.round.taken[0] < minimum(r) ? 'Only ' + tricks(r.round.taken[0]) + ' won. You needed ' + minimum(r) + '.' : defend(r.round) ? crew(r.round)[r.round.contract] + ' made the bid. The Pact required you to stop it.' : 'You won fewer tricks than you bid.'}</p>
     ${r.retry && !r.picked.length ? btn('retry', 'Retry with new cards · 1 left', 'wide goldbtn') + '<small>Keep the same target. You can’t retry after making a Vault pick.</small>' : ''}`
         : ''
     }
@@ -488,7 +501,7 @@ export function profilePage(p, r = null) {
   </section>`;
 }
 export function rewards(r) {
-  return `${top('Perk', 'pause')}<section class="center mastery"><small>${title(r)} · ${fmt(r.round.score)} points</small><h1>${bosses[r.boss][0]} cleared!</h1>
+  return `${top('Perk', 'pause')}<section class="center mastery"><small>${bosses[r.boss][0]} cleared · ${fmt(r.round.score)} points${r.reward?.over ? ' · Free reroll earned!' : ''}</small>${rayPrize(r)}
 ${r.press ? `<small class="gold">${r.press.won ? 'Bonus Trick · ' + HANDS[r.press.id].name + ' Lv. ' + (r.press.level + 1) : 'Bonus Trick · ' + crew(r.round)[r.lastHand.winner] + ' won · −' + r.reward.stake + ' ¤'}</small>` : ''}
 ${defend(r.round) ? `<small>${defenseLine(r.round)}</small>` : ''}<p>Pick a perk for the rest of this run.</p>${perkOptions(
     r,
@@ -625,21 +638,22 @@ export function claimPage(r) {
     d = r.lastHand,
     res = d.result;
   const cards = [...d.table, { seat: 4, card: d.side }];
-  const level = r.levels[res.handType] ?? 1;
+  const level = (r.levels[res.handType] ?? 1) + Number(s.keepsake?.id === res.handType);
   const payoff = payout(r).total;
   const gain = HANDS[res.handType],
     cost = risk(r);
   return `${top('Bonus Trick', 'pause')}<section class="claim center">
  <small>${title(r)} · ${tricks(s.taken[0])} won</small><h1>${fmt(s.score)} / ${fmt(s.target)} ✓</h1>
+ ${bonusGoal(r) ? '<small class="gold">' + (s.score >= bonusGoal(r) ? 'Free reroll earned!' : fmt(bonusGoal(r) - s.score) + ' more points for a free reroll') + '</small>' : ''}
  <div class="trick-log"><div>${cards.map((t) => `<span class="${t.seat === 0 ? 'gold' : ''}">${crew(s)[t.seat] || 'Sidecard'}${card(t.card)}<small>${res.scoringIds.includes(t.card.id) ? 'Scores' : ' '}</small></span>`).join('')}</div></div>
  ${btn('history', d.name + ' · ' + fmt(res.chips) + ' × ' + fmt(res.mult) + ' → +' + fmt(d.score) + ' ↗', 'text gold')}
  <small class="bill">${chipLine(d)}</small><small class="bill">${factors(res, r)}</small>
- <h2>One more trick?</h2><p>Win to upgrade <b class="gold">${d.name} to Lv. ${level + 1}</b>.<br>+${gain.levelChips} chips · +${gain.levelMult} multiplier</p>
+ ${s.keepsake ? '<small class="reward-line">' + relic(r.step).name + ' · ' + HANDS[s.keepsake.id].name + ' +1 level secured</small>' : ''}<h2>One more trick?</h2><p>Win to upgrade <b class="gold">${d.name} to Lv. ${level + 1}</b>.<br>+${gain.levelChips} chips · +${gain.levelMult} multiplier</p>
  <div class="first-hand leftovers">${sortCards(s.hand, 'suit')
    .map((c) => `<span class="${hasSuit(c, s.koz) ? 'trump' : ''}">${card(c)}</span>`)
    .join('')}</div>
  <small>Trump ${suit(s.koz)} ${suitNames[s.koz]} · ${swaps(s)} · Risk ${cost} ¤</small>
- ${btn('press', 'Play one · Earn ' + (payoff - cost) + ' ¤ if you lose', 'wide')}
+ ${btn('press', 'Play one · Keep ' + (payoff - cost) + ' ¤ if you lose', 'wide')}
  ${btn('claim', 'Earn ' + payoff + ' ¤ · ' + (r.boss ? 'Pick a perk' : 'Go to shop'), 'wide goldbtn')}
  </section>`;
 }

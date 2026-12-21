@@ -46,6 +46,7 @@ import {
   deckOf,
   nextRound,
   openPortal,
+  redeem,
   bank,
   unbank,
   options,
@@ -94,7 +95,7 @@ import './ui/orbit.css';
 import './ui/pond.css';
 import './ui/journey.css';
 import { setWorld } from './ui/world.js';
-import { portal, road, journal, passThrough } from './ui/journey.js';
+import { portal, road, journal, passThrough, meet } from './ui/journey.js';
 import { marsh } from './ui/horizon.js';
 
 const storage = 'bataktro.v1';
@@ -536,14 +537,16 @@ async function route(cmd) {
       `<p>${jokers[n][2]}</p>${btn('sell:' + n, 'Sell · ' + Math.floor(price(n) / 2) + ' ¤', 'wide vermilion')}`,
     );
   if (a === 'sell') sell(r, n);
+  if (a === 'meet') return meet(r, i);
   if (a === 'atlas') return road(r);
   if (a === 'journal') return journal(r);
+  if (a === 'redeem') redeem(r);
   if (a === 'gate') openPortal(r);
   if (a === 'returnShop' && r.phase === 'portal') r.phase = 'shop';
   if ((a === 'next' || a === 'flare') && r.phase === 'portal') {
     crossing = true;
     try {
-      await passThrough();
+      await passThrough(a === 'flare');
       nextRound(r, a === 'flare');
     } finally {
       crossing = false;

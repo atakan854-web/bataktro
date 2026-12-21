@@ -31,3 +31,6 @@ One transparent game menu emblem illustration. Wide landscape 3:2 tightly croppe
 ## The Stolen Sunrise · v2.0
 - Öykü, 18 durak ve 54 karakter bu sürüm için yazıldı. Manzaralar, portal ve rakip portreleri yerel SVG çizimleri. Kaynak kodu `src/core/voyage.js`, `src/ui/world.js`, `src/ui/keepers.js` ve ilk masa için `src/ui/players.js`.
 - Portalın sesleri oyunun kendi Web Audio ses üreticisinden. Harici sanat, servis veya yeni paket eklenmedi.
+
+## The Stolen Sunrise · v2.1
+- Karakter konuşmaları ve 17 eşya görevi `src/core/fables.js` içinde. Işınlar, zaferde açılan zambak, ateş geçişi ve sesleri proje için yerel SVG, CSS, Web Animations ve Web Audio ile üretildi. Yeni bağımlılık veya dış kaynak yok.

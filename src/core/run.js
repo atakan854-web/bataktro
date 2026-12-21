@@ -1,5 +1,6 @@
 // @ts-check
-import { gatePay, safeNames, tactic } from './voyage.js';
+import { markRelic, grantRelic } from './fables.js';
+import { firePay, dawnDuel, safeNames, tactic, tell } from './voyage.js';
 import { createRng } from './rng.js';
 import { ENHANCEMENTS, SUITS } from './cards.js';
 import { jokers, price, effects } from './jokers.js';
@@ -7,7 +8,7 @@ import { canEquip, apply, build, check } from './destem.js';
 import { createRound } from './round.js';
 import { scoreHand } from './scoring.js';
 import { layCache, takeBid, tableOffer, finishTableDeal } from './auction.js';
-import { leader, chooseBot, legalCards, suitOf, resolveCard } from './trick.js';
+import { leader, chooseBot, signature, legalCards, suitOf, resolveCard } from './trick.js';
 
 export const traits = {
   tray: ['Moon Dust', 'Get 20 extra chips for each trick you win.'],
@@ -94,6 +95,7 @@ export function newRun(seed, changes, dev = false, style = 'classic', tier = 1) 
     step: 0,
     cleared: 0,
     seals: 0,
+    broken: 0,
     duels: [],
     money: tier >= 3 ? 1 : 4,
     levels: style === 'pair' ? { PAIR: 3, TWO_PAIR: 3 } : {},
@@ -301,17 +303,22 @@ function throwToTable(s, seat, card) {
 }
 function respond(s, seat) {
   const cards = s.others[seat - 1];
-  const card = chooseBot(
-    cards,
-    s.table,
-    s.koz,
-    seat,
-    s.contract,
-    s.table.length === 3,
-    s.trumpBroken === false,
-    s.stop == null ? seat % 3 : tactic(s.stop, seat),
-  );
+  const move = s.stop == null ? null : tell(s.stop, seat);
+  const special = move == null ? null : signature(cards, s.table, s.koz, seat, move);
+  const card =
+    special ??
+    chooseBot(
+      cards,
+      s.table,
+      s.koz,
+      seat,
+      s.contract,
+      s.table.length === 3,
+      s.trumpBroken === false,
+      s.stop == null ? seat % 3 : tactic(s.stop, seat),
+    );
   throwToTable(s, seat, card);
+  if (special) s.table.at(-1).move = move;
   cards.splice(cards.indexOf(card), 1);
 }
 // A defender can spend a swap to bring a winning reply into hand.
@@ -359,6 +366,18 @@ export function turnSide(r) {
   s.discardsLeft--;
   s.discardsUsed++;
 }
+// A broken promise raises the minimum on the next raise. Passing
+// resets the streak once that defensive deal clears.
+export const binding = (r) => (r.broken || 0) >= 2;
+export function redeem(r) {
+  check(r.phase === 'bid' && binding(r) && r.seals >= 3, 'You need three seals and two missed bids.');
+  r.broken = 0;
+  r.seals -= 3;
+}
+export function minimum(r, raising = !defend(r.round), step = r.step) {
+  const base = step % 3 === 2 || step >= 6 ? 2 : 1;
+  return raising && r.broken ? base + 1 : base;
+}
 export function play(r, ids, swap = false) {
   check(r.phase === 'play' && ids.length === 1, 'Play one card on your turn.');
   const s = r.round;
@@ -402,6 +421,7 @@ export function play(r, ids, swap = false) {
     before,
     hirs: !result ? 0 : result.events.find((e) => e.jokerId === 'pot')?.addMult || 0,
   };
+  if (!r.classicTable) markRelic(r, detail);
   s.history.push(detail);
   r.lastHand = detail;
   s.usedPile.push(...s.table.map((t) => t.card));
@@ -412,7 +432,8 @@ export function play(r, ids, swap = false) {
     return detail;
   }
   const hit = defend(s) ? stopped(s) : s.taken[0] >= r.bid;
-  const reached = s.score >= s.target;
+  const duel = dawnDuel(r);
+  const reached = s.score >= s.target && (!duel || (!s.handsLeft && duel.won));
   if (r.press) {
     r.press.won = winner === 0;
     if (!winner) r.levels[r.press.id] = (r.levels[r.press.id] ?? 1) + 1;
@@ -423,16 +444,17 @@ export function play(r, ids, swap = false) {
     reached &&
     s.taken[0] + s.handsLeft < r.bid &&
     r.boss !== 'zor' &&
-    (!r.boss || s.taken[0] >= 2)
+    !binding(r) &&
+    s.taken[0] >= minimum(r)
   ) {
     // No outstanding score or contract decision. Unplayed tricks cannot earn a bonus.
     s.status = 'won';
     settle(r, false);
   } else if (
     reached &&
-    (!r.boss || s.taken[0] >= 2) &&
+    s.taken[0] >= minimum(r) &&
     (!defend(s) || !s.handsLeft) &&
-    (hit || (!s.handsLeft && r.boss !== 'zor'))
+    (hit || (!s.handsLeft && r.boss !== 'zor' && (defend(s) || !binding(r))))
   ) {
     s.status = 'won';
     if (s.handsLeft && r.step !== 17) r.phase = 'claim';
@@ -471,19 +493,32 @@ export function payout(r, hit = true) {
   const interest = Math.min(r.tier >= 5 ? 2 : 5, Math.max(0, Math.floor(r.money / 5)));
   const spare = !hit ? 0 : Math.floor((s.handsLeft + Number(!!r.press)) / 2);
   const stake = r.press?.won === false ? risk(r) : 0;
-  const gate = r.flareAt === r.step ? gatePay : 0;
+  const gate = r.flareAt === r.step ? firePay(r.step) : 0;
   const total = 3 + (r.step % 3) + spare + interest + wager - stake + gate;
   return { wager, interest, spare, total, stake, gate };
 }
+export const bonusGoal = (r) => (r.boss && r.step < 17 ? r.round.target * 3 : 0);
+export const freeRoll = (r) => !!r.reward?.over && !r.refresh;
 function settle(r, hit) {
   r.reward = payout(r, hit);
+  if (bonusGoal(r) && r.round.score >= bonusGoal(r)) r.reward.over = true;
   r.money += r.reward.total;
+  r.broken = !hit && !defend(r.round) ? (r.broken || 0) + 1 : 0;
+  if (!r.broken) r.reward.relic = grantRelic(r);
   const rival = r.round.rival?.seat;
   if (rival) {
     const [you, them] = [r.round.taken[0], r.round.taken[rival]];
-    (r.duels ??= [])[r.step] = { rival, you, them };
+    (r.duels ??= [])[r.step] = {
+      rival,
+      you,
+      them,
+      broken: r.broken,
+      fire: r.flareAt === r.step,
+      relic: r.reward.relic,
+    };
     if (you > them) r.seals = (r.seals ?? 0) + 1;
   }
+  if (r.step === 17 && r.flareAt === 17) r.fireVault = true;
   r.cleared++;
   r.phase = r.cleared === 18 ? 'bank' : r.boss ? 'trait' : 'shop';
   r.refresh = 0;
@@ -539,10 +574,12 @@ function dealShop(r) {
 }
 export function reroll(r) {
   check(r.phase === 'shop');
-  if (r.seals >= 3) r.seals -= 3;
-  else {
-    check(r.money >= 5 + r.refresh);
-    r.money -= 5 + r.refresh;
+  if (!freeRoll(r)) {
+    if (r.seals >= 3) r.seals -= 3;
+    else {
+      check(r.money >= 5 + r.refresh);
+      r.money -= 5 + r.refresh;
+    }
   }
   r.refresh++;
   dealShop(r);
@@ -602,7 +639,11 @@ export function buy(r, i, id = '', value = '') {
 }
 
 export const picks = (r) =>
-  1 + Math.min(3, Math.floor(r.cleared / 6)) + Number(r.cleared >= 18) - r.picked.length;
+  1 +
+  Math.min(3, Math.floor(r.cleared / 6)) +
+  Number(r.cleared >= 18) +
+  Number(!!r.fireVault && r.cleared >= 18) -
+  r.picked.length;
 export function options(r) {
   const same = (a, b) => a.id === b.id && a.kind === b.kind;
   const out = r.changes.filter(

@@ -11,7 +11,7 @@ const stops = [
     'Foxglove Wood',
     'Pip Thorn Fern',
     'The thieves cut through a forest of giant flowers. Follow their pollen.',
-    'A brass key drops from a fox’s sleeve. It smells of honey.',
+    'A brass key slips from the dealer’s sleeve. It smells of honey.',
   ],
   [
     'Honey Hall',
@@ -105,7 +105,7 @@ const stops = [
   ],
   [
     'Dawn Gate',
-    'Halo Lux Alba',
+    'Vesper Lux Alba',
     'Win the last ray. Let the moon sleep and bring morning to the pond.',
     'Six rays become one sun. At dusk the keeper’s lily opens beside your door.',
   ],
@@ -119,6 +119,7 @@ export const chapterNames = [
   'The last lily',
 ];
 export const gatePay = 4;
+export const firePay = (step) => gatePay + Math.min(5, Math.floor(step / 3)) * 2;
 export function destination(step) {
   const index = step % stops.length;
   const [place, cast, story, ending] = stops[index];
@@ -135,7 +136,69 @@ export const safeNames = ['You', 'Max', 'Luna', 'Kai'];
 export function crew(round) {
   return round?.stop == null ? safeNames : destination(round.stop).names;
 }
-export const tactics = ['Sheds short suits', 'Pushes high cards', 'Saves high cards'];
+export const tactics = ['Usually opens short suits', 'Usually opens high', 'Usually opens low'];
 export function tactic(step, seat) {
   return (seat + step) % 3;
+}
+// Each table combines an opening preference with a situational response.
+export const tells = [
+  ['Echo', 'Takes a tie before raising'],
+  ['Riptide', 'Pulls trump on the lead'],
+  ['Blitz', 'Raises high before the last seat'],
+  ['Pocket', 'On a reply, takes the cheapest win'],
+  ['Decoy', 'With a long side suit, leads low'],
+  ['Reflection', 'Mirrors a Jack or higher on a reply'],
+];
+export function tell(step, seat) {
+  // Each row belongs to one table. No adjacent tables share an opening/response pair.
+  return [
+    [0, 3, 2],
+    [2, 1, 3],
+    [3, 2, 0],
+    [4, 3, 5],
+    [1, 4, 1],
+    [5, 5, 4],
+    [3, 2, 0],
+    [1, 3, 2],
+    [2, 0, 3],
+    [3, 5, 4],
+    [4, 1, 1],
+    [5, 4, 5],
+    [2, 0, 3],
+    [3, 2, 1],
+    [0, 3, 2],
+    [5, 4, 2],
+    [1, 1, 4],
+    [4, 5, 5],
+  ][step % 18][seat - 1];
+}
+// Suns are a separate duel score. They never multiply bids or ordinary tricks.
+export function dawnDuel(r) {
+  const s = r.round;
+  if (r.step !== 17 || !s.rival) return null;
+  const rival = s.rival.seat;
+  const last = s.history[7]?.winner;
+  const suns = (i) => s.taken[i] + (last === i ? 2 : 0);
+  return { name: crew(s)[rival], you: suns(0), them: suns(rival), won: suns(0) > suns(rival) };
+}
+// Prefer the specific opening policy when it overrides the general one.
+export function openingLine(step, seat) {
+  const m = tell(step, seat);
+  return m === 1
+    ? 'Leads high trump when possible'
+    : m === 4
+      ? 'Leads low from a long side suit'
+      : tactics[tactic(step, seat)];
+}
+export function tellLine(step, seat) {
+  const move = tell(step, seat);
+  const style = tactic(step, seat);
+  return [
+    ['Short lead · matches ties', 'High lead · matches ties', 'Low lead · matches ties'],
+    ['Draws trump · sheds short suits', 'Draws trump · raises high', 'Draws trump · saves high cards'],
+    ['Short lead · raises high', 'Leads high · raises high', 'Low lead · raises high'],
+    ['Short lead · cheap reply', 'High lead · cheap reply', 'Low lead · cheap reply'],
+    ['Long suit · low opener', 'Long suit · high replies', 'Long suit · saves high cards'],
+    ['Short lead · mirrors J or higher', 'High lead · mirrors J or higher', 'Low lead · mirrors J or higher'],
+  ][move][style];
 }

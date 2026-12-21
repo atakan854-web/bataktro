@@ -1,19 +1,20 @@
-# Bataktro · The Stolen Sunrise v2.0
+# Bataktro · The Stolen Sunrise v2.1
 
-Durum: active — codex — 2026-12-21 19:07
+Durum: active — codex — 2026-12-21 19:39
 Son agent: codex (gpt-6.3-astra, effort high)
-Son oturum: 2026-12-21 19:07
-Son log: handoff/log/2026-12-21-1907-codex.md
+Son oturum: 2026-12-21 19:39
+Son log: handoff/log/2026-12-21-1939-codex.md
 
 ## Güncel sürüm
 
 - [Chrome](http://localhost:4173/) ve [tek dosyalık oyun](../renders/final/Bataktro.html). Oyun İngilizce. Night Pond başlangıç. Solo’da 18 farklı durak var. [Çizim ve hareket notları](../DESIGN.md).
-- Solo’da kapı sayacı rakip defterini açar. İhale ekranındaki Map & rivals bölümünde sıradaki masalar var. Tur sonundaki dükkândan Open portal ile geçilir.
+- Solo’da kapı sayacı rakip defterini açar. İhale ekranındaki Meet rivals bölümünde sıradaki masalar var. Tur sonundaki dükkândan Open portal ile geçilir.
 - Klasik Batak ayrı. Dört dağıtım, 12 kart, ayrı kayıt. Tüm modlarda 4 kapalı kart ve Mirror Joker. İhaleyi alan dört kartı görür. Ortadan seçtiği kadar kartı elinden verir. 0–4 kart takas edebilir.
 - Eşitlikte en son eşleşen kart kazanır. İlk renk sabit, koz üstün. Pas veren rakibi batırmaya çalışır. Solo savunmasında yasal açık kart takası ve Undo var. İhale ödemesi tekrar denemeye taşınır.
 - Solo gerçek dört kişilik löve, Sidecard, 18 blind, altı gece, 6 tarz, 48 damga, Daily Deal ve Endless içeriyor. Kayıtlar yerel. İlk öğretici How to play düğmesinde. [Kılavuz](../README.md).
 - Aynı ağda 2–6 oyunculu PvP. Kalıcı desteden 4 puan kart değişikliği ve 3 joker taşınıyor. Tur bonusu en fazla +4. Kayıt farklı cihazlara Profile içindeki kodla aktarılıyor.
-- 116 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Test notları](log/2026-12-21-1907-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
+- 17 yol eşyası, 54 rakip için açılış ve hamle tercihleri, artan ateş ödülü, bağlayıcı ihale, boss’ta üç kat skorla ücretsiz yenileme ve son lövesi üç güneşlik final düellosu. Üç ajan beş tur oynadı. Puanlar ve sınırlar aşağıdaki günlükte.
+- 128 otomatik test, tip kontrolü, build ve Chrome testleri geçti. [Test notları](log/2026-12-21-1939-codex.md). Fiziksel telefon, harici PeerJS ve uzun vadeli insan testi bekliyor.
 - Motor değişmedi. Remote değiştirilmedi. Yayın ve push yok.
 
 ## Sıradaki

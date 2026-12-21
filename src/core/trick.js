@@ -140,3 +140,30 @@ export function chooseBot(
   if (style === 1 && !lastSeat && suitOf(winners[0], koz) !== koz) return winners.at(-1);
   return winners[0];
 }
+// A tell is only recorded when the rival had a real choice. Both the normal
+// policy and these signature moves use exactly the player's legal move set.
+export function signature(hand, table, koz, seat, move) {
+  const options = legalCards(hand, table, koz);
+  if (options.length < 2) return;
+  const plain = options.filter((c) => !c.mirror);
+  if (!table.length) {
+    if (move === 1 && plain.some((c) => suitOf(c, koz) !== koz))
+      return plain.filter((c) => suitOf(c, koz) === koz).sort((a, b) => b.rank - a.rank)[0];
+    if (move === 4) {
+      const count = (c) => plain.filter((p) => suitOf(p, koz) === suitOf(c, koz)).length;
+      return plain
+        .filter((c) => count(c) > 1 && suitOf(c, koz) !== koz)
+        .sort((a, b) => count(b) - count(a) || a.rank - b.rank)[0];
+    }
+    return;
+  }
+  const best = leader(table, koz).card;
+  const win = plain.filter((card) => leader([...table, { seat, card }], koz).seat === seat);
+  if (move === 5 && best.rank >= 11) return options.find((c) => c.mirror);
+  if (win.length < 2) return;
+  const cost = (c) => c.rank + 16 * Number(suitOf(c, koz) === koz);
+  win.sort((a, b) => cost(a) - cost(b));
+  if (move === 0) return win.find((c) => c.rank === best.rank);
+  if (move === 2 && table.length < 3) return win.at(-1);
+  if (move === 3) return win[0];
+}
