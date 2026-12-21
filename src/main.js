@@ -5,7 +5,14 @@ import '@fontsource/rubik/600.css';
 import './style.css';
 import './ui/cache.css';
 import { newTable, tableDeal, confirmSwap, toggleBury } from './core/auction.js';
-import { classicBid, classicResult, classicGuide, classicHistory, buryScreen, showScores } from './ui/auction.js';
+import {
+  classicBid,
+  classicResult,
+  classicGuide,
+  classicHistory,
+  buryScreen,
+  showScores,
+} from './ui/auction.js';
 import { lesson } from './ui/lesson.js';
 import { entrance } from './ui/home.js';
 import { ENHANCEMENTS } from './core/cards.js';
@@ -80,6 +87,8 @@ import {
 } from './ui/solo.js';
 import { active, blocked, openDefense, board, clearBoard, handAction, ordered, animate } from './ui/hud.js';
 import { lobby, masaAction } from './ui/masa.js';
+import { dealIn, touchCard, flash } from './ui/flight.js';
+import './ui/orbit.css';
 
 const storage = 'bataktro.v1';
 const tableKey = 'bataktro.table.v1';
@@ -174,6 +183,9 @@ function show(next = page) {
       shop,
       bank: banking,
     }[r.phase](r, p);
+  if (screen === 'bid') dealIn(app);
+  if (screen === 'result' && app.querySelector('.victory'))
+    flash(app.querySelector('.podium > svg'), 'win', false, 180);
 }
 function swatches() {
   $('colors').innerHTML = colors
@@ -414,7 +426,9 @@ async function route(cmd) {
     toggleBury(r, n);
     save();
     show();
-    /** @type {HTMLElement} */ (app.querySelector('[data-go="buryCard:' + n + '"]'))?.focus({
+    const target = /** @type {HTMLElement} */ (app.querySelector('[data-go="buryCard:' + n + '"]'));
+    touchCard(target, !!target?.closest('.fresh'));
+    target?.focus({
       preventScroll: true,
     });
     return;
@@ -518,7 +532,9 @@ document.addEventListener('keydown', (e) => {
   ) {
     if (e.key === 'Escape') dispatch('leave');
     if (/^[1-5]$/.test(e.key))
-      /** @type {HTMLButtonElement} */ (app.querySelectorAll('.table-hand button')[Number(e.key) - 1])?.click();
+      /** @type {HTMLButtonElement} */ (
+        app.querySelectorAll('.table-hand button')[Number(e.key) - 1]
+      )?.click();
     return;
   }
   if (e.key === 'Escape' && active() && !modal.open) {

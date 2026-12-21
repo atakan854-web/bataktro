@@ -1,6 +1,6 @@
 {
   "name": "bataktro",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "description": "Bataktro. Offline solo trick-taking roguelike and deck-based PvP.",

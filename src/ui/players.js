@@ -105,7 +105,16 @@ const inks = {
   l: '#d599ff',
   m: '#9250bd',
 };
-const faces = cuts.map(
+const disappointed = cuts[0].slice();
+disappointed.splice(
+  9,
+  4,
+  'kwkvkkkkkkkkkkkvwk',
+  'kykkaaakkkkaaakkyk',
+  'kgkkkkkkkkkkkkkkgk',
+  '.kckkkkaaakkkkksk.',
+);
+const faces = [...cuts, disappointed].map(
   (rows) =>
     `<svg viewBox="0 0 18 18" aria-hidden="true" shape-rendering="crispEdges">${Object.entries(inks)
       .map(([key, color]) => {
@@ -115,3 +124,4 @@ const faces = cuts.map(
       .join('')}</svg>`,
 );
 export const face = (i) => faces[i];
+export const sadPilot = faces[4];

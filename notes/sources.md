@@ -19,3 +19,6 @@ One transparent game menu emblem illustration. Wide landscape 3:2 tightly croppe
 ## Orbit · v1.7
 - 2026-12-21 tarihli kural taraması. [Boombala](https://boombala.net/rehber/batak-nasil-oynanir) dört kişiye 12 kart ve 4 kapalı kart dağıtımını, [Speys](https://cardgames.speys.app/gommeli-batak) ihaleyi alanın önce gömüyü görüp dört kartı geri kapattığı varyantı açıklıyor. [COM](https://com.com.tr/batak/kurallar) ve [JojuGames](https://www.jojugames.com/oyunlar/batak/) renk takibi, yükseltme ve koz açılışı için incelendi. Masalarda oyuncu sayısı ve koz seçimi sırası değişiyor. Bataktro'ya özgü kurallar README'de.
 - Mirror Joker piksel çizimi src/render/print.js, kart arkası src/ui/cache.css. Yeni dış görsel veya ses yok.
+
+## Orbit · v1.8
+- Ufuk çizgisi, fırlatma kuleleri, taç, üzgün pilot ve görsel efektler proje içinde üretildi. Kaynaklar `src/ui/horizon.js`, `players.js`, `flight.js` ve `orbit.css`. Önceki Orbit arka planları ve kart çizimleri korundu. Yeni üçüncü taraf görsel, ses veya kütüphane eklenmedi.

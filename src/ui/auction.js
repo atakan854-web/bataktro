@@ -1,9 +1,10 @@
 // @ts-check
 import { SUITS, sortCards, hasSuit } from '../core/cards.js';
+import { horizon, crown } from './horizon.js';
 import { swapSelection } from '../core/swap.js';
 import { swapView } from './swap.js';
 import { names } from '../core/run.js';
-import { face } from './players.js';
+import { face, sadPilot } from './players.js';
 import { btn, card, suit, top, suitNames, dialog, winReason } from './common.js';
 
 export const sealed = (label = '') =>
@@ -43,20 +44,20 @@ export function classicBid(r) {
       const seat = (r.step + 1 + i) % 4,
         name = names[seat];
       const action = a.log.findLast((o) => o.seat === seat);
-      return `<div class="${action && !action.n ? 'fold' : ''}">${face(seat)}<span>${name}</span><b>${action ? action.n || 'Pass' : !seat ? 'Bid' : '…'}</b></div>`;
+      return `<div class="${action && !action.n ? 'fold' : a.seat === seat ? 'high' : !seat ? 'you' : ''}">${a.seat === seat ? crown : ''}${face(seat)}<span>${name}</span><b>${action ? action.n || 'Pass' : !seat ? 'Bid' : '…'}</b></div>`;
     })
     .join('');
   return `${top(matchTitle(r), 'pause')}<section class="batak-deal">
- <h1>${a.seat < 0 ? 'Open the bidding' : names[a.seat] + ' bids ' + a.high}</h1>
- <div class="bid-seats">${row}</div>
- ${sealed()}
- <p>Win the bid to see these four. Swap up to four, choose trump and lead.</p>
- <div class="cache-label"><span>Your hand · 12 tricks</span>${btn('tableScores', 'Scores ↗', 'text gold')}</div>
+ <div class="bid-scene"><h1>${a.seat < 0 ? 'Open the bidding' : names[a.seat] + ' bids ' + a.high}</h1>
+ <div class="docks">${horizon(r.step)}${sealed()}<div class="bid-seats">${row}</div></div>
+ <p>Win the bid to swap up to four cards, pick trump and lead.</p></div>
+ <div class="bid-hand">
+ <div class="cache-label"><span>Your hand · 12 cards</span>${btn('tableScores', 'Scores ↗', 'text gold')}</div>
  <div class="table-fan">${sortCards(s.hand, 'suit').map(card).join('')}</div>
  ${mirrorRule(s.hand)}
- <p>Each win earns 10. Miss a bid of ${offered[0]} and lose ${offered[0] * 10}.</p>
+ <p>Each trick earns 10. Miss a bid of ${offered[0]} and lose ${offered[0] * 10}.</p>
  <div class="choices">${offered.map((n, i) => btn('bid:' + n, n, i ? '' : 'goldbtn', false, 'Bid ' + n)).join('')}</div>
- ${btn('bid:0', 'Pass · +10 per trick', 'wide')}
+ ${btn('bid:0', 'Pass · +10 per trick', 'wide')}</div>
  ${
    a.log.length
      ? `<small>${a.log
@@ -71,7 +72,7 @@ function scores(r) {
   return names
     .map(
       (name, i) =>
-        `<div class="round-score">${face(i)}<span>${name}</span><span>${r.results.at(-1)?.taken[i] ?? '–'}</span><span>${signed(r.results.at(-1)?.delta[i] ?? 0)}</span><strong>${signed(r.points[i])}</strong></div>`,
+        `<div class="round-score ${r.results.at(-1)?.delta[i] < 0 ? 'negative' : ''} ${i === 0 ? 'me' : ''} ${r.points[i] === Math.max(...r.points) ? 'first' : ''}">${face(i)}<span>${name}</span><span>${r.results.at(-1)?.taken[i] ?? '–'}</span><span>${signed(r.results.at(-1)?.delta[i] ?? 0)}</span><strong class="${r.points[i] < 0 ? 'debt' : ''}">${signed(r.points[i])}</strong></div>`,
     )
     .join('');
 }
@@ -97,10 +98,25 @@ export function classicResult(r) {
       : hit
         ? 'You made it!'
         : 'Bid missed';
-  return `${top(matchTitle(r))}<section class="batak-deal">
+  const best = r.points.indexOf(Math.max(...r.points));
+  const delta = r.results.at(-1).delta;
+  const hero = done ? best : delta.indexOf(Math.max(...delta));
+  const mood = done
+    ? winners.length > 1
+      ? 'draw'
+      : best === 0
+        ? 'victory'
+        : 'loss'
+    : !s.contract && !hit
+      ? 'loss'
+      : !s.contract || !hit
+        ? 'victory'
+        : 'neutral';
+  return `${top(matchTitle(r))}<section class="batak-deal result-deal ${mood}">
+ <div class="podium">${horizon(r.step)}${done && winners.length > 1 ? names.map((_, i) => (winners.includes(names[i]) ? face(i) : '')).join('') : mood === 'loss' && !done ? sadPilot : face(hero)}${done ? crown : ''}</div>
  <h1>${title}</h1>
  <p>${names[s.contract]} bid ${s.promise} and took ${s.taken[s.contract]} · ${suitNames[s.koz]} trump</p>
- <small>Tricks / Points / Total</small>${scores(r)}
+ <div class="round-score legend"><span></span><span>Pilot</span><span>Tricks</span><span>Points</span><span>Total</span></div>${scores(r)}
  ${btn('history', 'Review 12 tricks ↗', 'text gold')}
  ${btn(done ? 'newTable' : 'deal', done ? 'Play again' : 'Deal next hand', 'goldbtn wide')}
  ${btn('home', 'Main menu', 'text')}</section>`;

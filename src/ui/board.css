@@ -94,7 +94,7 @@
 .baize .position {
   position: relative;
 }
-.baize .seat:nth-child(-n + 3) .position::after {
+.baize .seat:nth-child(-n + 4) .position::after {
   content: '';
   position: absolute;
   left: calc(100% + var(--space) / 2);
@@ -235,25 +235,6 @@
 .baize .scooped .paper {
   transform: translateY(-4px) rotate(-4deg);
   box-shadow: 0 6px #ed901c;
-}
-.baize .thrown {
-  animation: toss 0.26s cubic-bezier(0.2, 0.8, 0.4, 1.15);
-}
-.p0 {
-  --throw: 20dvh;
-  --dx: 30px;
-}
-.p1 {
-  --dx: -80px;
-}
-.p3 {
-  --dx: 80px;
-}
-@keyframes toss {
-  from {
-    transform: translate(var(--dx, 0px), var(--throw, -12vh)) rotate(16deg) scale(0.8);
-    opacity: 0;
-  }
 }
 .signal {
   flex-direction: column;
@@ -417,7 +398,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .baize .thrown,
   .baize .takeover .paper,
   .signal.comeback b,
   .closed-cache .cache-back,

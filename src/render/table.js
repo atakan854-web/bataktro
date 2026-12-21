@@ -14,6 +14,7 @@ import { CARD_ASPECT, createCardObject, disposeCardObject, setCardOrder } from '
 
 /** px each card drops per (distance from centre)² — the fan's curve */
 const ARC = 1.4;
+const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 
 const data = (/** @type {THREE.Object3D} */ o) => /** @type {CardObjectData} */ (o.userData);
 
@@ -115,8 +116,8 @@ export class TableView {
    * @param {readonly string[]} [newIds]
    */
   setHand(cards, newIds = []) {
-    const m = this.metrics();
     this.handIds = cards.map((c) => c.id);
+    const m = this.metrics();
     for(const [id,o] of this.objects) {
       if(!this.handIds.includes(id) && !this.playedIds.includes(id)) {
         gsap.killTweensOf(o.position);
@@ -150,6 +151,12 @@ export class TableView {
     }
   }
 
+  handOrigin(id) {
+    const o = this.objects.get(id);
+    if (!o) return null;
+    return { ...this.ctx.worldToPx(o.position), width: o.scale.x / this.ctx.worldPerPx };
+  }
+
   relayout() {
     this.layoutHand(false);
     this.layoutPlayed(false);
@@ -162,20 +169,25 @@ export class TableView {
   layoutHand(animate, newIds = []) {
     const m = this.metrics();
     const n = this.handIds.length;
-    const spacing = n > 1 ? Math.min(m.cardPx * 1.04, (m.colWidth - 24 - m.cardPx) / (n - 1)) : 0;
+    // Reserve enough space to see both the chosen card and the following index.
+    const chosen = this.handIds.findIndex((id) => this.selected.has(id));
+    const spare = m.colWidth - 24 - m.cardPx;
+    const base = n > 1 ? Math.min(m.cardPx * 1.04, spare / (n - 1)) : 0;
+    const spread = chosen >= 0 && chosen < n - 1 ? Math.max(0, m.cardPx * 1.03 - base) : 0;
+    const spacing = n > 2 ? base - spread / (n - 1) : base;
 
     this.handIds.forEach((id, i) => {
       const o = this.objects.get(id);
       if (!o) return;
       const off = i - (n - 1) / 2;
       const y = m.handY + off * off * ARC - (this.selected.has(id) ? m.lift : 0);
-      const pos = this.ctx.pxToWorld(m.cx + off * spacing, y);
-      pos.z = i * 0.02;
+      const pos = this.ctx.pxToWorld(m.cx + off * spacing + (i > chosen ? 0.5 : -0.5) * spread, y);
+      pos.z = i * 0.02 + (i === chosen ? 0.27 : 0);
       o.scale.setScalar(m.worldW);
       data(o).rim.visible = this.selected.has(id);
-      setCardOrder(o, i);
+      setCardOrder(o, i === chosen ? n : i);
       const newIndex = newIds.indexOf(id);
-      this.moveTo(o, pos, -off * 0.035, animate, newIndex >= 0 ? 0.06 * newIndex : 0);
+      this.moveTo(o, pos, -off * 0.035, animate, newIndex >= 0 ? 0.021 * newIndex : 0);
     });
   }
 
@@ -277,7 +289,7 @@ export class TableView {
   moveTo(o, pos, rotZ, animate, delay = 0, duration = 0.35) {
     gsap.killTweensOf(o.position);
     gsap.killTweensOf(o.rotation);
-    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!animate || quiet.matches) {
       o.position.copy(pos);
       o.rotation.z = rotZ;
       return Promise.resolve();
@@ -302,14 +314,14 @@ export class TableView {
   frame(t) {
     for (const [id, o] of this.objects) {
       const d = data(o);
-      const isHover = id === this.hovered;
+      const isHover = !quiet.matches && id === this.hovered;
       const k = 0.18;
       d.hover.x += ((isHover ? this.hoverTarget.x : 0) - d.hover.x) * k;
       d.hover.y += ((isHover ? this.hoverTarget.y : 0) - d.hover.y) * k;
       d.hover.s += ((isHover ? 1.06 : 1) - d.hover.s) * k;
       d.tilt.rotation.x = d.hover.x;
       d.tilt.rotation.y = d.hover.y;
-      d.tilt.rotation.z = Math.sin(t * 1.3 + d.phase) * 0.015 + d.anim.wiggle;
+      d.tilt.rotation.z = quiet.matches ? 0 : Math.sin(t * 1.3 + d.phase) * 0.015 + d.anim.wiggle;
       d.tilt.scale.setScalar(d.anim.pop * d.hover.s);
     }
   }

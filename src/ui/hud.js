@@ -1,5 +1,7 @@
 // @ts-check
 import './board.css';
+import { horizon, crown } from './horizon.js';
+import { cardFlight, flash, gather, settleSeats, dealIn } from './flight.js';
 import { face } from './players.js';
 import { factors } from './solo.js';
 import { HANDS } from '../core/evaluate.js';
@@ -68,7 +70,8 @@ function layout() {
   $('keys').classList.toggle('assist', !canvas.hidden);
   if (!canvas.hidden) {
     view.selected = new Set(ordered());
-    view.setHand(hand);
+    const entering = !view.handIds.length;
+    view.setHand(hand, entering ? hand.map((c) => c.id) : []);
   }
 }
 const label = (c) => (c.mirror ? 'Mirror Joker' : rankLabel(c.rank) + SUIT_SYMBOL[c.suit] + '︎');
@@ -104,7 +107,9 @@ function contractProgress(s) {
   const seat = s.contract > 0 ? s.contract : 0;
   const goal = defend(s) ? s.promise : run.bid;
   return (
-    s.taken[seat] + (goal ? ' / ' + goal : '') + (goal && s.taken[seat] >= goal ? ' ✓' : stopped(s) ? ' ✕' : '')
+    s.taken[seat] +
+    (goal ? ' / ' + goal : '') +
+    (goal && s.taken[seat] >= goal ? ' ✓' : stopped(s) ? ' ✕' : '')
   );
 }
 function runningPoints(s, i) {
@@ -125,14 +130,23 @@ function mission() {
     if (target > s.handsLeft) {
       const rival = [1, 2, 3].sort((a, b) => runningPoints(s, b) - runningPoints(s, a))[0];
       return (
-        '−' + s.promise * 10 + ' locked · ' + (s.handsLeft ? 'Deny ' + names[rival] + ' another 10' : 'Deal over')
+        '−' +
+        s.promise * 10 +
+        ' locked · ' +
+        (s.handsLeft ? 'Deny ' + names[rival] + ' another 10' : 'Deal over')
       );
     }
     return 'Win ' + target + ' of ' + s.handsLeft + ' or lose ' + s.promise * 10 + ' points';
   }
   if (run.press)
     return (
-      'Bonus Trick · ' + HANDS[run.press.id].name + ' Lv. ' + (run.press.level + 1) + ' or −' + risk(run) + ' ¤'
+      'Bonus Trick · ' +
+      HANDS[run.press.id].name +
+      ' Lv. ' +
+      (run.press.level + 1) +
+      ' or −' +
+      risk(run) +
+      ' ¤'
     );
   const needed = run.bid - s.taken[0],
     required = Math.max(0, run.boss ? 2 - s.taken[0] : 0, run.boss === 'zor' ? needed : 0);
@@ -152,7 +166,8 @@ function mission() {
         : s.handsLeft === 1
           ? 'Stop ' + name + ' now for +' + stopBonus + ' ¤'
           : 'Stop ' + name + ' · Needs ' + needs + ' of ' + s.handsLeft;
-    const gain = s.misses && needs <= 0 ? 'Next win +' + s.misses + ' mult' : 'Earned ' + defensePay(s) + ' ¤';
+    const gain =
+      s.misses && needs <= 0 ? 'Next win +' + s.misses + ' mult' : 'Earned ' + defensePay(s) + ' ¤';
     return [goal, left || gain, extra].filter(Boolean).join(' · ');
   }
   const stake = !run.bid
@@ -176,7 +191,8 @@ function updateMission(s) {
 function updateCounters(live, s) {
   if (run.classicTable) return;
   const spectrum = app.querySelector('[data-go="joker:gok"]');
-  if (spectrum) spectrum.lastChild.textContent = 'Prism · ' + new Set(live.map((c) => c.suit)).size + '/4 → ×3';
+  if (spectrum)
+    spectrum.lastChild.textContent = 'Prism · ' + new Set(live.map((c) => c.suit)).size + '/4 → ×3';
   const nazar = app.querySelector('[data-go="joker:nazar"]');
   if (nazar)
     nazar.lastChild.textContent =
@@ -246,7 +262,8 @@ function refresh(opening = false) {
     } else if (trial.length === 4) {
       const result = scoreTrick({ ...run, round: { ...s, hand: hand.filter((c) => c !== pick) } }, trial);
       playScore = result.score;
-      hint = result.handName + ' · ' + fmt(result.chips) + ' × ' + fmt(result.mult) + ' → +' + fmt(result.score);
+      hint =
+        result.handName + ' · ' + fmt(result.chips) + ' × ' + fmt(result.mult) + ' → +' + fmt(result.score);
       if (turn) {
         const alt = scoreTrick(
           {
@@ -267,7 +284,8 @@ function refresh(opening = false) {
             : 'Keep ' + fmt(result.score) + ' · Redraw ' + fmt(alt.score);
       }
     } else
-      hint = (s.table.length ? 'You take the lead' : 'You lead') + ' · ' + (3 - s.table.length) + ' still to play';
+      hint =
+        (s.table.length ? 'You take the lead' : 'You lead') + ' · ' + (3 - s.table.length) + ' still to play';
   }
   if (
     !run.classicTable &&
@@ -315,7 +333,8 @@ function refresh(opening = false) {
     hint = 'Mirror Joker copies ' + label(lead.card) + ' to take the lead';
   if (turn && (!pick || s.table.length < 3))
     hint += ' · ' + s.discardsLeft + (s.discardsLeft === 1 ? ' swap' : ' swaps');
-  if (run.press && !pick) hint = 'Win to level up ' + HANDS[run.press.id].name + ' · Lose −' + risk(run) + ' ¤';
+  if (run.press && !pick)
+    hint = 'Win to level up ' + HANDS[run.press.id].name + ' · Lose −' + risk(run) + ' ¤';
   if (counter) {
     $('cue').textContent = pick
       ? 'Swap in ' + label(s.side) + ' or play ' + label(pick)
@@ -402,12 +421,13 @@ function seatRow(s) {
     .map(
       (i, index) => `<div class="seat p${i}">
     <small class="position">${ordinals[index]}</small>
-    <span>${names[i]} <b aria-label="${s.taken[i]} tricks won">${s.taken[i]}</b></span>
+    <span>${face(i)}${names[i]} <b aria-label="${s.taken[i]} tricks won">${s.taken[i]}</b></span>
     <div id="spot${i}" class="waiting">${face(i)}</div>
     <small class="role"></small></div>`,
     )
     .join('');
   return (
+    horizon(run.step) +
     seats +
     (run.classicTable
       ? ''
@@ -440,9 +460,9 @@ function markTurns(pile) {
 }
 function throwCard(t, pile, animate = true) {
   const el = $('spot' + t.seat);
-  el.innerHTML = card(t.card);
+  el.innerHTML = card(t.card) + crown;
   el.classList.remove('waiting');
-  if (animate) el.classList.add('thrown');
+  if (animate) el.classList.add('arriving');
   markTurns(pile);
 }
 function historyText(last, s) {
@@ -453,6 +473,7 @@ function historyText(last, s) {
     : (last.record ? '★ ' : '') + last.name + ' +' + fmt(last.score);
 }
 export function board(r, opening = false, restoredPick = '') {
+  const entering = !app.classList.contains('playing');
   run = r;
   selected = r.round.trade?.incoming ?? restoredPick;
   const s = r.round,
@@ -466,7 +487,7 @@ export function board(r, opening = false, restoredPick = '') {
  <div class="tally"><div>${r.classicTable ? `<small>POINTS BANKED</small><strong id="wins">${runningPoints(s, 0)}</strong>` : `<small>${r.press ? 'BONUS TRICK' : 'SCORE TARGET'}</small><strong><span id="score">${fmt(s.score)}</span> / ${fmt(s.target)}</strong>`}</div>
  <div><small>${defend(s) ? names[s.contract].toUpperCase() + "'S BID" : r.bid ? 'YOUR BID' : 'WINS'}</small><strong id="contract">${contractProgress(s)}</strong></div>
  <div><small id="trump-label">${r.classicTable && !opening && legalMoves(s).rule === 'locked' ? 'TRUMP LOCKED' : 'TRUMP'}</small><strong>${suit(s.koz)} ${suitNames[s.koz]}</strong></div></div>
- <progress max="${r.classicTable ? s.promise : s.target}" value="${r.classicTable ? s.taken[s.contract] : s.score}" aria-label="${r.classicTable ? 'Bid progress' : 'Score progress'}"></progress>
+ <progress style="--segments:${r.classicTable ? s.promise : 1}" max="${r.classicTable ? s.promise : s.target}" value="${r.classicTable ? s.taken[s.contract] : s.score}" aria-label="${r.classicTable ? 'Bid progress' : 'Score progress'}"></progress>
  <div class="line flow"><span id="trick">${trickCount(s)}</span>
  ${btn('history', historyText(last, s) + ' ↗', 'text', false, 'Trick history')}
  ${btn('speed', `<span id="tempo">${fast ? '×2' : '×1'}</span>`, 'small', false, 'Game speed')}</div>
@@ -480,6 +501,7 @@ export function board(r, opening = false, restoredPick = '') {
   refresh(opening);
   layout();
   view?.markUnused(hand.filter((c) => !legal.includes(c)).map((c) => c.id));
+  if (entering) dealIn(app, fast);
   if (!opening) app.dataset.ready = 'true';
 }
 window.addEventListener('resize', () => {
@@ -581,7 +603,7 @@ export async function openDefense(r) {
     board(r);
   }
 }
-async function reveal(pile, start) {
+async function reveal(pile, start, source = null) {
   for (let i = start; i < pile.length; i++) {
     const t = pile[i],
       visible = pile.slice(0, i + 1);
@@ -599,10 +621,13 @@ async function reveal(pile, start) {
     const matched = previous?.rank === t.card.rank && best === t && !cut;
     const special = cut || matched || t.card.copied;
     const spot = $('spot' + t.seat);
+    const kind = t.card.copied ? 'mirror' : cut ? 'trump' : matched ? 'match' : '';
+    cardFlight(spot, t.seat ? null : source, t.seat, kind, fast);
     if (!i) $('trump-label').textContent = 'TRUMP';
     if (special) {
       const role = t.card.copied ? 'Mirror' : cut ? 'Trump' : 'Match';
       spot.parentElement.querySelector('.role').textContent = role;
+      spot.dataset.move = kind;
       spot.classList.add('takeover');
       tone(cut ? 784 : 660, 0.13);
     }
@@ -613,9 +638,12 @@ async function reveal(pile, start) {
       : !i
         ? suitNames[suitOf(t.card, run.round.koz)] + ' led'
         : best === t
-          ? (cut ? 'Trumped' : matched ? 'Matched ' + rankLabel(t.card.rank) : 'Raised') + ' · ' + leading(t.seat)
+          ? (cut ? 'Trumped' : matched ? 'Matched ' + rankLabel(t.card.rank) : 'Raised') +
+            ' · ' +
+            leading(t.seat)
           : leading(best.seat) + ' · ' + label(best.card);
-    await wait(special ? 650 : i === 3 ? 250 : 365);
+    await wait(special ? 650 : i === 3 ? 315 : 380);
+    spot.classList.remove('arriving');
     spot.classList.remove('takeover');
   }
 }
@@ -625,6 +653,11 @@ export async function animate(ids, detail, total) {
   try {
     const s = run.round;
     app.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    const el = $('keys').querySelector('.chosen')?.getBoundingClientRect();
+    const origin = canvas.hidden
+      ? el && { x: el.x + el.width / 2, y: el.y + el.height / 2, width: el.width }
+      : view?.handOrigin(ids[0]);
+    const source = origin && { ...origin, scale: origin.width / $('spot0').offsetWidth };
     hand = hand.filter((c) => !ids.includes(c.id));
     selected = '';
     layout();
@@ -636,7 +669,7 @@ export async function animate(ids, detail, total) {
       await wait(390);
       return;
     }
-    await reveal(detail.table, detail.before);
+    await reveal(detail.table, detail.before, source);
     const { winner, result } = detail;
     updateMission(s);
     if (!run.classicTable) {
@@ -650,6 +683,7 @@ export async function animate(ids, detail, total) {
 
     const winningSeat = $('spot' + winner).parentElement;
     winningSeat.classList.add('scooped');
+    flash($('spot' + winner), winner ? 'match' : 'win', fast);
     winningSeat.querySelector('.role').textContent = 'Wins';
     if (run.classicTable) {
       $('wins').textContent = runningPoints(s, 0);
@@ -666,10 +700,15 @@ export async function animate(ids, detail, total) {
             detail.table.filter((t) => t.seat !== 0),
             s.koz,
           );
-          if (detail.table[0].seat !== 0) $('hint').textContent = 'Kept 10 points from ' + names[challenger.seat];
+          if (detail.table[0].seat !== 0)
+            $('hint').textContent = 'Kept 10 points from ' + names[challenger.seat];
         }
       }
       tone(winner ? 245 : 784, 0.16);
+      if (!winner && !reduced.matches) {
+        await wait(85);
+        tone(1046, 0.16);
+      }
     } else if (!winner) {
       const scored = result.scoringIds;
       detail.table.forEach((t) => {
@@ -690,7 +729,8 @@ export async function animate(ids, detail, total) {
       glow.className = 'boosts';
       const tray = result.events.filter((e) => e.jokerId === 'tray').length;
       glow.textContent = (tray ? 'Moon Dust +' + 20 * tray + ' chips · ' : '') + factors(result, run);
-      if (tray || result.events.some((e) => e.kind === 'joker' && (e.addMult || e.xMult))) $('hint').after(glow);
+      if (tray || result.events.some((e) => e.kind === 'joker' && (e.addMult || e.xMult)))
+        $('hint').after(glow);
       for (const e of result.events) {
         if (Object.hasOwn(traits, e.jokerId)) app.querySelector('.perks-tag')?.classList.add('lit');
         if (e.jokerId) app.querySelector('[data-go="joker:' + e.jokerId + '"]')?.classList.add('lit');
@@ -713,7 +753,10 @@ export async function animate(ids, detail, total) {
     } else {
       const winCard = detail.table.find((t) => t.seat === winner).card;
       $('cue').textContent =
-        names[winner] + (suitOf(winCard, s.koz) === s.koz ? ' won with trump' : ' won') + ' · ' + label(winCard);
+        names[winner] +
+        (suitOf(winCard, s.koz) === s.koz ? ' won with trump' : ' won') +
+        ' · ' +
+        label(winCard);
       $('hint').textContent = run.press
         ? 'Bonus Trick · −' + run.reward.stake + ' ¤'
         : s.handsLeft
@@ -724,24 +767,34 @@ export async function animate(ids, detail, total) {
     const effects = result?.events.filter((e) => e.kind === 'joker' && e.jokerId !== 'pot').length || 0;
     await wait(
       winner
-        ? 815
+        ? 555
         : run.classicTable
-          ? 850
+          ? 550
           : 1250 +
             (fast
               ? 0
               : Math.min(1350, Math.max(0, effects - 2) * 165 + (result.scoringIds.length >= 3 ? 400 : 0))),
     );
-    if (detail.brokeBid || detail.madeBid) {
-      $('cue').textContent = detail.brokeBid
-        ? names[s.contract] + ' fell short!'
-        : winner
-          ? names[winner] + ' made the bid'
-          : 'You made your bid!';
+    gather(app.querySelector('.baize'), $('spot' + winner), fast);
+    await wait(402);
+    const missed = run.classicTable && !s.contract && winner && s.taken[0] + s.handsLeft === s.promise - 1;
+    if (detail.brokeBid || detail.madeBid || missed) {
+      const good = !missed && (detail.brokeBid ? !!s.contract : !s.contract);
+      app.querySelector('.signal').classList.add(good ? 'success' : 'failure');
+
+      $('cue').textContent = missed
+        ? 'You fell short!'
+        : detail.brokeBid
+          ? names[s.contract] + ' fell short!'
+          : winner
+            ? names[winner] + ' made the bid'
+            : 'You made your bid!';
       $('hint').textContent = run.classicTable
-        ? detail.brokeBid
-          ? names[s.contract] + ' loses ' + s.promise * 10 + ' points'
-          : 'Each trick won earns 10 points'
+        ? missed
+          ? 'You lose ' + s.promise * 10 + ' points'
+          : detail.brokeBid
+            ? names[s.contract] + ' loses ' + s.promise * 10 + ' points'
+            : 'Each trick won earns 10 points'
         : detail.brokeBid
           ? 'Stop bonus +' + stopBonus + ' ¤ · Defense +' + defensePay(s) + ' ¤ total'
           : winner
@@ -751,17 +804,27 @@ export async function animate(ids, detail, total) {
             : s.score < s.target
               ? fmt(s.target - s.score) + ' points to go'
               : 'Score target met';
-      tone(detail.brokeBid || !winner ? 880 : 330, 0.18);
+      flash($('cue'), good ? 'win' : 'miss', fast);
+      tone(good ? 880 : 220, 0.18);
       await wait(950);
+      app.querySelector('.signal').classList.remove('success', 'failure');
     }
-    if (s.table.length) {
-      app.querySelector('.baize').innerHTML = seatRow(s);
+    if (s.table.length || (!winner && detail.before && run.phase === 'play')) {
+      const row = app.querySelector('.baize');
+      const previous = names.map((_, i) => [
+        'spot' + i,
+        $('spot' + i).parentElement.getBoundingClientRect().left,
+      ]);
+      row.innerHTML = seatRow(s);
       markTurns([]);
+      settleSeats(row, previous, fast);
       $('trick').textContent = trickCount(s);
-      $('cue').textContent = names[winner] + ' won · Opens next';
-      $('hint').textContent = 'You play ' + ordinals[s.table.length] + ' this trick';
-      await wait(485);
-      await reveal(s.table, 0);
+      $('cue').textContent = winner ? names[winner] + ' won · Opens next' : 'You won · Lead again';
+      $('hint').textContent = winner
+        ? 'You play ' + ordinals[s.table.length] + ' this trick'
+        : 'You open the next trick';
+      await wait(winner ? 410 : 312);
+      if (s.table.length) await reveal(s.table, 0);
     }
   } finally {
     busy = false;

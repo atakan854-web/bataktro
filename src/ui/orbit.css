@@ -1,0 +1,815 @@
+/* The landing strip runs behind each pilot. All graphics are local. */
+.horizon {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, black 47%, black 88%, transparent);
+  pointer-events: none;
+}
+.horizon svg {
+  width: 100%;
+  height: 100%;
+}
+.horizon i {
+  position: absolute;
+  left: 10%;
+  bottom: 40%;
+  width: 4px;
+  height: 4px;
+  background: #fff0b4;
+  box-shadow:
+    -4px 3px var(--sky4),
+    -8px 6px var(--sky3),
+    -12px 9px var(--sky2);
+}
+.horizon i + i {
+  left: 82%;
+  bottom: 61%;
+}
+.docks,
+.podium {
+  position: relative;
+  width: 100%;
+}
+.docks .horizon {
+  inset: -5% 0 24%;
+}
+.docks .bid-seats {
+  position: relative;
+  margin-top: 8px;
+}
+.docks .bid-seats div {
+  position: relative;
+  isolation: isolate;
+  gap: 0;
+  font-weight: 600;
+}
+.docks .bid-seats div:before {
+  content: '';
+  position: absolute;
+  top: 32%;
+  bottom: 0;
+  width: 94%;
+  max-width: 105px;
+  background: #191b40;
+  border-top: 3px solid #666bb4;
+  clip-path: var(--cut);
+  z-index: -1;
+}
+.docks .bid-seats .fold {
+  opacity: 1;
+  color: #c1c1df;
+}
+.docks .fold b {
+  color: #b1afd3;
+}
+.docks .bid-seats .high:before {
+  border-color: var(--gold);
+  background: #472548;
+}
+.docks .bid-seats .you:before {
+  border-color: #6ce8ce;
+  background: #113347;
+}
+.docks .you b {
+  color: #8cffe3;
+}
+.docks .bid-seats .crown {
+  position: absolute;
+  width: 18px;
+  left: calc(50% + 10px);
+  top: -6px;
+  rotate: 16deg;
+}
+.docks .sealed {
+  position: relative;
+  margin: 0;
+}
+.docks .sealed .cache-back {
+  width: clamp(30px, 6.4dvh, 66px);
+}
+.batak-deal .sealed .cache-back,
+.closed-cache .cache-back {
+  box-shadow:
+    inset 0 0 0 2px #312369,
+    inset 0 0 0 3px #da8cb3,
+    0 4px 6px #06042288;
+}
+.batak-deal .cache-label,
+.bury-table .cache-label {
+  color: #d1d4ff;
+}
+.batak-deal .table-fan,
+.bury-table .cache-pool:not(.fresh) {
+  gap: clamp(3px, 1vw, 7px);
+}
+#app .cache-pool .bury-card {
+  outline-offset: 1px;
+}
+#app .bury-card:focus-visible {
+  outline: 2px solid #fff7bf;
+}
+#app .cache-pool .cut:after {
+  inset: auto 0 0 auto;
+  font-size: 23px;
+  height: 20px;
+  width: 20px;
+  background: #873149;
+  color: #ffe1ab;
+}
+.cache-pool .take .paper {
+  background: #c5ffdf;
+}
+#app .cache-pool .cut .paper {
+  filter: brightness(0.73);
+}
+@media (min-width: 560px) and (min-height: 550px) {
+  :is(.table-fan, .bury-table .cache-pool) .paper:not(:has(small)) .face-art {
+    position: absolute;
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  :is(.table-fan, .bury-table .cache-pool) .paper:not(:has(small)) :is(b, .suit) {
+    opacity: 0;
+  }
+}
+.podium {
+  height: clamp(70px, 19dvh, 195px);
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+.podium > svg:not(.crown) {
+  position: relative;
+  height: 74%;
+  max-width: 24%;
+}
+.podium > .crown {
+  position: absolute;
+  top: 3%;
+  height: 22%;
+}
+#app .batak-deal .legend {
+  color: #bcc7f6;
+  font-size: 13px;
+  padding: 3px 0;
+}
+.legend span:nth-child(2) {
+  text-align: left;
+}
+.round-score.me {
+  color: #84f9db;
+}
+.round-score.first strong {
+  color: var(--gold);
+}
+.result-deal {
+  font-variant-numeric: tabular-nums;
+}
+#app .result-deal .round-score {
+  padding-block: clamp(2px, 0.7dvh, 8px);
+}
+#app .batak-deal .choices button {
+  font-variant-numeric: tabular-nums;
+}
+
+html:has(.playing, .batak-deal, .bury-table),
+body:has(.playing, .batak-deal, .bury-table),
+#app:is(.playing, :has(.batak-deal, .bury-table)) {
+  overflow-x: clip;
+}
+.bid-scene,
+.bid-hand {
+  display: contents;
+}
+.docks .horizon,
+.podium .horizon {
+  mask-image:
+    linear-gradient(transparent, black 48%, black 88%, transparent),
+    linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+  mask-composite: intersect;
+}
+@media (min-width: 925px) and (min-height: 555px) {
+  #app:has(.docks) {
+    max-width: min(84vw, 1140px);
+  }
+  #app .batak-deal:has(.docks) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    column-gap: clamp(32px, 5vw, 80px);
+    row-gap: 14px;
+    align-items: center;
+    justify-items: center;
+  }
+  .bid-hand,
+  .bid-scene {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.9dvh, 22px);
+    align-items: center;
+    width: 100%;
+  }
+  .bid-scene {
+    grid-area: 1/1;
+    align-self: end;
+  }
+  .bid-hand {
+    grid-area: 1/2/3/3;
+  }
+  .bid-scene h1 {
+    font-size: clamp(46px, 5.2vw, 76px);
+    position: relative;
+    z-index: 1;
+    line-height: 1;
+  }
+  .batak-deal .docks + p {
+    max-width: 36ch;
+  }
+  .batak-deal:has(.docks) > small {
+    grid-area: 2/1;
+    color: #b7bfe3;
+    align-self: start;
+  }
+  .batak-deal:has(.docks) .table-fan {
+    max-width: 100%;
+  }
+  .docks .bid-seats {
+    margin-top: clamp(22px, 4dvh, 56px);
+  }
+  .docks .bid-seats svg:not(.crown) {
+    width: clamp(45px, 4.6vw, 72px);
+  }
+  .docks .bid-seats b {
+    font-size: 32px;
+  }
+  .docks .sealed .cache-back {
+    width: clamp(48px, min(7vw, 11dvh), 88px);
+  }
+  .docks .horizon {
+    inset: -19% -3% 16%;
+  }
+  .bid-hand .choices button {
+    min-height: 55px;
+  }
+}
+@media (max-height: 720px) and (min-height: 491px) {
+  .docks .bid-seats svg:not(.crown) {
+    width: 28px;
+  }
+  .docks .sealed .cache-back {
+    width: clamp(29px, 5dvh, 40px);
+  }
+  .docks .bid-seats b {
+    font-size: 20px;
+  }
+  .docks .bid-seats div {
+    font-size: 12px;
+  }
+  #app .result-deal {
+    gap: 4px;
+  }
+  .podium {
+    height: 12dvh;
+  }
+}
+@media (max-height: 645px) and (orientation: portrait) {
+  #app .docks .bid-seats {
+    display: grid;
+    gap: 3px;
+  }
+  #app .docks .bid-seats div {
+    justify-content: center;
+    padding-block: 4px;
+    gap: 4px;
+  }
+  #app .docks .bid-seats div:before {
+    top: 0;
+    width: 100%;
+  }
+  .docks .horizon {
+    bottom: 31%;
+  }
+  #app .batak-deal:has(.docks) > small {
+    font-size: 11px;
+  }
+  #app .result-deal .round-score {
+    padding: 1px 0;
+  }
+  #app .result-deal .text {
+    min-height: 32px;
+    padding: 3px;
+  }
+}
+@media (max-height: 490px) and (min-width: 580px) {
+  .batak-deal .docks {
+    grid-area: 2/1/4/2;
+  }
+  .batak-deal .docks + p {
+    grid-area: 4/1;
+  }
+  .docks .sealed .cache-back {
+    width: 29px;
+  }
+  .docks .bid-seats {
+    margin-top: 10px;
+  }
+  .docks .bid-seats b {
+    font-size: 20px;
+  }
+  .podium {
+    display: none;
+  }
+  #app .result-deal .round-score {
+    padding: 0;
+    grid-template-columns: 22px repeat(4, 1fr);
+  }
+  #app .result-deal .round-score strong {
+    font-size: 20px;
+  }
+}
+
+/* Four berths stay in play order. The small portrait follows a played card. */
+.baize {
+  position: relative;
+  isolation: isolate;
+}
+.baize .horizon {
+  z-index: -1;
+  inset: 14% -3% 14%;
+  opacity: 0.82;
+  mask-image:
+    linear-gradient(transparent, black 54%, black 90%, transparent),
+    linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent);
+  mask-composite: intersect;
+}
+.baize .seat:not(.side) > span {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 2px 3px #0a0a25;
+}
+.baize .seat > span > svg {
+  height: 1.24em;
+  width: 1.24em;
+}
+.baize .seat:has(.waiting) > span > svg {
+  display: none;
+}
+.baize .seat:not(.side) > span {
+  height: 1.24em;
+}
+.baize .seat .waiting {
+  isolation: isolate;
+  border: 0;
+  background: #222553;
+  clip-path: var(--cut);
+  box-shadow: none;
+}
+.baize .seat .waiting:before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: repeating-linear-gradient(#10132d 0 3px, #151938 3px 5px);
+  clip-path: var(--cut);
+}
+.baize .waiting:after {
+  content: '';
+  position: absolute;
+  left: 21%;
+  bottom: 12%;
+  width: 58%;
+  height: 5%;
+  background: #383769;
+  clip-path: var(--cut);
+}
+.baize .seat.on-turn .waiting {
+  background: #77f4d2;
+}
+.baize .on-turn .waiting:before {
+  background: repeating-linear-gradient(#17334b 0 3px, #173b50 3px 5px);
+}
+.baize .on-turn .waiting:after {
+  background: #8cffe3;
+}
+.baize .seat .waiting > svg {
+  width: 72%;
+  margin-top: -10%;
+}
+.baize .seat .role {
+  text-shadow: 0 2px 4px #08031f;
+}
+.baize .seat .takeover + .role {
+  text-shadow: none;
+}
+.baize .seat:has(.arriving) {
+  z-index: 4;
+}
+.baize .scooped {
+  z-index: 3;
+}
+.baize .seat.scooped .paper {
+  box-shadow: 0 6px 12px #41234088;
+}
+.baize .seat .takeover[data-move='mirror'] + .role {
+  background: #e1a4ff;
+}
+.baize .seat .takeover[data-move='match'] + .role {
+  background: #8bf2ff;
+}
+.baize .seat .takeover[data-move='trump'] + .role {
+  background: #ffb86d;
+}
+.baize .seat .takeover .paper.echoed {
+  animation: none;
+}
+.playing .tally {
+  padding: 5px 12px;
+  background: #191d46;
+  clip-path: var(--cut);
+}
+.playing .tally > div:nth-child(2) strong {
+  color: #ffda7a;
+}
+.playing .tally > div:last-child strong {
+  color: #fff2d3;
+}
+#app.classic-table progress {
+  mask-image: linear-gradient(to right, black calc(100% - 3px), transparent 0);
+  mask-size: calc(100% / var(--segments)) 100%;
+}
+#app.playing progress::-webkit-progress-bar {
+  background: #343569;
+}
+#app.playing progress::-webkit-progress-value {
+  background: #ffce64;
+}
+#app.playing .signal.success b {
+  color: #80ffd6;
+}
+#app.playing .signal.failure b {
+  color: #ff9889;
+}
+#app.playing .fan:not(.assist) .chosen {
+  outline: 2px solid #86ffdb;
+  outline-offset: 1px;
+  z-index: 1;
+}
+#app.playing .fan:not(.assist) .chosen .paper {
+  background: #aaffe4;
+}
+#app.playing .fan:not(.assist) button:disabled {
+  opacity: 0.69;
+  filter: saturate(0.68);
+}
+#app.playing .fan:not(.assist) button:disabled .paper {
+  background: #c2bfce;
+}
+@media (max-width: 520px) {
+  .baize .seat > span > svg {
+    width: 15px;
+  }
+  .baize .seat:not(.side) > span {
+    font-size: clamp(11px, 3.3vw, 14px);
+  }
+  .baize .horizon {
+    inset: 18% -4% 16%;
+  }
+  .playing .tally {
+    padding: 4px 7px;
+  }
+  .playing .tally small {
+    font-size: clamp(9px, 2.85vw, 12px);
+    letter-spacing: 0.3px;
+  }
+  .playing .signal {
+    min-height: 66px;
+  }
+  .playing .baize .role {
+    font-size: 13px;
+  }
+  .playing:not(.classic-table) .baize .seat > span > svg {
+    display: none;
+  }
+}
+@media (max-height: 670px) {
+  .playing .tally {
+    padding-block: 1px;
+  }
+  .playing .baize .seat > span > svg {
+    display: none;
+  }
+  .playing .baize .seat {
+    gap: 5px;
+  }
+  .playing .signal {
+    min-height: 42px;
+  }
+  .playing .baize .role {
+    font-size: 11px;
+  }
+  #app.playing .signal b {
+    font-size: clamp(21px, 6.6vw, 27px);
+  }
+}
+.orbit-wave {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid #ffb255;
+  pointer-events: none;
+}
+.orbit-wave.match {
+  border-color: #80edff;
+}
+#floaters {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orbit-flake {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  pointer-events: none;
+}
+.orbit-flake.diamond {
+  width: 13px;
+  height: 13px;
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    60% 30%,
+    70% 30%,
+    70% 40%,
+    100% 40%,
+    100% 60%,
+    70% 60%,
+    70% 70%,
+    60% 70%,
+    60% 100%,
+    40% 100%,
+    40% 70%,
+    30% 70%,
+    30% 60%,
+    0 60%,
+    0 40%,
+    30% 40%,
+    30% 30%,
+    40% 30%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .baize .on-turn .waiting > svg {
+    animation: hover-pilot 2s steps(5) infinite alternate;
+  }
+  .docks .high > svg:not(.crown) {
+    animation: hover-pilot 1.4s steps(4) infinite alternate;
+  }
+  .baize .leading .crown,
+  .podium > svg {
+    animation: claim-seat 0.27s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .docks .cache-back {
+    animation: open-wing 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .docks .cache-back:nth-child(2) {
+    animation-delay: 55ms;
+  }
+  .docks .cache-back:nth-child(3) {
+    animation-delay: 110ms;
+  }
+  .docks .cache-back:nth-child(4) {
+    animation-delay: 165ms;
+  }
+  .horizon i {
+    animation: meteor 8s ease-in infinite both;
+  }
+  .horizon i + i {
+    animation-delay: 4.5s;
+  }
+  .signal:is(.success, .failure) b {
+    animation: claim-seat 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .fan:not(.assist) .chosen .paper {
+    animation: pick-up 0.14s ease-out;
+  }
+  .result-deal .round-score:not(.legend) {
+    animation: report 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .result-deal .round-score:nth-child(6) {
+    animation-delay: 60ms;
+  }
+  .result-deal .round-score:nth-child(7) {
+    animation-delay: 120ms;
+  }
+  .result-deal .round-score:nth-child(8) {
+    animation-delay: 180ms;
+  }
+}
+@keyframes hover-pilot {
+  from {
+    translate: 0 1px;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes claim-seat {
+  from {
+    translate: 0 -9px;
+    scale: 0.75;
+    opacity: 0.4;
+  }
+}
+@keyframes open-wing {
+  from {
+    translate: 22px -22px;
+    opacity: 0;
+    rotate: 12deg;
+  }
+}
+@keyframes pick-up {
+  from {
+    translate: 0 4px;
+    scale: 0.97;
+  }
+}
+@keyframes report {
+  from {
+    translate: -10px 0;
+    opacity: 0.4;
+  }
+}
+@keyframes meteor {
+  0%,
+  88% {
+    translate: -22px 16px;
+    opacity: 0;
+  }
+  91% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    translate: 72px -54px;
+    opacity: 0;
+  }
+}
+#app.playing progress {
+  min-height: 7px;
+  flex-shrink: 0;
+}
+#app.playing .baize .seat {
+  gap: clamp(4px, 0.82dvh, 8px);
+}
+#app .baize .seat > div .crown {
+  display: none;
+  position: absolute;
+  width: 23%;
+  right: -3%;
+  top: 1%;
+  rotate: 13deg;
+  filter: drop-shadow(0 2px 1px #22071c);
+  pointer-events: none;
+}
+#app .baize .seat.leading > div .crown {
+  display: block;
+}
+#app .round-score.negative span:nth-of-type(3),
+#app .round-score .debt,
+#app .loss h1 {
+  color: #ff9a89;
+}
+#app .loss .podium .horizon {
+  opacity: 0.54;
+}
+#app .result-deal.loss > .podium > svg:not(.crown) {
+  animation: none;
+}
+#app .victory h1 {
+  color: #82ffda;
+}
+@media (max-width: 920px) {
+  body:has(:is(.playing, .batak-deal, .bury-table))::before {
+    mask-image: linear-gradient(90deg, #0009, transparent 14%, transparent 86%, #0009);
+  }
+  #app .result-deal .round-score {
+    background: #0a0d23;
+  }
+}
+@media (min-width: 521px) and (min-height: 491px) {
+  #app .bury-table .trump-choice button {
+    font-size: clamp(18px, 3.35vw, 22px);
+    padding-inline: 2px;
+    gap: 3px;
+  }
+  #app .trump-choice button .suit {
+    font-size: 1em;
+  }
+}
+@media (min-width: 401px) and (max-width: 520px) {
+  #app .bury-table .trump-choice button {
+    flex-direction: column;
+    gap: 0;
+    font-size: 16px;
+  }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  #app:has(.bury-table) {
+    padding-block: 6px;
+    gap: 4px;
+  }
+  #app .bury-table {
+    gap: 5px;
+  }
+  #app .cache-pool .cut:after,
+  #app .cache-pool .take:after {
+    width: 15px;
+    height: 15px;
+    font-size: 14px;
+    padding: 0;
+    line-height: 15px;
+  }
+  #app .docks .bid-seats div {
+    display: grid;
+    gap: 1px;
+    padding: 2px;
+  }
+  #app .docks .bid-seats div b {
+    font-size: 17px;
+  }
+  #app .batak-deal .mirror-rule {
+    font-size: 12px;
+  }
+}
+@media (max-height: 770px) and (min-height: 571px) {
+  #app.playing .baize .seat {
+    width: min(18%, 12.2dvh);
+  }
+  #app.playing:not(.classic-table) .baize .seat {
+    width: min(16%, 11.5dvh);
+  }
+  #app.playing .tally {
+    padding-block: 3px;
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  #app.classic-table {
+    grid-template-rows: 38px 1fr 40px clamp(95px, 31dvh, 128px) 42px;
+    grid-template-columns: 31% minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 5px 12px;
+  }
+  #app.classic-table .baize .seat {
+    width: min(16%, 13dvh);
+    gap: 2px;
+  }
+  #app.classic-table .baize .seat .role,
+  #app.classic-table .position {
+    font-size: 10px;
+  }
+  #app.classic-table .tally {
+    padding: 3px 6px;
+  }
+  #app.classic-table .tally div:last-child {
+    width: 100%;
+  }
+  #app.classic-table .tally small {
+    font-size: 9px;
+    letter-spacing: 0.3px;
+  }
+  #app.classic-table .fan {
+    --hand-card: min(15vw, 13.6dvh);
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: calc((var(--hand-card) + 4px) * var(--row-size));
+    align-content: center;
+  }
+  #app.classic-table .fan button {
+    width: var(--hand-card);
+    flex-basis: var(--hand-card);
+  }
+  #app.classic-table .fan .paper {
+    aspect-ratio: 0.97;
+    font-size: clamp(16px, 5.2dvh, 23px);
+  }
+  #app.classic-table .fan .paper:not(.mirror) .face-art {
+    display: none;
+  }
+  #app.classic-table .fan .paper :is(b, .suit) {
+    opacity: 1;
+  }
+  #app.classic-table .fan .chosen {
+    translate: 0 -1px;
+    outline-offset: 0;
+  }
+  #app.classic-table .flow {
+    gap: 3px;
+    font-size: 12px;
+  }
+}

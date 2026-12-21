@@ -1,4 +1,4 @@
-# Bataktro · Orbit v1.7
+# Bataktro · Orbit v1.8
 
 A four-seat trick-taking roguelike in English. Beat three rivals, build a deck and bring it to a private table with friends. No account or payment is required.
 
@@ -9,6 +9,8 @@ Open [Bataktro in Chrome](http://localhost:4173/) or [the standalone game](rende
 The standalone HTML works from the first launch without a network connection. The localhost version caches assets after the first successful load. Browser profiles, the file, localhost and a LAN address all have separate save data. **Profile → Copy backup code** transfers your deck, collection and records. The active run stays on the original device. Clearing browser data erases local saves. An interrupted pre-trick game is backed up before its current blind is redealt under the new rules.
 
 ## Batak
+
+The crown follows the lead card. Blue sparks mark a matching rank, violet marks the Mirror Joker and orange marks a trump cut. Watch all four cards gather at the winner before the seats move into the next play order. Use ×1 or ×2 to set the pace. The system reduced-motion setting keeps the crown, turn labels and results visible with the moving effects off.
 
 The opening table is a four-player version of Gömmeli Batak. It saves independently from Solo Run, so either game can be continued later. Each seat starts the auction once in a match. All four players get twelve cards. Four more stay face down until the auction ends.
 
@@ -52,6 +54,7 @@ npm run typecheck
 npm run simulate -- 300
 BAT_URL=http://localhost:4173/ npm run check:browser
 BAT_URL=http://localhost:4173/ node tools/screens.mjs
+BAT_URL=http://localhost:4173/ node tools/flight-check.mjs
 node tools/offline-check.mjs
 node tools/defense-sim.mjs 500
 node tools/pvp-sim.mjs 2000

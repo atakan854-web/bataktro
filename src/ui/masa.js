@@ -1,5 +1,6 @@
 // @ts-check
 import './masa.css';
+import { flash, touchCard } from './flight.js';
 import { toggleSwap, swapPlan } from '../core/swap.js';
 import { swapView } from './swap.js';
 import { loadout, craftLimit } from '../core/pvp.js';
@@ -434,10 +435,19 @@ export function masaAction(a, n, k, p, save, home) {
         else if (m.phase === 'play' && m.table.length && m.table.length > (old?.table.length || 0))
           tone(340 + m.table.length * 75);
         draw();
-        if (m.table.length && m.table.length > (old?.table.length || 0))
-          app
-            .querySelector('.trick-order li:nth-child(' + m.table.length + ') .paper')
-            ?.classList.add('landed');
+        if (m.table.length && m.table.length > (old?.table.length || 0)) {
+          const landed = app.querySelector('.trick-order li:nth-child(' + m.table.length + ') .paper');
+          const last = m.table.at(-1);
+          const before = leader(m.table.slice(0, -1), m.koz)?.card;
+          const cut = before && suitOf(last.card, m.koz) === m.koz && suitOf(before, m.koz) !== m.koz;
+          if (last.card.copied) flash(landed, 'mirror', false, 130);
+          else if (cut) flash(landed, 'trump', false, 130);
+          else if (before?.rank === last.card.rank && leader(m.table, m.koz) === last)
+            flash(landed, 'match', false, 130);
+          landed?.classList.add('landed');
+        }
+        if (m.phase === 'reveal' && old?.phase === 'play' && m.winner === m.seat)
+          flash(app.querySelector('.trick-order .leading .paper'), 'win', false, 285);
       }
     });
     return;
@@ -466,7 +476,10 @@ export function masaAction(a, n, k, p, save, home) {
     swaps = toggleSwap(m, swaps, n);
     draw();
     const selected = app.querySelector('[data-go="buryCard:' + n + '"]');
-    if (selected instanceof HTMLButtonElement) selected.focus({ preventScroll: true });
+    if (selected instanceof HTMLButtonElement) {
+      touchCard(selected, selected.classList.contains('take'));
+      selected.focus({ preventScroll: true });
+    }
     return;
   }
   if (a === 'bury' && m?.cache) {
