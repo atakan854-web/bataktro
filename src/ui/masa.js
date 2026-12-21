@@ -100,11 +100,12 @@ function locked() {
     </div>`;
 }
 const signed = (n) => (n > 0 ? '+' + n : String(n));
+const roundInfo = () => `<small class="round-info">El ${m.deal} / 3 · Löve ${m.trick} / 5</small>`;
 function reveal() {
   const topScore = m.reveal[m.winner].result.score;
   const tied = m.reveal.filter((r) => r.result.score === topScore).length > 1;
   return `<h2>${m.seat === m.winner ? 'Löveyi aldın!' : esc(m.players[m.winner].name) + ' aldı!'}</h2>
-    <p>Koz ${suit(m.koz)} · ${esc(m.players[m.contract].name)} ihaleyi aldı ×2</p>
+    ${roundInfo()}<p>Koz ${suit(m.koz)} · ${esc(m.players[m.contract].name)} ihaleyi aldı ×2</p>
     ${tied ? '<small>Eşitlikte önce oturan kazanır.</small>' : ''}
     ${m.reveal
       .map(({ result, cards }, i) => {
@@ -154,7 +155,7 @@ function promptFor(me) {
         : m.phase === 'bid'
           ? 'Teklifin gizli · ' + me.bid
           : 'Elin kilitli';
-  return `<h2>${title}</h2>
+  return `<h2>${title}</h2>${roundInfo()}
     ${m.mine ? locked() : `<div class="peek">${sortCards(m.hand).map(card).join('')}</div>`}
     <div class="row wrap">${jokerList(me.held)}</div>
     ${
@@ -182,13 +183,13 @@ function draw() {
   const start = top('Masa · ' + esc(code), 'leave') + '<section class="center">';
   let content = '';
   if (phase === 'lobby')
-    content = `<small>MASA KODU</small><h1 class="code">${esc(code)}</h1>
+    content = `<h1 class="code" aria-label="Masa kodu ${esc(code)}">${esc(code)}</h1>
     ${btn('invite', 'Davet bağlantısını kopyala', 'small')}<h3>Oyuncular · ${m.players.length}/6</h3>${roster()}
     ${host && m.players.length === 1 ? '<p class="inline-note">Bir arkadaşını davet et veya botla başla.</p>' : ''}
     ${host ? btn('bot', '+ Bot ekle', 'wide', m.players.length >= 6) + btn('move:start', 'Maçı başlat', 'goldbtn wide', m.players.length < 2) : '<p>Masa sahibinin başlatması bekleniyor.</p>'}`;
   else if (phase === 'end') {
     const best = ranking()[0];
-    content = `<small>MASA SONUCU</small><h1>${ranking()[1].points === best.points ? 'Berabere!' : best === me ? 'Kazandın!' : esc(best.name) + ' kazandı!'}</h1>
+    content = `<h1>${ranking()[1].points === best.points ? 'Berabere!' : best === me ? 'Kazandın!' : esc(best.name) + ' kazandı!'}</h1>
     <small>El puanları · Genel toplam</small>
     ${ranking()
       .map(
@@ -198,9 +199,7 @@ function draw() {
       .join('')}
     ${btn('share', 'Sonucu kopyala', 'wide goldbtn')}${btn('exit', 'Ana menü', 'wide')}`;
   } else {
-    content = `<div class="eyebrow">El ${m.deal} / 3 · Löve ${m.trick} / 5</div>`;
-    if (phase === 'reveal') content += reveal();
-    else content += promptFor(me);
+    content = phase === 'reveal' ? reveal() : promptFor(me);
   }
   if (!host && m.players[0].offline && ['bid', 'koz', 'play'].includes(phase))
     content += '<p class="gold">Masa sahibinin bağlantısı kesildi. Geri dönmesi bekleniyor.</p>';

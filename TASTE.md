@@ -13,6 +13,7 @@
 ## Ses ve tempo
 
 ## Görsel dil
+- 2026-12-21 · İlk oynanabilir sürümü gördükten sonra kullanıcı hazır şablon hissinin giderilmesini istedi. “Piksel arta yakın bir tema seçebilirsin.” Telefon ve masaüstü birlikte öncelikli. Son çizimlerle ilgili kullanıcı değerlendirmesi bekleniyor.
 
 ## Referanslar (kullanıcının gösterdikleri)
 

@@ -1,6 +1,6 @@
 {
   "name": "bataktro",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "A poker-hand roguelike with Batak's trumps and bids.",
@@ -15,7 +15,7 @@
     "simulate": "node tools/simulate.js"
   },
   "dependencies": {
-    "@fontsource/fraunces": "5.3.2",
+    "@fontsource/jersey-10": "5.3.1",
     "@fontsource/rubik": "5.3.1",
     "gsap": "3.15.1",
     "peerjs": "1.5.5",

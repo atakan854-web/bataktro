@@ -2,9 +2,9 @@
 
 **A poker-hand roguelike with Batak's trumps and bids.** Grind alone to forge your own permanent deck, then sit down at a table with up to 5 friends and play it against theirs. HTML + Three.js, played in the browser on your phone.
 
-## v1.1 · 21 Aralık 2026
+## v1.2 · İkindi · 21 Aralık 2026
 
-Yerel oyun hazır. Bu sürüm Labs içinde geliştiriliyor. Türkçe arayüzde soru işareti kuralları, sol üstteki oyuncu adı profili ve yedeklemeyi açar. Proje notları ilk tasarımı anlatır. Çalışan sürümün kuralları aşağıdadır.
+Açılışta İstanbul, masada piksel iskambil yüzleri ve 14 joker var. Telefon ve masaüstü kayıtları birbirinden bağımsızdır. Ana menüde fare, dokunma veya yukarı ve aşağı oklarla seçim yap. Enter seçimi açar. Türkçe arayüzde soru işareti kuralları, sol üstteki oyuncu adı profili ve yedeklemeyi açar. Proje notları ilk tasarımı anlatır. Çalışan sürümün kuralları aşağıdadır.
 
 - **Yalnız** · 6 bölüm × 3 masa. Temel hedefler 300, 800, 1.600, 3.000, 5.200 ve 8.000. Bölüm içinde çarpanlar 1, 1,5 ve 2. Üç usta kuralı, 14 joker, Fal ve Usta var. İhaleden önce ilk elini ve kozları görürsün. El seçerken puan vermeyen kartlar soluk görünür. Kasa seçimi her iki bölümde bir artar. Finali kazanırsan beş hakkın olur.
 - **Destem** · 30 puan, 40–60 kart ve en fazla 3 joker. Kopya ile üstündeki güç ayrı seçimlerdir. Kasa açıkken bir seçimi geri alırsan hakkın iade edilir. Kopyayı geri almak üzerindeki seçimleri de iade eder. Aktif koşu ve profil tarayıcıda aynı kayıtta saklanır. BTK1 yedeği yalnızca kalıcı profili taşır. Aynı tarayıcı ve aynı adresi kullan.
@@ -27,6 +27,7 @@ npm test
 npm run typecheck
 npm run simulate -- 100
 BAT_URL=http://localhost:4173/ npm run check:browser
+BAT_URL=http://localhost:4173/ node tools/screens.mjs
 ```
 
 Tarayıcı testi Chrome kullanır. Ekran kanıtları `renders/review/` altındadır. `?seed=KOZ7` aynı desteyle aynı dağıtımları üretir. `&dev` deneme güçlendirmeleri ekler. 1–8 kart seçer, Enter oynar, D değiştirir, S sıralar. Esc seçimi temizler. Seçim yoksa Yalnız modunda duraklatır, Masa modunda çıkış onayını açar.

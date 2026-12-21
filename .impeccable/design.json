@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T10:08:36.456Z",
+  "title": "Design System: Bataktro",
+  "extensions": {
+    "colorMeta": {
+      "gold": {
+        "role": "primary",
+        "displayName": "İkindi altını",
+        "tonalRamp": [
+          "oklch(15% 0.0655 84.7)",
+          "oklch(26% 0.1051 84.7)",
+          "oklch(38% 0.1340 84.7)",
+          "oklch(49% 0.1441 84.7)",
+          "oklch(61% 0.1356 84.7)",
+          "oklch(72% 0.1111 84.7)",
+          "oklch(84% 0.0695 84.7)",
+          "oklch(95% 0.0226 84.7)"
+        ]
+      },
+      "play": {
+        "role": "primary",
+        "displayName": "Oyun sarısı",
+        "tonalRamp": [
+          "oklch(15% 0.0650 85.0)",
+          "oklch(26% 0.1044 85.0)",
+          "oklch(38% 0.1331 85.0)",
+          "oklch(49% 0.1431 85.0)",
+          "oklch(61% 0.1347 85.0)",
+          "oklch(72% 0.1103 85.0)",
+          "oklch(84% 0.0690 85.0)",
+          "oklch(95% 0.0224 85.0)"
+        ]
+      },
+      "plum": {
+        "role": "neutral",
+        "displayName": "Koyu erik",
+        "tonalRamp": [
+          "oklch(15% 0.0265 328.6)",
+          "oklch(26% 0.0426 328.6)",
+          "oklch(38% 0.0544 328.6)",
+          "oklch(49% 0.0584 328.6)",
+          "oklch(61% 0.0550 328.6)",
+          "oklch(72% 0.0451 328.6)",
+          "oklch(84% 0.0282 328.6)",
+          "oklch(95% 0.0091 328.6)"
+        ]
+      },
+      "tea": {
+        "role": "secondary",
+        "displayName": "Kızıl çay",
+        "tonalRamp": [
+          "oklch(15% 0.0720 14.4)",
+          "oklch(26% 0.1156 14.4)",
+          "oklch(38% 0.1474 14.4)",
+          "oklch(49% 0.1585 14.4)",
+          "oklch(61% 0.1492 14.4)",
+          "oklch(72% 0.1222 14.4)",
+          "oklch(84% 0.0764 14.4)",
+          "oklch(95% 0.0248 14.4)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Açık krem",
+        "tonalRamp": [
+          "oklch(15% 0.0200 94.5)",
+          "oklch(26% 0.0321 94.5)",
+          "oklch(38% 0.0409 94.5)",
+          "oklch(49% 0.0440 94.5)",
+          "oklch(61% 0.0414 94.5)",
+          "oklch(72% 0.0339 94.5)",
+          "oklch(84% 0.0212 94.5)",
+          "oklch(95% 0.0069 94.5)"
+        ]
+      },
+      "sea": {
+        "role": "secondary",
+        "displayName": "Petrol mavisi",
+        "tonalRamp": [
+          "oklch(15% 0.0271 224.6)",
+          "oklch(26% 0.0435 224.6)",
+          "oklch(38% 0.0555 224.6)",
+          "oklch(49% 0.0596 224.6)",
+          "oklch(61% 0.0561 224.6)",
+          "oklch(72% 0.0460 224.6)",
+          "oklch(84% 0.0287 224.6)",
+          "oklch(95% 0.0093 224.6)"
+        ]
+      },
+      "ticket": {
+        "role": "secondary",
+        "displayName": "Bal",
+        "tonalRamp": [
+          "oklch(15% 0.0382 82.8)",
+          "oklch(26% 0.0613 82.8)",
+          "oklch(38% 0.0782 82.8)",
+          "oklch(49% 0.0841 82.8)",
+          "oklch(61% 0.0791 82.8)",
+          "oklch(72% 0.0648 82.8)",
+          "oklch(84% 0.0405 82.8)",
+          "oklch(95% 0.0132 82.8)"
+        ]
+      },
+      "felt": {
+        "role": "neutral",
+        "displayName": "Çuha",
+        "tonalRamp": [
+          "oklch(15% 0.0217 217.7)",
+          "oklch(26% 0.0348 217.7)",
+          "oklch(38% 0.0443 217.7)",
+          "oklch(49% 0.0477 217.7)",
+          "oklch(61% 0.0449 217.7)",
+          "oklch(72% 0.0367 217.7)",
+          "oklch(84% 0.0230 217.7)",
+          "oklch(95% 0.0075 217.7)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Mürekkep",
+        "tonalRamp": [
+          "oklch(15% 0.0225 287.7)",
+          "oklch(26% 0.0362 287.7)",
+          "oklch(38% 0.0461 287.7)",
+          "oklch(49% 0.0496 287.7)",
+          "oklch(61% 0.0467 287.7)",
+          "oklch(72% 0.0382 287.7)",
+          "oklch(84% 0.0239 287.7)",
+          "oklch(95% 0.0078 287.7)"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Fildişi",
+        "tonalRamp": [
+          "oklch(15% 0.0209 90.9)",
+          "oklch(26% 0.0336 90.9)",
+          "oklch(38% 0.0428 90.9)",
+          "oklch(49% 0.0460 90.9)",
+          "oklch(61% 0.0433 90.9)",
+          "oklch(72% 0.0355 90.9)",
+          "oklch(84% 0.0222 90.9)",
+          "oklch(95% 0.0072 90.9)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Masa kodu",
+        "tonalRamp": [
+          "oklch(15% 0.0178 239.6)",
+          "oklch(26% 0.0285 239.6)",
+          "oklch(38% 0.0364 239.6)",
+          "oklch(49% 0.0391 239.6)",
+          "oklch(61% 0.0368 239.6)",
+          "oklch(72% 0.0301 239.6)",
+          "oklch(84% 0.0188 239.6)",
+          "oklch(95% 0.0061 239.6)"
+        ]
+      },
+      "menu": {
+        "role": "neutral",
+        "displayName": "Erik moru",
+        "tonalRamp": [
+          "oklch(15% 0.0345 297.6)",
+          "oklch(26% 0.0554 297.6)",
+          "oklch(38% 0.0706 297.6)",
+          "oklch(49% 0.0759 297.6)",
+          "oklch(61% 0.0714 297.6)",
+          "oklch(72% 0.0585 297.6)",
+          "oklch(84% 0.0366 297.6)",
+          "oklch(95% 0.0119 297.6)"
+        ]
+      },
+      "menu-type": {
+        "role": "neutral",
+        "displayName": "Menü kremi",
+        "tonalRamp": [
+          "oklch(15% 0.0227 91.0)",
+          "oklch(26% 0.0365 91.0)",
+          "oklch(38% 0.0465 91.0)",
+          "oklch(49% 0.0500 91.0)",
+          "oklch(61% 0.0471 91.0)",
+          "oklch(72% 0.0385 91.0)",
+          "oklch(84% 0.0241 91.0)",
+          "oklch(95% 0.0078 91.0)"
+        ]
+      },
+      "menu-lit": {
+        "role": "primary",
+        "displayName": "Menü ışığı",
+        "tonalRamp": [
+          "oklch(15% 0.0671 84.9)",
+          "oklch(26% 0.1078 84.9)",
+          "oklch(38% 0.1375 84.9)",
+          "oklch(49% 0.1478 84.9)",
+          "oklch(61% 0.1391 84.9)",
+          "oklch(72% 0.1139 84.9)",
+          "oklch(84% 0.0712 84.9)",
+          "oklch(95% 0.0231 84.9)"
+        ]
+      },
+      "menu-ink": {
+        "role": "neutral",
+        "displayName": "Menü mürekkebi",
+        "tonalRamp": [
+          "oklch(15% 0.0291 328.5)",
+          "oklch(26% 0.0468 328.5)",
+          "oklch(38% 0.0597 328.5)",
+          "oklch(49% 0.0642 328.5)",
+          "oklch(61% 0.0604 328.5)",
+          "oklch(72% 0.0495 328.5)",
+          "oklch(84% 0.0309 328.5)",
+          "oklch(95% 0.0100 328.5)"
+        ]
+      },
+      "print-red": {
+        "role": "secondary",
+        "displayName": "Kızıl baskı",
+        "tonalRamp": [
+          "oklch(15% 0.0856 18.5)",
+          "oklch(26% 0.1375 18.5)",
+          "oklch(38% 0.1754 18.5)",
+          "oklch(49% 0.1886 18.5)",
+          "oklch(61% 0.1775 18.5)",
+          "oklch(72% 0.1454 18.5)",
+          "oklch(84% 0.0909 18.5)",
+          "oklch(95% 0.0295 18.5)"
+        ]
+      },
+      "print-black": {
+        "role": "neutral",
+        "displayName": "Siyah baskı",
+        "tonalRamp": [
+          "oklch(15% 0.0202 290.1)",
+          "oklch(26% 0.0325 290.1)",
+          "oklch(38% 0.0414 290.1)",
+          "oklch(49% 0.0445 290.1)",
+          "oklch(61% 0.0419 290.1)",
+          "oklch(72% 0.0343 290.1)",
+          "oklch(84% 0.0214 290.1)",
+          "oklch(95% 0.0070 290.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Başlık",
+        "purpose": "Ekran başlığı"
+      },
+      "title": {
+        "displayName": "Alt başlık",
+        "purpose": "Bölüm adı"
+      },
+      "body": {
+        "displayName": "Metin",
+        "purpose": "Arayüz metni"
+      },
+      "action": {
+        "displayName": "Düğme",
+        "purpose": "Standart hamle"
+      },
+      "label": {
+        "displayName": "Etiket",
+        "purpose": "Koz ve hedef"
+      }
+    },
+    "shadows": [
+      {
+        "name": "button",
+        "value": "inset 0 2px #fff2, inset 0 -4px #09283a",
+        "purpose": "Yardımcı düğme"
+      },
+      {
+        "name": "paper",
+        "value": "inset 0 -3px #d4b092, 0 3px 6px #07081f55",
+        "purpose": "Kâğıt kenarı"
+      },
+      {
+        "name": "dialog",
+        "value": "0 12px 40px #0007",
+        "purpose": "Diyalog"
+      }
+    ],
+    "motion": [
+      {
+        "name": "unveil",
+        "value": "0.45s steps(9)",
+        "purpose": "Tabela"
+      },
+      {
+        "name": "deal",
+        "value": "0.2s",
+        "purpose": "İlk el"
+      },
+      {
+        "name": "point",
+        "value": "1.3s steps(3) infinite",
+        "purpose": "Menü oku"
+      },
+      {
+        "name": "steam",
+        "value": "3s steps(14) infinite",
+        "purpose": "Çayın buharı"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-width-phone",
+        "value": "430px"
+      },
+      {
+        "name": "max-height-html",
+        "value": "539px"
+      },
+      {
+        "name": "min-width-print",
+        "value": "540px"
+      },
+      {
+        "name": "min-width-bids",
+        "value": "560px"
+      },
+      {
+        "name": "min-width-catalog",
+        "value": "620px"
+      },
+      {
+        "name": "min-width-wide",
+        "value": "921px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ana hamle",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Seçili eli oynar.",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">Oyna</button>",
+      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;padding:11px 15px;font:600 16px/1.18 Rubik,sans-serif;border-radius:0;border:2px solid #ffe296;background:#ffcc58;color:#2e142d;clip-path:var(--cut,polygon( 0 7px, 4px 7px, 4px 4px, 7px 4px, 7px 0, calc(100% - 7px) 0, calc(100% - 7px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 7px), 0 calc(100% - 7px) ));box-shadow:inset 0 2px #fff2,inset 0 -4px #d47c32;transition:filter .14s,transform .14s}.ds-button-primary svg{width:22px;height:22px}.ds-button-primary:hover{filter:brightness(1.14);transform:translateY(-2px)}.ds-button-primary:active{transform:translateY(2px);box-shadow:none}.ds-button-primary:focus-visible{outline:3px solid var(--gold,#ffcb56);outline-offset:-4px;box-shadow:inset 0 0 0 6px #18102c}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none}}"
+    },
+    {
+      "name": "İkinci hamle",
+      "kind": "button",
+      "refersTo": "button-alt",
+      "description": "Kartları değiştirir.",
+      "html": "<button type=\"button\" class=\"ds-button-alt\">Değiştir · 3</button>",
+      "css": ".ds-button-alt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;padding:11px 15px;font:600 16px/1.18 Rubik,sans-serif;border-radius:0;border:2px solid #f78070;background:#ab3047;color:#fff6d5;clip-path:var(--cut,polygon( 0 7px, 4px 7px, 4px 4px, 7px 4px, 7px 0, calc(100% - 7px) 0, calc(100% - 7px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 7px), 0 calc(100% - 7px) ));box-shadow:inset 0 2px #fff2,inset 0 -4px #761e3a;transition:filter .14s,transform .14s}.ds-button-alt svg{width:22px;height:22px}.ds-button-alt:hover{filter:brightness(1.14);transform:translateY(-2px)}.ds-button-alt:active{transform:translateY(2px);box-shadow:none}.ds-button-alt:focus-visible{outline:3px solid var(--gold,#ffcb56);outline-offset:-4px;box-shadow:inset 0 0 0 6px #18102c}@media(prefers-reduced-motion:reduce){.ds-button-alt{transition:none}}"
+    },
+    {
+      "name": "Yardımcı düğme",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Oyuncu listesini açar.",
+      "html": "<button type=\"button\" class=\"ds-button-default\">Oyuncular</button>",
+      "css": ".ds-button-default{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;padding:11px 15px;font:600 16px/1.18 Rubik,sans-serif;border-radius:0;border:2px solid #528996;background:#124556;color:var(--ivory,#fff3d1);clip-path:var(--cut,polygon( 0 7px, 4px 7px, 4px 4px, 7px 4px, 7px 0, calc(100% - 7px) 0, calc(100% - 7px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 7px), 0 calc(100% - 7px) ));box-shadow:inset 0 2px #fff2,inset 0 -4px #09283a;transition:filter .14s,transform .14s}.ds-button-default svg{width:22px;height:22px}.ds-button-default:hover{filter:brightness(1.14);transform:translateY(-2px)}.ds-button-default:active{transform:translateY(2px);box-shadow:none}.ds-button-default:focus-visible{outline:3px solid var(--gold,#ffcb56);outline-offset:-4px;box-shadow:inset 0 0 0 6px #18102c}@media(prefers-reduced-motion:reduce){.ds-button-default{transition:none}}"
+    },
+    {
+      "name": "Metin düğmesi",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Koşuyu bitirme seçeneğini gösterir.",
+      "html": "<button type=\"button\" class=\"ds-button-text\">Koşuyu sonlandır</button>",
+      "css": ".ds-button-text{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;padding:11px 15px;font:600 16px/1.18 Rubik,sans-serif;border-radius:0;border:2px solid transparent;background:transparent;color:var(--ivory,#fff3d1);clip-path:var(--cut,polygon( 0 7px, 4px 7px, 4px 4px, 7px 4px, 7px 0, calc(100% - 7px) 0, calc(100% - 7px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 7px), 0 calc(100% - 7px) ));box-shadow:inset 0 2px #fff2,inset 0 -4px transparent;transition:filter .14s,transform .14s}.ds-button-text svg{width:22px;height:22px}.ds-button-text{box-shadow:none;clip-path:none;min-height:34px;padding:4px;font-size:14px;border:none}.ds-button-text:hover{text-decoration:underline}.ds-button-text:hover{filter:brightness(1.14);transform:translateY(-2px)}.ds-button-text:active{transform:translateY(2px);box-shadow:none}.ds-button-text:focus-visible{outline:3px solid var(--gold,#ffcb56);outline-offset:-4px;box-shadow:inset 0 0 0 6px #18102c}@media(prefers-reduced-motion:reduce){.ds-button-text{transition:none}}"
+    },
+    {
+      "name": "Joker",
+      "kind": "chip",
+      "refersTo": "joker",
+      "description": "Jokerin etkisini açar.",
+      "html": "<button type=\"button\" class=\"ds-joker\"><svg class=\"ds-token\" viewBox=\"0 0 11 11\" shape-rendering=\"crispEdges\" aria-hidden=\"true\"><path fill=\"#211739\" d=\"M3 3h1v1h-1ZM6 3h1v1h-1ZM3 4h1v1h-1ZM6 4h1v1h-1ZM3 5h1v1h-1ZM6 5h1v1h-1ZM2 6h1v1h-1ZM7 6h1v1h-1ZM2 7h1v1h-1ZM7 7h1v1h-1ZM3 8h4v1h-4Z\"/><path fill=\"#fff6de\" d=\"M3 0h1v1h-1ZM6 0h1v1h-1ZM2 1h1v1h-1ZM7 1h1v1h-1ZM3 2h4v1h-4ZM1 9h8v1h-8Z\"/><path fill=\"#cc7022\" d=\"M6 7h1v1h-1Z\"/><path fill=\"#c72746\" d=\"M4 3h2v1h-2ZM5 4h1v1h-1ZM4 5h2v1h-2ZM4 6h3v1h-3ZM3 7h3v1h-3Z\"/><path fill=\"#ff7761\" d=\"M4 4h1v1h-1ZM3 6h1v1h-1Z\"/><path fill=\"#265098\" d=\"M2 10h6v1h-6Z\"/></svg>Çaylak</button>",
+      "css": ".ds-joker{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;padding:11px 15px;font:600 16px/1.18 Rubik,sans-serif;border-radius:0;border:2px solid #ffe8ad;background:#ffdfa3;color:var(--ink,#110d26);clip-path:var(--cut,polygon( 0 7px, 4px 7px, 4px 4px, 7px 4px, 7px 0, calc(100% - 7px) 0, calc(100% - 7px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 7px), 0 calc(100% - 7px) ));box-shadow:inset 0 2px #fff2,inset 0 -4px #b9844d;transition:filter .14s,transform .14s}.ds-joker svg{width:22px;height:22px}.ds-joker{padding:8px 11px;font-size:13px;min-height:34px;box-shadow:inset 0 -2px #b9844d}.ds-joker:hover{filter:brightness(1.14);transform:translateY(-2px)}.ds-joker:active{transform:translateY(2px);box-shadow:none}.ds-joker:focus-visible{outline:3px solid var(--gold,#ffcb56);outline-offset:-4px;box-shadow:inset 0 0 0 6px #18102c}@media(prefers-reduced-motion:reduce){.ds-joker{transition:none}}"
+    },
+    {
+      "name": "Menü satırı",
+      "kind": "nav",
+      "refersTo": "menu-row",
+      "description": "Odaklandığında altına döner.",
+      "html": "<button type=\"button\" class=\"ds-menu-row\"><svg viewBox=\"-1 -1 22 22\" aria-hidden=\"true\" shape-rendering=\"crispEdges\"><path fill=\"#6ebccc\" d=\"M12 4h5v1h1v5h-1v1h-5v-1h-1V5h1zM14 12h4v1h2v5h-5v-5h-1z\"/><path fill=\"#fab740\" d=\"M4 2h5v1h1v6H9v1H4V9H3V3h1zM3 11h7v1h2v2h1v5H0v-5h1v-2h2z\"/><path fill=\"#ffe8a6\" d=\"M4 3h4v1H5v3H4zM1 14h2v-2h5v1H4v2H1z\"/></svg><span>Masa</span><small>2–6 oyuncu</small><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M4 1H6V2H8V4H10V6H12V7H14V9H12V10H10V12H8V14H6V15H4Z\"/></svg></button>",
+      "css": ".ds-menu-row{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;padding:11px 15px;font:600 16px/1.18 Rubik,sans-serif;border-radius:0;border:2px solid #80547b;background:#2c1d47;color:#fff2cd;clip-path:var(--cut,polygon( 0 7px, 4px 7px, 4px 4px, 7px 4px, 7px 0, calc(100% - 7px) 0, calc(100% - 7px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 7px), 0 calc(100% - 7px) ));box-shadow:inset 0 2px #fff2,inset 0 -4px #241535;transition:filter .14s,transform .14s}.ds-menu-row svg{width:22px;height:22px}.ds-menu-row{width:min(100%,390px);padding:7px 17px 10px;min-height:60px;gap:13px;box-shadow:inset 0 -5px #241535,inset 0 2px #ffffff13}.ds-menu-row span{font:400 33px/1 \"Jersey 10\",Rubik,sans-serif;margin-right:auto}.ds-menu-row small{font-size:14px;color:#ebcacf}.ds-menu-row svg:first-child{width:30px;height:30px}.ds-menu-row svg:last-child{width:15px;height:15px;color:#d69498}.ds-menu-row:is(:hover,:focus-visible){background:#ffca50;border-color:#ffde82;color:#331632;box-shadow:inset 0 -5px #e38532,inset 0 3px #ffeaa0}.ds-menu-row:is(:hover,:focus-visible) :is(small,svg:last-child){color:#54223b}.ds-menu-row:hover{filter:brightness(1.14);transform:translateY(-2px)}.ds-menu-row:active{transform:translateY(2px);box-shadow:none}.ds-menu-row:focus-visible{outline:3px solid var(--gold,#ffcb56);outline-offset:-4px;box-shadow:inset 0 0 0 6px #18102c}@media(prefers-reduced-motion:reduce){.ds-menu-row{transition:none}}"
+    },
+    {
+      "name": "Masa kodu",
+      "kind": "input",
+      "refersTo": "room-code",
+      "description": "Dört harfli koda ayrılan alan.",
+      "html": "<input class=\"ds-room\" aria-label=\"Masa kodu\" maxlength=\"4\" placeholder=\"Masa kodu\">",
+      "css": ".ds-room{font:600 16px/1.4 Rubik,sans-serif;background:#071d2b;color:var(--ivory,#fff3d1);border:2px solid #e6dbb373;border-radius:0;padding:11px 15px;text-align:center;letter-spacing:.2em;text-transform:uppercase;caret-color:var(--gold,#ffcb56)}.ds-room::placeholder{color:#a9b9c6;text-transform:none;letter-spacing:normal}.ds-room:focus-visible{outline:3px solid white;outline-offset:3px}"
+    },
+    {
+      "name": "Kupa ası",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Tam baskılı HTML kartı.",
+      "html": "<button class=\"ds-card\" aria-label=\"Kupa ası\"><svg class=\"ds-face\" aria-hidden=\"true\" viewBox=\"0 0 56 78\" shape-rendering=\"crispEdges\"><path fill=\"#bd213c\" transform=\"translate(4 4) scale(2 2)\" d=\"M1 0h3v1h-3ZM0 1h2v1h-2ZM3 1h2v1h-2ZM0 2h2v1h-2ZM3 2h2v1h-2ZM0 3h5v1h-5ZM0 4h2v1h-2ZM3 4h2v1h-2ZM0 5h2v1h-2ZM3 5h2v1h-2ZM0 6h2v1h-2ZM3 6h2v1h-2Z\"/><path fill=\"#bd213c\" transform=\"translate(52 74) scale(-2 -2)\" d=\"M1 0h3v1h-3ZM0 1h2v1h-2ZM3 1h2v1h-2ZM0 2h2v1h-2ZM3 2h2v1h-2ZM0 3h5v1h-5ZM0 4h2v1h-2ZM3 4h2v1h-2ZM0 5h2v1h-2ZM3 5h2v1h-2ZM0 6h2v1h-2ZM3 6h2v1h-2Z\"/><path fill=\"#bd213c\" transform=\"translate(4 20) scale(1 1)\" d=\"M1 0h3v1h-3ZM5 0h3v1h-3ZM0 1h9v1h-9ZM0 2h9v1h-9ZM0 3h9v1h-9ZM1 4h7v1h-7ZM2 5h5v1h-5ZM3 6h3v1h-3ZM4 7h1v1h-1Z\"/><path fill=\"#bd213c\" transform=\"translate(52 58) scale(-1 -1)\" d=\"M1 0h3v1h-3ZM5 0h3v1h-3ZM0 1h9v1h-9ZM0 2h9v1h-9ZM0 3h9v1h-9ZM1 4h7v1h-7ZM2 5h5v1h-5ZM3 6h3v1h-3ZM4 7h1v1h-1Z\"/><path fill=\"#bd213c\" transform=\"translate(10 21) scale(4 4)\" d=\"M1 0h3v1h-3ZM5 0h3v1h-3ZM0 1h9v1h-9ZM0 2h9v1h-9ZM0 3h9v1h-9ZM1 4h7v1h-7ZM2 5h5v1h-5ZM3 6h3v1h-3ZM4 7h1v1h-1Z\"/><path fill=\"#da8d36\" transform=\"translate(26 37) scale(2 2)\" d=\"M0 0H2V2H0Z\"/></svg></button>",
+      "css": ".ds-card{display:block;width:76px;aspect-ratio:.72;background:var(--ivory,#fff3d1);border:1px solid #4a352c;border-radius:3px;box-shadow:inset 0 -3px #d4b092,0 3px 6px #07081f55;padding:0;cursor:pointer}.ds-face{display:block;width:100%}.ds-card:hover{transform:translateY(-2px)}.ds-card:active{transform:translateY(2px)}.ds-card:focus-visible{outline:4px solid var(--gold,#ffcb56);translate:0 -6px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "İkindi",
+    "overview": "Papaz, Galata’nın önünde elini açar. Kahvehanenin erik moru gölgeleri arasında ışık önce tabelaya, sonra oyuncunun seçtiği satıra düşer.\n\nMasaya oturunca çuha kadrajı doldurur. Oyuncunun eli en açık yüzeydir. Kartlarla puan hesabı arasındaki boşluk, dağıtılan ve oynanan kartlara yer bırakır.",
+    "keyCharacteristics": [
+      "Elle dizilmiş tabela ve basamaklı iskambil simgeleri",
+      "Altın ışık, kızıl çay ve petrol yeşili çuha",
+      "Telefon ve masaüstünde aynı elin iki ayrı kadrajı"
+    ],
+    "rules": [
+      {
+        "name": "The Koz Rule",
+        "body": "İhalede kozu altın çerçeve, açık zemin ve kartın altındaki baklava işaretiyle göster.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabela Rule",
+        "body": "Bataktro adını tabelada özgün SVG harfleriyle koru. Kartların köşe değerlerini de baskı kalıbından al.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tuş Rule",
+        "body": "Düğmenin üstüne ince bir ışık, altına koyu bir iç kenar ver. Basıldığında kenarı kaldır ve yüzeyi 2 px indir.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Kart seçildiğinde el adını, fiş × çarpan hesabını ve hedefe etkisini birlikte güncelle.",
+      "İhalede ödül ve cezayı artı ve eksi işaretleriyle ayır.",
+      "Klavyeyle seçilen kartı HTML görünümünde de belirgin tut."
+    ],
+    "donts": [
+      "Papaz’ın yüzünü menüyle kapatma.",
+      "Piksel simgelerini sistem emojileriyle değiştirme.",
+      "Oyun alanındaki boşluğu ek panellerle doldurma."
+    ]
+  }
+}

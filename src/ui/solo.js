@@ -1,6 +1,7 @@
 // @ts-check
 import './ihale.css';
 import './shop.css';
+import { token } from './tokens.js';
 import { hasSuit, SUITS, ENHANCEMENTS, rankLabel, sortCards } from '../core/cards.js';
 import { HANDS } from '../core/evaluate.js';
 import { jokers, price } from '../core/jokers.js';
@@ -35,9 +36,8 @@ export function bidding(r) {
     })
     .join('');
   return `${top('Yalnız')}<section class="auction">
-    <div class="eyebrow">${title(r)}</div>
+    <div class="line contract"><h1>${r.boss ? bosses[r.boss][0] : 'İhale'}</h1><span>${title(r)}</span></div>
     <div class="route" aria-label="${r.step + 1}. masa, toplam 18">${path}</div>
-    <h1>${r.boss ? bosses[r.boss][0] : 'İhale'}</h1>
     ${r.boss ? `<p class="gold risk">${bosses[r.boss][1]}</p>` : ''}
     <div class="offer"><div><small>HEDEF</small><strong>${fmt(s.target)}</strong></div><div><small>KOZ · ×2 FİŞ</small><strong>${suit(s.koz)}${suitNames[s.koz]}</strong></div></div>
     <div class="line deal-label"><span>İlk elin · <b class="gold">${trumps} koz</b></span><small>${s.handsLeft} el · ${s.discardsLeft} değişim</small></div>
@@ -45,7 +45,7 @@ export function bidding(r) {
     <div class="perks">${jokerList(held)}${upgrades}</div>
     <h2>Hedefi kaç elde geçersin?</h2>
     <div class="grid bids ${force ? 'force' : ''}">${choices}</div>
-    <p class="risk">Söz verdiğin elde veya daha erken bitirirsen <b>ödül</b> alırsın. Gecikirsen oynamaya devam edersin, tur kazancından ceza düşer.</p>
+    <p class="risk">Zamanında bitirirsen <b>ödül</b> alırsın. Gecikirsen oyun sürer, kazancından ceza düşer.</p>
     ${btn('hands', 'Hangi el kaç puan?', 'text gold')}
     </section>
     <div class="foot">${btn('quit', 'Koşuyu sonlandır', 'text')}<span>${esc(r.seed)} · ${r.money} ₺</span></div>`;
@@ -76,9 +76,10 @@ function product(r, i, full, size) {
             services[o.kind],
             o.cardId ? cardLabel(o.cardId) + (crafted ? ' → ' + crafted : '') : 'Destenden bir kart seç.',
           ];
+  const art = token(o.kind === 'joker' ? o.id : o.kind);
   if (!current) {
     const sold = o.kind === 'joker' && !deckOf(r).held.includes(o.id);
-    return `<div class="sold"><strong>${name}</strong><span>${desc}</span><b>${sold ? 'Satıldı' : '✓ Alındı'} · ${o.price} ₺</b></div>`;
+    return `<div class="sold">${art}<strong>${name}</strong><span>${desc}</span><b>${sold ? 'Satıldı' : '✓ Alındı'} · ${o.price} ₺</b></div>`;
   }
   let reason = '';
   if (o.kind === 'joker' && full) reason = 'Önce joker sat';
@@ -88,7 +89,7 @@ function product(r, i, full, size) {
   return btn(
     'buy:' + i,
     `<small>${['Joker', 'Joker', 'Fal · Bu koşu', 'Usta'][i]}</small>
-    <strong>${name}</strong><span>${desc}</span>
+    ${art}<strong>${name}</strong><span>${desc}</span>
     <b>${o.price} ₺${reason ? '<em>' + reason + '</em>' : ''}</b>`,
     'item item' + i,
     !!reason,
@@ -105,7 +106,7 @@ export function shop(r) {
       ? 'İhale tuttu +' + wager + ' ₺'
       : 'İhale kaçtı −' + Math.abs(wager) + ' ₺';
   return `${top('Dükkân')}<section class="shop">
-    <div class="line"><div><small>${title(r)}</small><h2>Masa senin!</h2></div>
+    <div class="line"><div><h2>Masa senin!</h2><small>${title(r)}</small></div>
     <strong class="money">${r.money} ₺</strong></div>
     <details class="receipt"><summary>${fmt(r.round.score)} / ${fmt(r.round.target)} puan · +${total} ₺</summary>
     <small>Masa +${3 + (r.step % 3)} · Kalan el +${r.round.handsLeft} · Faiz +${interest} · İhale ${wager > 0 ? '+' : ''}${wager}</small>
@@ -116,7 +117,9 @@ export function shop(r) {
     <div class="line rule"><b>Jokerler · ${held.length}/5</b>${btn('reroll', 'Yenile · ' + (5 + r.refresh) + ' ₺', 'small', r.money < 5 + r.refresh)}</div>
     <div class="row wrap">${
       held
-        .map((id) => btn('sellAsk:' + id, jokers[id][0] + ' · Sat ' + Math.floor(price(id) / 2) + ' ₺', 'tag'))
+        .map((id) =>
+          btn('sellAsk:' + id, token(id) + jokers[id][0] + ' · Sat ' + Math.floor(price(id) / 2) + ' ₺', 'tag'),
+        )
         .join('') || '<small>Henüz jokerin yok.</small>'
     }</div>
   </section><div class="foot shop-foot">${btn('runDeck', 'Deste · ' + cards.length)}${btn('next', 'Sonraki tur →', 'goldbtn')}</div>`;
@@ -180,7 +183,7 @@ export function collection(cards, prefix = '') {
 }
 
 function edit(c) {
-  if (c.kind === 'joker') return jokers[c.id][0];
+  if (c.kind === 'joker') return token(c.id) + jokers[c.id][0];
   if (c.kind === 'copy') return cardLabel(c.id);
   const action = {
     drop: 'Sil',
@@ -248,9 +251,9 @@ export function banking(r, p) {
   const { budget, held } = build(p.changes);
   const previous = records(p, true, r.picked);
   const finalScore = r.round.handsPlayed ? fmt(r.round.score) + ' / ' + fmt(r.round.target) + ' puan · ' : '';
-  return `<section class="center vault"><div class="eyebrow">Kasa · ${r.cleared} / 18 masa</div>
+  return `<section class="center vault">
     <h1>${r.cleared === 18 ? 'Kahve senin!' : r.round.status === 'lost' ? 'Battın!' : 'Koşu bitti'}</h1>
-    <p>${finalScore}${esc(r.seed)}</p>
+    <p>Kasa · ${r.cleared} / 18 masa<br>${finalScore}${esc(r.seed)}</p>
     <div class="line rule"><b>${n ? n + ' seçim hakkın var' : 'Seçimler tamam'}</b><b class="gold">${budget} / 30 P</b></div>
     <small>Kalıcı jokerler · ${held.length}/3 · ${30 - budget} puan boş</small>
     ${

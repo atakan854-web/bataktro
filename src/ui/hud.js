@@ -7,7 +7,7 @@ import { effects, jokers } from '../core/jokers.js';
 import { deckOf } from '../core/run.js';
 import { createSceneContext } from '../render/scene.js';
 import { TableView } from '../render/table.js';
-import { createBackground } from '../render/background.js';
+import { sign } from './pixels.js';
 import { playback } from '../render/playback.js';
 import { app, $, fmt, card, btn, ib, suit, top, jokerList, toast, tone, esc } from './common.js';
 import { title } from './solo.js';
@@ -117,6 +117,11 @@ function refresh() {
       ),
     )
     .join('');
+  $('keys')
+    .querySelectorAll('button')
+    .forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(selected.includes(hand[i].id)));
+    });
   $('buttons').innerHTML =
     ib('sort', 'sort', bySuit ? 'Değere göre sırala' : 'Simgeye göre sırala') +
     btn('discard', 'Değiştir · ' + context.left, 'vermilion', busy || !ids.length || !context.left) +
@@ -126,7 +131,7 @@ function initView() {
   if (view !== undefined) return;
   try {
     const ctx = createSceneContext(canvas);
-    createBackground(ctx);
+
     view = new TableView(ctx, anchors);
     view.onCardTap = (id) => select(id);
   } catch {
@@ -203,7 +208,7 @@ export function board(r, m = null) {
       <b id="combo"></b><strong id="math"></strong>
       <span id="impact"></span><div id="clear-slot"></div>
     </div>
-    <div id="space"><div id="stamp" aria-hidden="true"><span>♠ ♥ ♣ ♦</span>Bataktro</div><div id="keys" class="fan"></div></div><div id="buttons"></div>`;
+    <div id="space"><div id="stamp" aria-hidden="true">${sign}</div><div id="keys" class="fan"></div></div><div id="buttons"></div>`;
   initView();
   const old = hand.map((c) => c.id);
   hand = sortCards(s.hand, bySuit ? 'suit' : 'rank');

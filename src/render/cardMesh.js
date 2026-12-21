@@ -1,21 +1,13 @@
 // @ts-check
-/**
- * Card meshes. Faces are drawn at runtime with Canvas 2D → no art files needed yet.
- * Swap drawFace() for real artwork later without touching anything else.
- */
+import { print, WIDTH, HEIGHT } from './print.js';
 import * as THREE from 'three';
-import { ENHANCEMENTS, isRedSuit, rankLabel, SUIT_SYMBOL } from '../core/cards.js';
+import { ENHANCEMENTS } from '../core/cards.js';
 
 /** @typedef {import('../core/cards.js').Card} Card */
 
-const W = 384;
-const H = 538;
+const W = WIDTH * 4;
+const H = HEIGHT * 4;
 export const CARD_ASPECT = H / W;
-
-const TEXT_STYLE = '︎'; // stop iOS from turning ♥ into an emoji
-const SERIF = 'Georgia, "Times New Roman", serif';
-
-const BODY = '#f4ead2';
 /** @type {Record<string, string>} */
 const ENH_COLOR = { cilali: '#3f8f9a', kizil: '#c2452f', cifte: '#c8922e', wild: '#7a4fb5' };
 
@@ -25,6 +17,9 @@ const textureCache = new Map();
 let shadowTexture = null;
 
 const faceGeometry = new THREE.PlaneGeometry(1, CARD_ASPECT);
+// An independent gold rim stays bright even on non-scoring selected cards.
+const selectionGeometry = new THREE.PlaneGeometry(1.084, CARD_ASPECT + 0.084);
+const selectionMaterial = new THREE.MeshBasicMaterial({ color: 0xffcb56, transparent: true, depthWrite: false });
 const shadowGeometry = new THREE.PlaneGeometry(1.25, CARD_ASPECT * 1.18);
 
 /**
@@ -32,84 +27,41 @@ const shadowGeometry = new THREE.PlaneGeometry(1.25, CARD_ASPECT * 1.18);
  * @param {Card} card
  */
 function drawFace(g, card) {
-  const ink = isRedSuit(card.suit) ? '#b2382b' : '#1d1d1f';
-  const enh = card.enhancement;
-  const suit = SUIT_SYMBOL[card.suit] + TEXT_STYLE;
-  const label = rankLabel(card.rank);
-
-  g.clearRect(0, 0, W, H);
-
-  // Body
-  g.beginPath();
-  g.roundRect(4, 4, W - 8, H - 8, 30);
-  g.fillStyle = BODY;
-  g.fill();
-  g.lineWidth = 4;
-  g.strokeStyle = 'rgba(40, 25, 10, 0.35)';
-  g.stroke();
-
-  // Enhancement frame
-  if (enh) {
-    g.beginPath();
-    g.roundRect(18, 18, W - 36, H - 36, 22);
-    g.lineWidth = 10;
-    if (enh === 'wild') {
-      const grad = g.createLinearGradient(0, 0, W, H);
-      ['#c2452f', '#d9a441', '#3f8f9a', '#7a4fb5'].forEach((c, i) => grad.addColorStop(i / 3, c));
-      g.strokeStyle = grad;
-    } else {
-      g.strokeStyle = ENH_COLOR[enh];
-    }
-    g.stroke();
-  }
-
-  // Corner indices (top-left, and rotated bottom-right)
-  const corner = () => {
-    g.fillStyle = ink;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = `700 96px ${SERIF}`;
-    g.fillText(label, 74, 78, 93);
-    g.font = `82px ${SERIF}`;
-    g.fillText(suit, 74, 157);
-  };
-  corner();
   g.save();
-  g.translate(W, H);
-  g.rotate(Math.PI);
-  corner();
-  g.restore();
-
-  // Centre
-  g.fillStyle = ink;
-  if (card.rank >= 11 && card.rank <= 13) {
-    g.beginPath();
-    g.arc(W / 2, H / 2, 96, 0, Math.PI * 2);
-    g.lineWidth = 6;
-    g.strokeStyle = ink;
-    g.stroke();
-    g.font = `700 120px ${SERIF}`;
-    g.fillText(label, W / 2, H / 2 - 8);
-    g.font = `48px ${SERIF}`;
-    g.fillText(suit, W / 2, H / 2 + 62);
-  } else {
-    g.font = `${card.rank === 14 ? 230 : 170}px ${SERIF}`;
-    g.fillText(suit, W / 2, H / 2 + 8);
-  }
-
-  // Enhancement ribbon
+  g.scale(4, 4);
+  // Stepped corners, cut paper edge and a bright front face.
+  const sheet = (inset, color, bottom = 0) => {
+    g.fillStyle = color;
+    g.fillRect(inset, 3, WIDTH - inset * 2, HEIGHT - 6 - bottom);
+    g.fillRect(1 + inset, 1 + inset, WIDTH - 2 - 2 * inset, HEIGHT - 2 - 2 * inset - bottom);
+    g.fillRect(3, inset, WIDTH - 6, HEIGHT - 2 * inset - bottom);
+  };
+  sheet(0, '#24152b');
+  sheet(1, '#dbab7d');
+  sheet(1, '#fff0ce', 2);
+  const enh = card.enhancement;
   if (enh) {
-    const name = ENHANCEMENTS[enh].name.toLocaleUpperCase('tr');
-    const rw = 170;
-    g.beginPath();
-    g.roundRect(W / 2 - rw / 2, H - 98, rw, 50, 25);
-    g.fillStyle = enh === 'wild' ? '#7a4fb5' : ENH_COLOR[enh];
-    g.fill();
-    g.fillStyle = '#fff';
-    let size = 28;
-    g.font = `700 ${size}px system-ui, sans-serif`;
-    while (g.measureText(name).width > rw - 24 && size > 14) g.font = `700 ${--size}px system-ui, sans-serif`;
-    g.fillText(name, W / 2, H - 72);
+    g.strokeStyle = ENH_COLOR[enh];
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, WIDTH - 4, HEIGHT - 5);
+  }
+  for (const { x, y, sx, sy, color, path } of print(card)) {
+    g.save();
+    g.translate(x, y);
+    g.scale(sx, sy);
+    g.fillStyle = color;
+    g.fill(new Path2D(path));
+    g.restore();
+  }
+  g.restore();
+  if (enh) {
+    const label = ENHANCEMENTS[enh].name;
+    g.fillStyle = ENH_COLOR[enh];
+    g.fillRect(4, H - 44, 152, 36);
+    g.textAlign = 'center';
+    g.font = 'bold 24px system-ui';
+    g.fillStyle = 'white';
+    g.fillText(label, 80, H - 17, 144);
   }
 }
 
@@ -136,7 +88,7 @@ function faceTexture(card, renderer) {
 function getShadowTexture() {
   if (shadowTexture) return shadowTexture;
   const cw = 240;
-  const ch = Math.round(cw * CARD_ASPECT * 1.18 / 1.25);
+  const ch = Math.round((cw * CARD_ASPECT * 1.18) / 1.25);
   const canvas = document.createElement('canvas');
   canvas.width = cw;
   canvas.height = ch;
@@ -158,6 +110,7 @@ function getShadowTexture() {
  * @property {THREE.Group} tilt      inner group: hover tilt, pop, idle sway
  * @property {THREE.Mesh} face
  * @property {THREE.Mesh} shadow
+ * @property {THREE.Mesh} rim
  * @property {number} phase
  * @property {{ wiggle: number, pop: number }} anim   animated by GSAP
  * @property {{ x: number, y: number, s: number }} hover  smoothed each frame
@@ -174,7 +127,12 @@ export function createCardObject(card, renderer) {
 
   const face = new THREE.Mesh(
     faceGeometry,
-    new THREE.MeshBasicMaterial({ map: faceTexture(card, renderer), transparent: true, depthWrite: false, alphaTest: 0.02 }),
+    new THREE.MeshBasicMaterial({
+      map: faceTexture(card, renderer),
+      transparent: true,
+      depthWrite: false,
+      alphaTest: 0.02,
+    }),
   );
   face.userData.cardId = card.id;
 
@@ -184,7 +142,9 @@ export function createCardObject(card, renderer) {
   );
   shadow.position.set(0.06, -0.09, -0.01);
 
-  tilt.add(shadow, face);
+  const rim = new THREE.Mesh(selectionGeometry, selectionMaterial);
+  rim.visible = false;
+  tilt.add(shadow, rim, face);
   root.add(tilt);
 
   /** @type {CardObjectData} */
@@ -193,6 +153,7 @@ export function createCardObject(card, renderer) {
     tilt,
     face,
     shadow,
+    rim,
     phase: Math.random() * Math.PI * 2,
     anim: { wiggle: 0, pop: 1 },
     hover: { x: 0, y: 0, s: 1 },
@@ -209,6 +170,7 @@ export function createCardObject(card, renderer) {
 export function setCardOrder(root, order) {
   const d = /** @type {CardObjectData} */ (root.userData);
   d.shadow.renderOrder = order * 2;
+  d.rim.renderOrder = order * 2 + 0.5;
   d.face.renderOrder = order * 2 + 1;
 }
 

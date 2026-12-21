@@ -172,6 +172,7 @@ export class TableView {
       const pos = this.ctx.pxToWorld(m.cx + off * spacing, y);
       pos.z = i * 0.02;
       o.scale.setScalar(m.worldW);
+      data(o).rim.visible = this.selected.has(id);
       setCardOrder(o, i);
       const newIndex = newIds.indexOf(id);
       this.moveTo(o, pos, -off * 0.035, animate, newIndex >= 0 ? 0.06 * newIndex : 0);
@@ -192,6 +193,7 @@ export class TableView {
         const pos = this.ctx.pxToWorld(m.cx + off * spacing, y);
         pos.z = 1 + i * 0.02;
         o.scale.setScalar(m.worldW);
+        data(o).rim.visible = false;
         setCardOrder(o, 100 + i);
         return this.moveTo(o, pos, 0, animate, i * 0.05, 0.4);
       }),
@@ -226,6 +228,7 @@ export class TableView {
       ids.map((id, i) => {
         const o = this.objects.get(id);
         if (!o) return Promise.resolve();
+        data(o).rim.visible = false;
         const now = this.ctx.worldToPx(o.position);
         const pos = this.ctx.pxToWorld(this.ctx.width + m.cardPx * 1.5, now.y - 40);
         pos.z = o.position.z;

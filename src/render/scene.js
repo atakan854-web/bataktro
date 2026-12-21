@@ -28,7 +28,7 @@ const FOV = 30;
  * @returns {SceneContext}
  */
 export function createSceneContext(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   const scene = new THREE.Scene();
@@ -44,7 +44,8 @@ export function createSceneContext(canvas) {
     width: 1,
     height: 1,
     worldPerPx: 1,
-    pxToWorld: (x, y) => new THREE.Vector3((x - ctx.width / 2) * ctx.worldPerPx, (ctx.height / 2 - y) * ctx.worldPerPx, 0),
+    pxToWorld: (x, y) =>
+      new THREE.Vector3((x - ctx.width / 2) * ctx.worldPerPx, (ctx.height / 2 - y) * ctx.worldPerPx, 0),
     worldToPx: (v) => {
       const p = v.clone().project(camera);
       return { x: ((p.x + 1) / 2) * ctx.width, y: ((1 - p.y) / 2) * ctx.height };
@@ -67,7 +68,7 @@ export function createSceneContext(canvas) {
   resize();
 
   renderer.setAnimationLoop((ms) => {
-    if(canvas.hidden) return;
+    if (canvas.hidden) return;
     const t = ms / 1000;
     for (const fn of ctx.onFrame) fn(t);
     renderer.render(scene, camera);

@@ -1,7 +1,12 @@
 # Kaynaklar · 2026-12-21
 - Mevcut oyun ve tasarım belgeleri, patronun Bataktro klasörü (879f08a).
-- public/papaz.png · dahili imagegen (GPT Image), bu oyun için özgün üretim. İstem aşağıda.
-- Rubik ve Fraunces · Fontsource paketleri, SIL OFL 1.1. Sesler Web Audio ile üretilir.
+- notes/papaz-v1.png (önceki menü) · dahili imagegen (GPT Image), bu oyun için özgün üretim. İstem aşağıda.
+- Rubik ve önceki menüde Fraunces · Fontsource paketleri, SIL OFL 1.1. Sesler Web Audio ile üretilir.
 - PeerJS ve ws · MIT. Diğer bağımlılıklar ve sürümleri package-lock.json içinde.
 
 One transparent game menu emblem illustration. Wide landscape 3:2 tightly cropped, all edges fully visible. A gorgeous, extremely bold, humorous 1950s Turkish coffeehouse screenprint. A fan of three oversized cream playing cards, central card upright in front, two rotated out to the sides, dark outlines. Left card shows red heart ace A♥, right black club ace A♣. On central card a custom king of spades K♠: original charismatic black-mustachioed Turkish tea house king with an ornate gold crown, bushy brows, winking knowingly at us, holds up a little tulip glass of ruby Turkish tea and saucer in a toast, bold steam curl, his head and crown pop out over the top border of his card. Strong graphic flat limited palette of deep ink teal almost black, warm ivory, marigold yellow, and tomato red. Traditional vintage engraved hatching, tactile speckled ink, elegant punchy comic silhouette and expressive face, beautiful designed proportions. A few gold star glints and little speed marks left and right. The bottom third of the fan will be overlaid with a title later so concentrate face and tea toward top. No words, NO title, no banner, no watermark, no frame or surrounding scene, genuine transparent background.
+
+## İkindi · v1.2
+- public/ikindi.png ve public/masa.png bu proje için yerleşik OpenAI ImageGen ile üretildi. İki özgün istem [gorsel-istemleri.md](gorsel-istemleri.md) ve PNG meta verisinde.
+- Başlık, küçük resimler, 14 joker, Usta ve Fal simgeleri, iskambil yüzleri ve sekme simgesi oyun için kodla çizildi. Kaynaklar src/ui/pixels.js, src/ui/tokens.js, src/render/print.js ve public/koz.svg.
+- Başlıklarda Jersey 10, açıklamalarda Rubik. Fontsource üzerinden yerel, SIL OFL 1.1. Paket ve sürüm package-lock.json içinde.

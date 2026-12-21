@@ -15,16 +15,16 @@
 .route i {
   flex: 1;
   height: 5px;
-  background: #092824;
+  background: #325863;
   box-shadow: 0 1px #ffffff22;
-  border-radius: 5px;
+  border-radius: 0;
 }
 .route .done {
   background: #79c7aa;
 }
 .route .now {
   background: var(--gold);
-  box-shadow: 0 0 10px #ffc04b75;
+  transform: scaleY(1.6);
 }
 .auction h1 {
   font-size: clamp(32px, 5dvh, 46px);
@@ -65,7 +65,7 @@
 }
 .first-hand .paper {
   height: 100%;
-  font-size: clamp(15px, 4vw, 24px);
+  font-size: clamp(21px, 6.4vw, 36px);
 }
 .first-hand .paper small {
   font-size: clamp(6px, 1.5vw, 9px);
@@ -207,5 +207,56 @@
   .auction .grid.bids small {
     gap: 6px;
     font-size: 12px;
+  }
+}
+
+.contract span {
+  color: #efc684;
+  font-size: 14px;
+}
+.auction .contract h1 {
+  margin: 0;
+  font-size: clamp(33px, 5.5dvh, 47px);
+  line-height: 0.95;
+}
+.auction .grid button strong {
+  font-size: clamp(27px, 3.7dvh, 35px);
+}
+.auction .offer strong {
+  font-size: clamp(28px, 4.3dvh, 41px);
+}
+.auction h2 {
+  font-size: clamp(25px, 3.9dvh, 36px);
+}
+.auction .risk {
+  max-width: 55ch;
+}
+@media (max-height: 650px) {
+  .auction .contract h1 {
+    font-size: 27px;
+  }
+  .contract span {
+    font-size: 12px;
+  }
+  .auction .offer strong,
+  .auction .grid button strong {
+    font-size: 24px;
+  }
+  .auction h2 {
+    font-size: 22px;
+  }
+  .auction .deal-label {
+    margin-block: 5px;
+  }
+  .auction .risk {
+    font-size: 12px;
+    margin-block: 5px;
+  }
+  .auction .route {
+    margin: 4px 0 8px;
+  }
+  .auction .grid.bids button {
+    min-height: 50px;
+    padding: 3px;
   }
 }

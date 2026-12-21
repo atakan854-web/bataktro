@@ -12,7 +12,7 @@
 .shop .item:disabled,
 .choice:disabled {
   opacity: 1;
-  background: #153d37;
+  background: #162d42;
   color: #c4d9ce;
   border-color: #ffffff29;
 }
@@ -44,7 +44,7 @@
   bottom: 0;
   padding: 10px 0 max(20px, env(safe-area-inset-bottom));
   margin-bottom: -18px;
-  background: linear-gradient(transparent, #07332e 30%);
+  background: linear-gradient(transparent, #032831 32%);
 }
 .shop-foot button {
   padding-inline: 10px;
@@ -125,7 +125,7 @@ dialog:has(.catalog) select {
 }
 @media (max-width: 430px), (max-height: 760px) {
   .shop h2 {
-    font-size: 24px;
+    font-size: 31px;
     margin: 4px 0;
   }
   .shop .money {
@@ -145,7 +145,7 @@ dialog:has(.catalog) select {
     min-height: 122px;
   }
   .shop .item strong {
-    font-size: 19px;
+    font-size: 25px;
   }
   .shop .rule {
     padding: 7px 0;
@@ -193,4 +193,88 @@ dialog:has(.catalog) select {
 .shop .item,
 .shop .small {
   scroll-margin-bottom: 88px;
+}
+
+.token,
+button .token {
+  width: 23px;
+  height: 23px;
+  margin-right: 6px;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 1px #30162555);
+}
+.tag .token {
+  margin: 0;
+  width: 19px;
+  height: 19px;
+}
+.shop .grid .token {
+  width: 40px;
+  height: 40px;
+  margin: 4px auto;
+  flex: none;
+}
+.shop .sold .token {
+  opacity: 0.82;
+}
+.shop .grid .item,
+.shop .grid .sold {
+  min-height: 160px;
+  gap: 5px;
+  padding: 12px;
+}
+.shop .item strong,
+.shop .sold strong {
+  font: var(--display);
+  font-size: 30px;
+}
+.shop .sold strong {
+  color: var(--ivory);
+}
+.shop .item span {
+  line-height: 1.3;
+}
+.shop .grid .item b {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.shop .item:disabled {
+  border-color: #527086;
+  color: #d4e0e1;
+}
+.shop .item small {
+  opacity: 0.92;
+}
+.shop-foot {
+  padding-bottom: 14px;
+  margin-bottom: -12px;
+}
+@media (max-height: 810px), (max-width: 440px) {
+  .shop .grid .item,
+  .shop .grid .sold {
+    min-height: 132px;
+    padding: 9px 4px;
+    gap: 3px;
+  }
+  .shop .item strong,
+  .shop .sold strong {
+    font-size: 25px;
+  }
+  .shop .grid .token {
+    width: 30px;
+    height: 30px;
+    margin: 1px auto;
+  }
+  .shop .item b {
+    font-size: 15px;
+  }
+  .shop .grid {
+    margin: 10px 0;
+  }
+}
+@media (max-width: 360px) {
+  .tag .token {
+    display: none;
+  }
 }

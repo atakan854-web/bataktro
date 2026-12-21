@@ -1,8 +1,9 @@
 // @ts-check
-import '@fontsource/fraunces/900.css';
+import '@fontsource/jersey-10/400.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import './style.css';
+import { entrance } from './ui/home.js';
 import { ENHANCEMENTS } from './core/cards.js';
 import { randomSeed } from './core/rng.js';
 import { fresh, validate, colors, undo, build, backup, restore } from './core/destem.js';
@@ -27,8 +28,6 @@ import {
   $,
   modal,
   dialog,
-  controls,
-  avatar,
   card,
   enh,
   suitNames,
@@ -79,19 +78,7 @@ function home() {
   clearBoard();
   app.className = 'home';
   window.scrollTo(0, 0);
-  const room = sessionStorage.getItem('bataktro.lastRoom');
-  const resumable = /^[A-Z]{4}$/.test(room || '');
-  const stage = { bank: 'Kasa', shop: 'Dükkân', play: 'Oyun', bid: 'İhale' }[r?.phase];
-  const item = (go, s, label, hint, c) =>
-    btn(go, `${icon(s)}<span>${label}</span><small>${hint}</small>${icon('arrow')}`, 'menu ' + c);
-  app.innerHTML = `<header>${btn('profile', avatar(p) + '<b>' + esc(p.name) + '</b>', 'identity')}<div class="row">${controls()}</div></header>
-  <section class="splash">
-    <div class="brand"><img src="./papaz.png" alt="" fetchpriority="high"><h1>Bataktro</h1></div>
-    <nav>${item('solo', 'play', r ? 'Devam et' : 'Yalnız', r ? stage + ' · ' + (r.step + 1) + '/18' : 'Tek oyuncu', 'goldbtn')}
-    ${item('masa', 'group', 'Masa', resumable ? 'Dön · ' + room : '2–6 oyuncu', 'vermilion')}
-    ${item('deck', 'deck', 'Destem', build(p.changes).cards.length + ' kart', 'cream')}</nav>
-    ${btn('help', icon('help') + 'Nasıl oynanır?', 'text guide')}
-  </section><div class="signature">♠ <i>♥</i> ♣ <i>♦</i></div>`;
+  entrance(p, r);
 }
 let lastScreen = '';
 function show(next = page) {

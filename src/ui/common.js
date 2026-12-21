@@ -1,4 +1,8 @@
 // @ts-check
+import { token } from './tokens.js';
+import { faceArt } from '../render/print.js';
+import { icon, pip } from './pixels.js';
+export { icon };
 import { rankLabel, SUIT_SYMBOL, ENHANCEMENTS, isRedSuit } from '../core/cards.js';
 import { jokers } from '../core/jokers.js';
 import { HANDS } from '../core/evaluate.js';
@@ -12,25 +16,11 @@ export const esc = (v) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
-const shapes = {
-  user: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 5 0 0 1 7-5h2a7 5 0 0 1 7 5v2Z"/>',
-  group: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2ZM16 4a4 4 0 0 1 0 8m2 3q5 1 4 6"/>',
-  deck: '<rect x="8" y="5" width="13" height="16" rx="2" transform="rotate(12 14 14)"/><path d="M6 19 2 5l9-2m3 7 2 3-3 3-2-3Z"/>',
-  sound: '<path d="M3 9h4l6-5v16l-6-5H3ZM17 8q4 4 0 8m3-11q6 7 0 14"/>',
-  mute: '<path d="M3 9h4l6-5v16l-6-5H3ZM17 10l5 5m0-5-5 5"/>',
-  help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1"/>',
-  arrow: '<path d="M9 5l7 7-7 7"/>',
-  back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
-  close: '<path d="M5 5l14 14M19 5 5 19"/>',
-  play: '<path fill="currentColor" d="M6 4v16l14-8Z"/>',
-  sort: '<path d="M7 3v18m-4-4 4 4 4-4m6 4V3m-4 4 4-4 4 4"/>',
-};
-export const icon = (k) =>
-  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round">${shapes[k]}</svg>`;
 export const btn = (go, label, cls = '', off = false, title = '') =>
   `<button data-go="${go}" class="${cls}" ${off ? 'disabled' : ''} ${title ? `aria-label="${esc(title)}" title="${esc(title)}"` : ''}>${label}</button>`;
 export const ib = (a, s, t) => btn(a, icon(s), 'square', false, t);
-export const suit = (s) => `<span class="suit ${isRedSuit(s) ? 'red' : ''}">${SUIT_SYMBOL[s]}︎</span>`;
+export const suit = (s) =>
+  `<span class="suit ${isRedSuit(s) ? 'red' : ''}">${pip(s)}<span class="sr">${SUIT_SYMBOL[s]}︎</span></span>`;
 export const suitNames = { H: 'Kupa', S: 'Maça', D: 'Karo', C: 'Sinek' };
 export const enh = {
   kizil: '+4 çarpan',
@@ -39,8 +29,8 @@ export const enh = {
   wild: 'Her simgeye uyar',
 };
 export const card = (c) =>
-  `<span class="paper ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}"><b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
-export const jokerList = (ids) => ids.map((id) => btn('joker:' + id, jokers[id][0], 'tag')).join('');
+  `<span class="paper ${isRedSuit(c.suit) ? 'red' : ''} ${c.enhancement || ''}">${faceArt(c)}<b>${rankLabel(c.rank)}</b>${suit(c.suit)}${c.enhancement ? `<small>${ENHANCEMENTS[c.enhancement].name}</small>` : ''}</span>`;
+export const jokerList = (ids) => ids.map((id) => btn('joker:' + id, token(id) + jokers[id][0], 'tag')).join('');
 export const avatar = (p) =>
   `<span class="avatar" style="background:${p.color}">${esc([...p.name][0].toLocaleUpperCase('tr'))}</span>`;
 export function dialog(title, body) {
