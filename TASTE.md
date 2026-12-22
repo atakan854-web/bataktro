@@ -29,6 +29,8 @@
 ## Ses ve tempo
 
 ## Görsel dil
+- 2026-12-21 · “dikeyi kaldır” ve “telefonda da yan çevirerek oynarız”. Telefonda yatay oyun.
+- 2026-12-21 · “boss karşılara çıksın” ve “Temaya göre uzay boşluğu göl vb olabilir”. Rakipler üç yönde, HUD ortada. Kullanıcı Golden Beagle’ı ve kaptanın masasında su animasyonunu özellikle istedi.
 - 2026-12-21 · “sadece orjinal sürüme çalış istanbulla vakit kaybetme”. Ana sürüm özgün bir dünyada geçecek.
 - 2026-12-21 · İlk oynanabilir sürümü gördükten sonra kullanıcı hazır şablon hissinin giderilmesini istedi. “Piksel arta yakın bir tema seçebilirsin.” Telefon ve masaüstü birlikte öncelikli. Son çizimlerle ilgili kullanıcı değerlendirmesi bekleniyor.
 
